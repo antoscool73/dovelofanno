@@ -1,6 +1,7 @@
 using System.Text;
 using DoveLoFanno.Data;
 using DoveLoFanno.Epg;
+using DoveLoFanno.Recording;
 using DoveLoFanno.Sources;
 using Microsoft.Data.Sqlite;
 
@@ -137,6 +138,17 @@ public sealed class TonightTests : IDisposable
         var works = new WorkStore(Db, guide);
         Assert.Equal([all[1].Id], works.Detail(all[0].WorkId!.Value, a, Now)!.Airings.Select(p => p.Id));
         Assert.Equal([all[2].Id], works.Detail(all[2].WorkId!.Value, a, Now)!.Airings.Select(p => p.Id));
+
+        // 30/11/2026: anche «In casa» vale per tutte le puntate. La registrazione della puntata passata si vede nella Scheda
+        // della prossima, non in quella del film omonimo.
+        var src = new SourceStore(Db);
+        src.Import(src.AddSource("Prova", "https://example.org/x.m3u", Now), M3uParser.Parse("#EXTM3U\n#EXTINF:-1 tvg-id=\"Rai3.it\",Rai 3\nhttp://x/r3.m3u8\n"), Now);
+        long ch = src.Channels().Single(c => c.Name == "Rai 3").Id;
+        var rec = new RecordingStore(Db);
+        long r = rec.Schedule(ch, "Geo", all[0].Start, all[0].Stop, 0, 0, "mp4", Now.AddHours(-4), all[0].WorkId);
+        rec.Finish(r, new RecordingOutcome("completed", "/x/Geo.mp4", false, 0, [], [], "r.log"));
+        Assert.Equal([r], works.Detail(all[1].WorkId!.Value, a, Now)!.InHouse.Select(f => f.RecordingId));
+        Assert.Empty(works.Detail(all[2].WorkId!.Value, a, Now)!.InHouse);
     }
 
     // 20/11/2026: Geo delle 11:04 contava come «da vedere stasera». Evening è il primo passaggio dalle 20 alle 2.

@@ -581,12 +581,14 @@ public sealed class LibraryStore(string dbPath)
     {
         using var c = Open();
         string series = Db.Query(c, "SELECT title FROM works WHERE id = $w", r => r.GetString(0), ("$w", workId)).FirstOrDefault() ?? "";
-        return Db.Query(c, """
+        // con i file delle altre puntate con lo stesso titolo (programmi e documentari: ogni puntata è un'opera), 30/11/2026
+        return Db.Query(c, $"""
             SELECT li.id, li.path, li.origin, li.season, li.episode, CASE WHEN w.parent_id = $w THEN w.title ELSE '' END,
                    coalesce(li.duration_s, 0), li.width, li.height, li.copy_state, coalesce(ws.position_s, 0), coalesce(ws.watched, 0), li.added_at
             FROM library_items li JOIN works w ON w.id = li.work_id
             LEFT JOIN watch_states ws ON ws.profile_id = $p AND ws.item_id = li.id
             WHERE (w.id = $w OR w.parent_id = $w
+                   OR w.id IN (SELECT s.id FROM works o, works s WHERE o.id = $w AND s.id IN {TonightStore.SameShow("o")})
                    OR (w.tmdb_id IS NOT NULL AND w.tmdb_kind = 'movie'
                        AND w.tmdb_id = (SELECT tmdb_id FROM works WHERE id = $w AND tmdb_kind = 'movie')))
               AND li.missing_since IS NULL

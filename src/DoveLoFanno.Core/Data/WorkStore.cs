@@ -85,9 +85,11 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
             WHERE w.id = $w AND p.work_id IN {TonightStore.SameShow("w")} AND p.stop > $now ORDER BY p.start LIMIT 50
             """,
             r => r.GetInt64(0), ("$w", workId), ("$now", Db.Unix(now)));
-        var files = Db.Query(c, """
+        // registrazioni anche delle altre puntate con lo stesso titolo, come i passaggi (30/11/2026: «Geo» registrato il 20/11
+        // era legato a un'altra opera «Geo» e la Scheda diceva «Non c'è ancora nelle tue registrazioni»)
+        var files = Db.Query(c, $"""
             SELECT r.id, r.file, r.start, ch.name, r.state, r.lost_minutes FROM recordings r JOIN channels ch ON ch.id = r.channel_id
-            WHERE r.work_id = $w AND r.state IN ('completed', 'incomplete', 'stopped') AND r.file <> '' ORDER BY r.start DESC
+            WHERE r.work_id IN (SELECT s.id FROM works o, works s WHERE o.id = $w AND s.id IN {TonightStore.SameShow("o")}) AND r.state IN ('completed', 'incomplete', 'stopped') AND r.file <> '' ORDER BY r.start DESC
             """,
             r => new WorkFile(r.GetInt64(0), r.GetString(1), Db.FromUnix(r.GetInt64(2)), r.GetString(3), r.GetString(4), r.GetInt32(5)),
             ("$w", workId));

@@ -96,7 +96,11 @@ public sealed class RecordingScheduler(
             a.CurrentSource = candidates[0].SourceId;
             // cartelle e nomi che Jellyfin, Plex ed Emby riconoscono, con il .nfo per film ed episodi
             var (folder, baseName, info) = LibraryLayout.For(r.Title, r.ChannelName, r.Start, r.Format, recordings.Media(r.Id), options.RecordingsDir);
-            var job = new RecordingJob(r.Id, r.Title, r.ChannelName, r.RecordFrom, r.RecordTo, r.Format,
+            // programmata a programma già iniziato («Registra da adesso»): si registra dal momento in cui è stata creata, e
+            // il tempo prima non è perso (30/11/2026: «Geo» del 20/11 programmato alle 14:24 su una puntata dalle 11:04 risultava
+            // «Incompleta, persi 3 h 23 min» e il log parlava di PC spento)
+            var from = r.CreatedAt > r.RecordFrom ? r.CreatedAt : r.RecordFrom;
+            var job = new RecordingJob(r.Id, r.Title, r.ChannelName, from, r.RecordTo, r.Format,
                 Path.Combine(options.RecordingsDir, folder), baseName, options.LogDir, info, () => a.End);
             // dopo un riavvio del server si continua dagli spezzoni già registrati (quello interrotto non ha l'ora di fine:
             // vale l'ultima modifica del file)
