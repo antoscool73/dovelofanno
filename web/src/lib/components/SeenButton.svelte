@@ -4,6 +4,7 @@
   // verde con l'occhio pieno. Un tocco segna o toglie il visto per il profilo attivo (lib/seen.svelte.ts). Senza opera o senza
   // profilo non compare. `label` mostra anche la scritta (nei punti dove c'è spazio: popup della guida, righe).
   import EyeIcon from './EyeIcon.svelte';
+  import IconButton from './IconButton.svelte';
   import { seenState } from '../seen.svelte';
   import { session } from '../session.svelte';
 
@@ -27,7 +28,12 @@
   }
 </script>
 
-{#if workId != null && session.profile}
+{#if workId != null && session.profile && size === 'l'}
+  <!-- nella Scheda: lo stesso tondo degli altri pulsanti a icona (30/11/2026), verde da acceso -->
+  <IconButton label={on ? 'Visto (tocca per togliere)' : 'Segna come visto'} caption="Visto" {on} tone="green" {busy} onclick={click}>
+    <EyeIcon filled={on} size={24} />
+  </IconButton>
+{:else if workId != null && session.profile}
   <button type="button" class="seen {size}" class:on class:label disabled={busy} aria-pressed={on} onclick={click}
     aria-label={on ? `Visto${title ? `: ${title}` : ''}. Tocca per togliere` : `Segna come visto${title ? `: ${title}` : ''}`}
     title={on ? 'Visto (tocca per togliere)' : 'Segna come visto'}>
@@ -46,7 +52,5 @@
   .seen:hover { color: var(--text); border-color: var(--text-2); }
   .seen.on { background: var(--green, #34c77b); border-color: transparent; color: #0d1015; }
   .seen.label { height: 38px; padding: 0 14px; }
-  /* nella Scheda, alto come i pulsanti grandi accanto */
-  .seen.l { min-width: 48px; height: 48px; padding: 0 12px; }
   .seen:disabled { opacity: 0.6; cursor: progress; }
 </style>

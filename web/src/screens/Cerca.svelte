@@ -1,6 +1,8 @@
 <script lang="ts" module>
   import { EMPTY_QUERY, type SearchQuery } from '../lib/api/client';
   import SeenButton from '../lib/components/SeenButton.svelte';
+  import IconButton from '../lib/components/IconButton.svelte';
+  import ActionIcon from '../lib/components/ActionIcon.svelte';
   // i filtri restano tornando indietro dalla Scheda (per la durata della pagina)
   let last: SearchQuery = { ...EMPTY_QUERY };
 
@@ -66,7 +68,6 @@
   import { alertedState } from '../lib/alerted.svelte';
   import ListDialog from '../lib/components/ListDialog.svelte';
   import Button from '../lib/components/Button.svelte';
-  import StableLabel from '../lib/components/StableLabel.svelte';
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { availOfHit, type Avail } from '../lib/avail';
@@ -525,10 +526,10 @@
               {:else if a.mine.length > 0}
                 <Button size="s" variant="soft" onclick={() => open(h)} disabled={opening != null}>Apri</Button>
               {:else}
-                <span class="tip">
-                  <Button size="s" variant={hitAlerted(h) ? 'primary' : 'soft'} pressed={hitAlerted(h)} onclick={() => alertFor(h)} disabled={opening != null}><StableLabel text={hitAlerted(h) ? 'Avvisi attivi' : 'Avvisami'} variants={['Avvisi attivi', 'Avvisami']} /></Button>
-                  <span class="tipbox" role="tooltip">Per un titolo che oggi non vedi: scegli se avvisarti quando passa in TV, quando arriva nei tuoi abbonamenti o quando si noleggia. Si apre una finestra con le scelte.</span>
-                </span>
+                <!-- campanella come nella Scheda (30/11/2026): il fumetto dice cosa fa, il popup ha le scelte -->
+                <IconButton size="m" tipAlign="end" label={hitAlerted(h) ? 'Avvisi attivi: cambia' : 'Avvisami quando passa in TV, arriva nei tuoi abbonamenti o si noleggia'} on={hitAlerted(h)} disabled={opening != null} onclick={() => alertFor(h)}>
+                  <ActionIcon name={hitAlerted(h) ? 'bell-on' : 'bell'} />
+                </IconButton>
               {/if}
             </div>
           </li>
@@ -664,10 +665,6 @@
   @media (prefers-reduced-motion: reduce) {
     .pulse.on::after { animation: none; box-shadow: 0 0 0 3px rgba(242, 244, 247, 0.35); }
   }
-  .tip { position: relative; display: inline-flex; }
-  .tipbox { display: none; position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 5; width: 280px; padding: 10px 12px; border-radius: 10px;
-    background: var(--raised); border: 1px solid var(--line-btn); color: var(--text-2); font-size: 13px; line-height: 1.45; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
-  .tip:hover .tipbox, .tip:focus-within .tipbox { display: block; }
 
   @media (max-width: 900px) {
     .filters { max-width: none; flex-basis: 100%; }

@@ -46,7 +46,7 @@
     <ul class="credits">
       <li>Dati di film e serie da <a href="https://www.themoviedb.org/" target="_blank" rel="noopener noreferrer">TMDB</a>. Questo prodotto usa l'API di TMDB ma non è approvato né certificato da TMDB.</li>
       <li>Disponibilità sulle piattaforme da JustWatch tramite TMDB; voti IMDb dal file ufficiale di IMDb, se attivati.</li>
-      <li>Tipi dei canali italiani dal database di <a href="https://github.com/iptv-org/database" target="_blank" rel="noopener noreferrer">iptv-org</a>.</li>
+      <li>Database canali italiani da <a href="https://github.com/iptv-org/database" target="_blank" rel="noopener noreferrer">iptv-org</a>.</li>
       <li>Registrazione e anteprima con <a href="https://ffmpeg.org/" target="_blank" rel="noopener noreferrer">FFmpeg</a>, programma esterno.</li>
       <li>Fatto con .NET, SQLite e Svelte; caratteri Inter e Space Grotesk.</li>
     </ul>

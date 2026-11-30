@@ -12,6 +12,13 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 ## Prossima versione
 
 - Avvertenze con un punto nuovo, «Collegamenti a internet»: al primo accesso dopo l'aggiornamento vanno accettate di nuovo
+- Pulsanti della scheda a icone tonde, tutte uguali, con la spiegazione al passaggio del mouse (sul telefono una parola sotto): ciak per il trailer, più per le liste, occhio per il visto, campanella per gli avvisi
+- Un solo «più» per le liste: si sceglie La mia lista, la Lista di famiglia (vale per tutti i profili) o una o più delle altre, e se ne crea una nuova al volo
+- «Non proporre più» si accende e si spegne con lo stesso pulsante
+- Il tuo voto si cancella con il bidone accanto alle stelle; un titolo visto e senza voto ha «Il tuo voto» in verde
+- Nella scheda niente più scritte che spostano la pagina: gli avvisi compaiono in un riquadro in basso
+- Nella scheda di un programma, «In casa» mostra le registrazioni di tutte le puntate, non solo di quella aperta
+- Una registrazione avviata a programma già iniziato non risulta più «Incompleta» per la parte andata in onda prima
 
 ## 0.5.0 · 27/11/2026
 

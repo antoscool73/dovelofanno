@@ -3,7 +3,6 @@
   import { canConvert, openConvert } from '../lib/convert.svelte';
   import SeenButton from '../lib/components/SeenButton.svelte';
   import { providerUrl } from '../lib/providerLinks';
-  import { ask } from '../lib/confirm.svelte';
   import SeenMark from '../lib/components/SeenMark.svelte';
   import { recordChoice } from '../lib/series.svelte';
   import Badge from '../lib/components/Badge.svelte';
@@ -12,13 +11,17 @@
   import RecordButton from '../lib/components/RecordButton.svelte';
   import AlertDialog from '../lib/components/AlertDialog.svelte';
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
-  import StableLabel from '../lib/components/StableLabel.svelte';
+  import IconButton from '../lib/components/IconButton.svelte';
+  import ActionIcon from '../lib/components/ActionIcon.svelte';
+  import ListPickerDialog from '../lib/components/ListPickerDialog.svelte';
   import AbbinaDialog from './AbbinaDialog.svelte';
   import { inMySubscriptions, payPlatform, streamingFor } from '../lib/pay';
   import { platforms } from '../lib/platforms.svelte';
-  import { api, ApiError, type GuideProgramme, type ListSummary, type WorkDetail } from '../lib/api/client';
+  import { api, ApiError, type GuideProgramme, type WorkDetail } from '../lib/api/client';
   import { between, clock, day, episodeOf, fileName, minutes, range, recordingTitle, time, vote } from '../lib/format';
   import { router, navigate } from '../lib/router.svelte';
+  import { ask } from '../lib/confirm.svelte';
+  import { seenState } from '../lib/seen.svelte';
   import { session } from '../lib/session.svelte';
 
   let { id }: { id: number } = $props();
@@ -27,7 +30,13 @@
   let hasTmdbKey = $state(true);
   let error = $state('');
   let busy = $state<number | null>(null);
+  // messaggi in un riquadro fisso in basso che sparisce da solo: niente righe che spostano la pagina (30/11/2026)
   let notice = $state('');
+  $effect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => (notice = ''), 6000);
+    return () => clearTimeout(t);
+  });
   // "Abbina di nuovo…" su un file in casa abbinato al titolo sbagliato: dopo, si va alla scheda giusta
   let rematch = $state<number | null>(null);
   function rematched(it: { workId?: number | null }) {
@@ -39,6 +48,7 @@
 
   let mySubs = $state<string[]>([]);
   let ignored = $state(false);
+  let ignoredKey = $state('');
 
   // "Avvisami" si apre nel popup comune (25/11/2026, Antonio: come in Cerca e in I miei avvisi, sganciato dalla pagina)
   let alertsOpen = $state(false);
@@ -57,7 +67,7 @@
       const prof = session.profile;
       if (prof) {
         api.profileSubscriptions(prof.id).then((s) => (mySubs = s.services)).catch(() => {});
-        api.ignored(prof.id).then((l) => (ignored = !!w && l.some((i) => i.title === w!.title))).catch(() => {});
+        api.ignored(prof.id).then((l) => { const i = w ? l.find((x) => x.title === w!.title) : undefined; ignored = !!i; ignoredKey = i?.workKey ?? ''; }).catch(() => {});
         api.alerts(prof.id, id).then((l) => (activeAlerts = l.filter((a) => a.active).length)).catch(() => {});
       }
       if (location.hash === '#avvisami' && prof) openAlerts();
@@ -89,6 +99,15 @@
     catch (e) { error = e instanceof ApiError ? e.message : 'Voto non salvato'; }
   }
 
+  // il voto messo per sbaglio si cancella con il bidone accanto al giudizio (30/11/2026, Antonio), con conferma
+  async function clearStars() {
+    const prof = session.profile;
+    if (!prof || !w || w.stars == null) return;
+    if (!(await ask({ title: `Cancellare il tuo voto a «${w.title}»?`, text: 'Lo rimetti quando vuoi toccando le stelle.', ok: 'Cancella il voto' }))) return;
+    try { await api.setStars(prof.id, w.id, null); w.stars = null; }
+    catch (e) { error = e instanceof ApiError ? e.message : 'Voto non cancellato'; }
+  }
+
   async function record(a: GuideProgramme) {
     if (a.channelId == null) return;
     if (a.scheduled) { router.go('/registrazioni'); return; }
@@ -99,7 +118,8 @@
     notice = '';
     try {
       const r = await api.scheduleRecording({ channelId: a.channelId, title: recordingTitle({ ...a, title: w?.title ?? a.title }), start: a.start, stop: a.stop, ...how, programmeId: a.id });
-      notice = ['Registrazione programmata.', ...r.warnings.map((x) => `Attenzione: ${x}.`)].join(' ');
+      // il pulsante diventa «Programmato»: il messaggio serve solo per le avvertenze (limite, spazio su disco)
+      notice = r.warnings.map((x) => `Attenzione: ${x}.`).join(' ');
       await load();
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Registrazione non programmata';
@@ -108,34 +128,34 @@
     }
   }
 
-  async function toggleTonight() {
-    const prof = session.profile;
-    if (!prof || !w) return;
-    try {
-      // togliere dalla mia lista chiede conferma (26/11/2026, Antonio)
-      if (w.inTonight && !(await ask({ title: `Togliere «${w.title}» dalla mia lista?`, text: 'Lo rimetti quando vuoi con lo stesso pulsante.', ok: 'Togli dalla lista' }))) return;
-      if (w.inTonight) await api.removeTonight(prof.id, w.id);
-      else await api.addTonight(prof.id, w.id);
-      w.inTonight = !w.inTonight;
-    } catch (e) { error = e instanceof ApiError ? e.message : 'Lista non aggiornata'; }
-  }
-
+  // «Non proporre più» acceso e spento con lo stesso pulsante (30/11/2026, Antonio)
   async function noMore() {
     const prof = session.profile;
     if (!prof || !w) return;
-    try { await api.ignore(prof.id, w.id); ignored = true; }
-    catch (e) { error = e instanceof ApiError ? e.message : 'Non salvato'; }
+    try {
+      if (ignored) {
+        const key = ignoredKey || (await api.ignored(prof.id)).find((x) => x.title === w!.title)?.workKey || '';
+        if (key) await api.unignore(prof.id, key);
+        ignored = false;
+        ignoredKey = '';
+      } else {
+        await api.ignore(prof.id, w.id);
+        ignored = true;
+        ignoredKey = (await api.ignored(prof.id)).find((x) => x.title === w!.title)?.workKey ?? '';
+      }
+    } catch (e) { error = e instanceof ApiError ? e.message : 'Non salvato'; }
   }
 
   // "Visto" (26/11/2026): l'occhio comune (SeenButton) segna o toglie il visto, anche dei file in casa e degli episodi;
-  // poi si rilegge la scheda
-  async function seenChanged(watched: boolean) {
+  // poi si rilegge la scheda. Nessuna scritta sotto i pulsanti (30/11/2026, Antonio: non deve far ballare la pagina):
+  // Titolo visto e senza voto: «Il tuo voto» in verde e le stelle con il bordo bianco (anche dopo aver cancellato il voto). Togliere
+  // il visto non tocca il voto.
+  const rateHint = $derived(!!w && w.stars == null && seenState.has(w.id));
+  async function seenChanged() {
     const prof = session.profile;
     if (!prof || !w) return;
-    notice = '';
     try {
       w = await api.work(w.id, prof.id);
-      notice = !watched ? 'Segnato come non visto.' : `Segnato come visto${w.files.length > 0 ? ', anche i file in casa' : ''}. Se ti va, dagli le stelle qui sopra.`;
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Scheda non riletta';
     }
@@ -148,29 +168,20 @@
   });
   const episodes = $derived((w?.files ?? []).some((f) => f.episode != null));
 
-  // liste: si leggono quando si apre il menu
+  // liste (30/11/2026, Antonio): un solo «più» apre il popup con La mia lista, la lista di famiglia e le altre; acceso (spunta)
+  // quando il titolo è in almeno una lista. Chiuso il popup si rilegge la scheda per il pulsante (spunta e fumetto con i nomi).
   let listsOpen = $state(false);
-  let allLists = $state<ListSummary[]>([]);
-  async function openLists() {
-    const prof = session.profile;
-    if (!prof) return;
-    listsOpen = !listsOpen;
-    if (listsOpen) {
-      alertsOpen = false;
-      try { allLists = (await api.lists(prof.id)).filter((l) => l.canEdit); }
-      catch (e) { error = e instanceof ApiError ? e.message : 'Liste non lette'; }
-    }
+  function openLists() {
+    listsOpen = true;
+    alertsOpen = false;
   }
-  async function toggleList(l: ListSummary) {
+  async function listsClosed() {
+    listsOpen = false;
     const prof = session.profile;
     if (!prof || !w) return;
-    const inside = w.lists.some((x) => x.id === l.id);
-    try {
-      if (inside) await api.removeFromList(prof.id, l.id, w.id);
-      else await api.addToList(prof.id, l.id, w.id);
-      w = await api.work(w.id, prof.id);
-    } catch (e) { error = e instanceof ApiError ? e.message : 'Lista non aggiornata'; }
+    try { w = await api.work(w.id, prof.id); } catch { /* resta la scheda di prima */ }
   }
+  const listNames = $derived((w?.lists ?? []).map((l) => (l.isTonight ? 'La mia lista' : l.name)));
 
   // l'abbonamento si divide in due: le piattaforme che ho (si vede subito) e quelle che non ho
   const kinds: Record<string, string> = { mine: 'Nei tuoi abbonamenti', subscription: 'Non nei tuoi abbonamenti', free: 'Gratis', rent: 'A noleggio', buy: 'In vendita' };
@@ -236,46 +247,57 @@
           <p class="credits">{directors ? `${w.kind === 'series' ? 'Ideata da' : 'Regia di'} ${directors}` : ''}{directors && actors ? ' · ' : ''}{actors ? `Con ${actors}` : ''}</p>
         {/if}
         {#if session.profile}
-          <div class="stars" role="group" aria-label="Il tuo voto">
-            <span class="muted">Il tuo voto</span>
+          <div class="stars" class:hint={rateHint} role="group" aria-label="Il tuo voto">
+            <span class="muted rate-label">Il tuo voto</span>
             {#each stars as n (n)}
               <button type="button" class="star" class:on={(w.stars ?? 0) >= n} aria-label="{n} {n === 1 ? 'stella' : 'stelle'}" aria-pressed={w.stars === n} onclick={() => setStars(n)}>★</button>
             {/each}
             <span class="muted small">{words[w.stars ?? 0]}</span>
+            {#if w.stars != null}
+              <button type="button" class="trash" aria-label="Cancella il tuo voto" title="Cancella il voto" onclick={clearStars}>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg>
+              </button>
+            {/if}
           </div>
         {/if}
+        <!-- pulsanti (30/11/2026, Antonio): Guarda e Registra con la scritta, il resto a icone tonde tutte uguali con il fumetto
+             al passaggio del mouse (sui telefoni una parola sotto): trailer = ciak, liste = più, visto = occhio, avvisi =
+             campanella, non proporre più = divieto. Acceso = pieno chiaro (il visto verde). -->
         <div class="actions">
-          {#if playFile}
-            <Button variant="primary" size="l" href="/guarda/{playFile.itemId}" onclick={navigate}>▶ {playFile.positionS > 0 && !playFile.watched ? `Riprendi da ${clock(playFile.positionS)}` : episodes && playFile.episode != null ? `Guarda S${playFile.season}E${String(playFile.episode).padStart(2, '0')}` : 'Guarda'}</Button>
+          {#if playFile || nextRecordable}
+            <div class="main-acts">
+              {#if playFile}
+                <Button variant="primary" size="l" href="/guarda/{playFile.itemId}" onclick={navigate}>▶ {playFile.positionS > 0 && !playFile.watched ? `Riprendi da ${clock(playFile.positionS)}` : episodes && playFile.episode != null ? `Guarda S${playFile.season}E${String(playFile.episode).padStart(2, '0')}` : 'Guarda'}</Button>
+              {/if}
+              {#if nextRecordable}<RecordButton scheduled={nextRecordable.scheduled} busy={busy === nextRecordable.id} label={recordLabel(nextRecordable)} onclick={() => record(nextRecordable)} />{/if}
+            </div>
           {/if}
-          {#if nextRecordable}<RecordButton scheduled={nextRecordable.scheduled} busy={busy === nextRecordable.id} label={recordLabel(nextRecordable)} onclick={() => record(nextRecordable)} />{/if}
-          {#if w.trailer}<Button variant="soft" size="l" href={w.trailer} external>▶ Trailer</Button>{/if}
-          {#if session.profile}
-            <Button variant={w.inTonight ? "primary" : "soft"} size="l" pressed={w.inTonight} onclick={toggleTonight}><StableLabel text={w.inTonight ? 'Nella mia lista' : 'Aggiungi alla mia lista'} variants={['Nella mia lista', 'Aggiungi alla mia lista']} /></Button>
-            <SeenButton workId={w.id} title={w.title} size="l" onchange={seenChanged} />
-            <Button variant="soft" size="l" pressed={listsOpen} onclick={openLists}>Aggiungi a una lista</Button>
-            <!-- pulsanti a stato (serata, visto, avvisi): acceso = colori invertiti, senza segno di spunta -->
-            <Button variant={activeAlerts > 0 ? 'primary' : 'soft'} size="l" pressed={alertsOpen} onclick={() => (alertsOpen ? (alertsOpen = false) : openAlerts())}><StableLabel text={activeAlerts > 0 ? 'Avvisi attivi' : 'Avvisami'} variants={['Avvisi attivi', 'Avvisami']} /></Button>
-            <Button variant="ghost" size="l" disabled={ignored} onclick={noMore}><StableLabel text={ignored ? 'Non lo propongo più' : 'Non proporre più'} variants={['Non lo propongo più', 'Non proporre più']} /></Button>
+          {#if w.trailer || session.profile}
+            <div class="icon-acts">
+              {#if w.trailer}<IconButton label="Guarda il trailer" caption="Trailer" href={w.trailer} external><ActionIcon name="trailer" size={24} /></IconButton>{/if}
+              {#if session.profile}
+                <IconButton label={listNames.length > 0 ? `In ${listNames.join(', ')}: cambia` : 'Aggiungi a una lista'} caption="Liste" on={listNames.length > 0} onclick={openLists}>
+                  <ActionIcon name={listNames.length > 0 ? 'check' : 'plus'} size={24} />
+                </IconButton>
+                <SeenButton workId={w.id} title={w.title} size="l" onchange={seenChanged} />
+                <IconButton label={activeAlerts > 0 ? `Avvisi attivi (${activeAlerts}): cambia` : 'Avvisami'} caption="Avvisami" on={activeAlerts > 0} onclick={() => (alertsOpen ? (alertsOpen = false) : openAlerts())}>
+                  <ActionIcon name={activeAlerts > 0 ? 'bell-on' : 'bell'} size={24} />
+                </IconButton>
+                <IconButton label={ignored ? 'Non lo propongo più\n(tocca per annullare)' : 'Non proporre più'} caption="Non proporre" on={ignored} onclick={noMore}>
+                  <ActionIcon name="ban" size={24} />
+                </IconButton>
+              {/if}
+            </div>
           {/if}
         </div>
-        {#if listsOpen}
-          <div class="listmenu" role="group" aria-label="Liste">
-            {#each allLists.filter((l) => !l.isTonight) as l (l.id)}
-              <label class="lcheck"><input type="checkbox" checked={w.lists.some((x) => x.id === l.id)} onchange={() => toggleList(l)} />{l.name}{#if l.family}<span class="muted small"> · famiglia</span>{/if}</label>
-            {:else}
-              <span class="muted small">Nessuna lista: creale in <a href="/libreria" onclick={navigate}>Libreria</a>.</span>
-            {/each}
-          </div>
-        {/if}
-        {#if w.lists.filter((l) => !l.isTonight).length > 0}
-          <p class="muted small">Nelle liste: {w.lists.filter((l) => !l.isTonight).map((l) => l.name).join(', ')}</p>
-        {/if}
-        {#if notice}<p class="ok" role="status">{notice}</p>{/if}
+        {#if notice}<p class="toast" role="status">{notice}</p>{/if}
         {#if error}<p class="error" role="alert">{error}</p>{/if}
-        {#if nextRecordable && !nextRecordable.scheduled}<p class="muted small">Con le tue impostazioni: margini prima e dopo, formato e cartella predefiniti.</p>{/if}
+        {#if nextRecordable}<p class="muted small">Con le tue impostazioni: margini prima e dopo, formato e cartella predefiniti.</p>{/if}
       </div>
     </div>
+    {#if listsOpen && session.profile}
+      <ListPickerDialog workId={w.id} title={w.title} onclose={listsClosed} />
+    {/if}
     {#if alertsOpen && session.profile}
       <AlertDialog workId={w.id} title={w.title} onchange={(n) => (activeAlerts = n)} onclose={() => (alertsOpen = false)} />
     {/if}
@@ -364,7 +386,12 @@
   .muted { color: var(--muted); margin: 0; }
   .small { font-size: 13px; }
   .error { color: var(--rec-text); margin: 0; }
-  .ok { color: var(--green-text); margin: 0; }
+  .toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; margin: 0;
+    width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
+    background: var(--raised); border: 1px solid var(--line-btn); color: var(--text); font-size: 15px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  }
   .hero { position: relative; overflow: hidden; background: #172033; }
   .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 22%; opacity: 0.5; }
   .backdrop.zoom { filter: blur(2px) saturate(1.1); transform: scale(1.04); }
@@ -377,9 +404,6 @@
   .poster { flex: 0 0 220px; aspect-ratio: 2 / 3; border-radius: 14px; background: #2b3d63; overflow: hidden; display: flex; align-items: flex-end; padding: 16px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); position: relative; }
   .info { flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .parent { align-self: flex-start; font-size: 15px; font-weight: 600; text-decoration: none; }
-  .listmenu { display: flex; flex-wrap: wrap; gap: 8px 16px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 14px; }
-  .lcheck { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; font-size: 15px; cursor: pointer; }
-  .lcheck input { width: 18px; height: 18px; accent-color: var(--blue); }
   h1 { font-size: clamp(36px, 5vw, 56px); line-height: 1; letter-spacing: -0.02em; }
   .orig { color: var(--muted); font-size: 16px; }
   .facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 15px; color: var(--text-2); }
@@ -389,8 +413,28 @@
   .stars .muted:first-child { margin-right: 8px; font-size: 14px; }
   .star { width: 40px; height: 40px; border: 0; background: none; padding: 0; font-size: 28px; line-height: 1; color: #4a5262; cursor: pointer; }
   .star.on { color: var(--star); }
+  /* invito a votare dopo «Visto»: etichetta verde in grassetto, stelle con il bordo bianco sottile */
+  .stars.hint .rate-label { color: var(--green); font-weight: 700; }
+  .stars.hint .star { -webkit-text-stroke: 1px rgba(242, 244, 247, 0.9); }
+  /* bidone del voto: grigio, arancio al passaggio (mai rosso, è della registrazione) */
+  .stars .trash {
+    display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: 4px;
+    border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
+  }
+  .stars .trash:hover { color: var(--orange-text); background: var(--raised); }
   .stars .small { margin-left: 6px; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+  /* una riga: prima i pulsanti con la scritta, poi i tondi; tutto alto 48 px e allineato in alto (sui telefoni sotto i tondi c'è
+     la parola) */
+  .actions { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px 24px; margin-top: 8px; }
+  .main-acts { display: flex; flex-wrap: wrap; gap: 12px; }
+  .icon-acts { display: flex; align-items: flex-start; gap: 14px; }
+  @media (max-width: 720px) {
+    .actions { flex-direction: column; align-items: stretch; }
+    .main-acts { flex-direction: column; }
+    .main-acts > :global(*) { width: 100%; justify-content: center; }
+    .icon-acts { justify-content: space-between; gap: 4px; }
+    .icon-acts > :global(*) { flex: 1 1 0; }
+  }
   .cols { display: flex; flex-wrap: wrap; gap: 32px; padding-top: 32px; padding-bottom: 56px; max-width: 1240px; }
   .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
   aside { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
