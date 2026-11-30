@@ -173,7 +173,7 @@
 {#snippet poster(r: Recording)}
   {#if r.workId != null}
     <a class="poster" href="/opera/{r.workId}" onclick={navigate} aria-label="Apri la scheda di {r.title}" title="Apri la scheda">
-      {#if r.poster}<img src={r.poster} alt="" loading="lazy" />{:else}<span class="ph" aria-hidden="true">{r.title.charAt(0)}</span>{/if}
+      {#if r.poster}<img src={r.poster} alt="" loading="lazy" referrerpolicy="no-referrer" />{:else}<span class="ph" aria-hidden="true">{r.title.charAt(0)}</span>{/if}
     </a>
   {:else}
     <span class="poster none" aria-hidden="true"></span>

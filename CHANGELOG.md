@@ -19,6 +19,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 - Nella scheda niente più scritte che spostano la pagina: gli avvisi compaiono in un riquadro in basso
 - Nella scheda di un programma, «In casa» mostra le registrazioni di tutte le puntate, non solo di quella aperta
 - Una registrazione avviata a programma già iniziato non risulta più «Incompleta» per la parte andata in onda prima
+- In Registrazioni anche i programmi senza locandina TMDB hanno l'immagine della guida, salvata quando si programma: resta anche dopo che la guida non ha più il programma
 
 ## 0.5.0 · 27/11/2026
 

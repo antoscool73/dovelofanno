@@ -44,13 +44,22 @@ public sealed class RecordingStore(string dbPath)
         if (stop <= start) throw new ArgumentException("la fine deve essere dopo l'inizio");
         if (format is not ("mp4" or "mp3")) throw new ArgumentException("formato non valido: " + format);
         using var c = Open();
-        return Db.Insert(c, """
-            INSERT INTO recordings (channel_id, work_id, profile_id, programme_id, title, start, stop, before_min, after_min, format, created_at, series_rule_id, episode_key)
-            VALUES ($c, $w, $p, $pg, $t, $s, $e, $b, $a, $f, $now, $sr, $ek)
+        // la locandina si salva subito (30/11/2026): la guida tiene i programmi pochi giorni e l'immagine poi non si trova più
+        return Db.Insert(c, $"""
+            INSERT INTO recordings (channel_id, work_id, profile_id, programme_id, title, start, stop, before_min, after_min, format, created_at, series_rule_id, episode_key, poster)
+            VALUES ($c, $w, $p, $pg, $t, $s, $e, $b, $a, $f, $now, $sr, $ek, {PosterNow})
             """,
             ("$c", channelId), ("$w", workId), ("$p", profileId), ("$pg", programmeId), ("$t", title), ("$s", Db.Unix(start)), ("$e", Db.Unix(stop)),
             ("$b", beforeMin), ("$a", afterMin), ("$f", format), ("$now", Db.Unix(now)), ("$sr", seriesRuleId), ("$ek", episodeKey));
     }
+
+    // l'immagine da salvare in una registrazione nuova: opera, serie, guida del passaggio, ultima immagine della guida dell'opera
+    const string PosterNow = """
+        coalesce((SELECT nullif(w.poster, '') FROM works w WHERE w.id = $w),
+                 (SELECT nullif(s.poster, '') FROM works w JOIN works s ON s.id = w.parent_id WHERE w.id = $w),
+                 (SELECT p.icon FROM programmes p WHERE p.id = $pg AND p.icon <> ''),
+                 (SELECT p.icon FROM programmes p WHERE p.work_id = $w AND p.icon <> '' ORDER BY p.start DESC LIMIT 1), '')
+        """;
 
     /// <summary>
     /// Opera e programma di una registrazione, per i nomi delle cartelle e il .nfo. Se la guida è stata ricaricata e il
@@ -76,9 +85,15 @@ public sealed class RecordingStore(string dbPath)
     const string Select = """
         SELECT r.id, r.channel_id, ch.name, r.title, r.start, r.stop, r.before_min, r.after_min, r.format, r.state,
                r.lost_minutes, r.lost_ranges, r.file, r.log, r.created_at, r.work_id,
-               COALESCE(w.poster, ''),
+               -- locandina come nella Scheda (30/11/2026: «X Factor» senza locandina in Registrazioni, con l'immagine della guida
+               -- nella Scheda): quella dell'opera (TMDB può arrivare dopo), della serie, quella salvata alla programmazione, poi
+               -- l'immagine della guida del passaggio o dell'opera
+               COALESCE(NULLIF(w.poster, ''), NULLIF(sw.poster, ''), NULLIF(r.poster, ''),
+                        (SELECT p.icon FROM programmes p WHERE p.id = r.programme_id AND p.icon <> ''),
+                        (SELECT p.icon FROM programmes p WHERE p.work_id = r.work_id AND p.icon <> '' ORDER BY p.start DESC LIMIT 1), ''),
                (SELECT li.id FROM library_items li WHERE li.recording_id = r.id AND li.missing_since IS NULL ORDER BY li.id LIMIT 1)
         FROM recordings r JOIN channels ch ON ch.id = r.channel_id LEFT JOIN works w ON w.id = r.work_id
+        LEFT JOIN works sw ON sw.id = w.parent_id
         """;
 
     static RecordingRow Map(SqliteDataReader r) => new(

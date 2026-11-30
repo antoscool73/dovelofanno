@@ -151,6 +151,21 @@ public sealed class TonightTests : IDisposable
         Assert.Empty(works.Detail(all[2].WorkId!.Value, a, Now)!.InHouse);
     }
 
+    // 30/11/2026: in Registrazioni «X Factor» non aveva la locandina, nella Scheda sì (l'immagine della guida)
+    [Fact]
+    public void Registrazione_SenzaLocandinaTMDB_UsaLImmagineDellaGuida()
+    {
+        var (_, _, _, _, padrino) = Setup();
+        long ch = new SourceStore(Db).Channels().Single(c => c.Name == "Canale 5").Id;
+        var rec = new RecordingStore(Db);
+        long r = rec.Schedule(ch, "Il Padrino", Now.AddHours(1), Now.AddHours(3), 2, 10, "mp4", Now, padrino);
+        Assert.Equal("https://example.org/padrino.jpg", rec.Get(r)!.Poster);
+
+        // salvata nella registrazione: resta anche quando la guida non ha più il programma
+        using (var c = Database.Open(Db)) { using var cmd = c.CreateCommand(); cmd.CommandText = "UPDATE programmes SET icon = ''"; cmd.ExecuteNonQuery(); }
+        Assert.Equal("https://example.org/padrino.jpg", rec.Get(r)!.Poster);
+    }
+
     // 20/11/2026: Geo delle 11:04 contava come «da vedere stasera». Evening è il primo passaggio dalle 20 alle 2.
     [Fact]
     public void PassaggioDiSera_DistintoDaQuelloDiGiorno()
