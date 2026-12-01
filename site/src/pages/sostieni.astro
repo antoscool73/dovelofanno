@@ -1,0 +1,64 @@
+---
+// «Sostieni» (piano di monetizzazione del 30/11/2026): donazione libera tramite il GitHub Sponsors di Antonio, nessun
+// corrispettivo, conti pubblici a trimestri da src/data/conti.json (si aggiornano dal registro privato).
+// Regola fiscale: niente ricompense (logo, link, priorità, accesso anticipato), altrimenti la donazione diventa un
+// corrispettivo. Nomi dei sostenitori solo con il loro consenso.
+import Installa from '../layouts/Installa.astro';
+import Email from '../components/Email.astro';
+import conti from '../data/conti.json';
+
+const sponsors = 'https://github.com/sponsors/antoscool73';
+const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' });
+const data = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+const trimestri = conti.trimestri.map((t) => {
+  const spese = t.spese.reduce((s, x) => s + x.euro, 0);
+  return { ...t, totaleSpese: spese, saldo: t.entrate - spese };
+});
+---
+<Installa title="Sostieni DoveLoFanno" areas={false} footBack="home">
+  <h1>Sostieni DoveLoFanno</h1>
+  <p class="lead">DoveLoFanno è gratis e resta gratis per tutti, con tutte le funzioni. Se ti è utile, puoi aiutarlo
+    con una donazione libera.</p>
+
+  <p><a class="btn" href={sponsors}>Dona con GitHub Sponsors <span aria-hidden="true">›</span></a></p>
+  <p class="small">Puoi donare una volta sola o ogni mese, l'importo lo scegli tu. Serve un account GitHub, che è
+    gratuito.</p>
+
+  <h2>Cosa ricevi in cambio</h2>
+  <p>Niente, ed è voluto. Chi dona non ha funzioni in più, precedenza sulle segnalazioni o versioni in anteprima: il
+    programma è lo stesso per tutti. Non c'è e non ci sarà una versione a pagamento.</p>
+  <p>Se vuoi, il tuo nome può comparire tra i ringraziamenti qui sotto: scrivilo a <Email to="info@dovelofanno.it" />.
+    Senza il tuo consenso non lo pubblichiamo.</p>
+
+  <h2>Dove vanno i soldi</h2>
+  <p>Solo nelle spese del progetto: dominio, marchio, compilazione delle versioni, apparecchi di prova (NAS,
+    sintonizzatori) e, quando arriverà, la firma del codice per Windows. Le entrate e le spese sono qui, aggiornate ogni
+    trimestre.</p>
+
+  {trimestri.map((t) => (
+    <section>
+      <h3>{t.periodo}</h3>
+      <table class="dl">
+        <thead><tr><th>Voce</th><th>Importo</th></tr></thead>
+        <tbody>
+          <tr><td>Donazioni ricevute{t.sostenitori > 0 ? ` (${t.sostenitori} sostenitori)` : ''}</td><td class="size">{eur.format(t.entrate)}</td></tr>
+          {t.spese.map((s) => (
+            <tr><td>{s.voce} <span class="small">· {data(s.data)}</span></td><td class="size">− {eur.format(s.euro)}</td></tr>
+          ))}
+          <tr><td><strong>Saldo del trimestre</strong></td><td class="size"><strong>{eur.format(t.saldo)}</strong></td></tr>
+        </tbody>
+      </table>
+    </section>
+  ))}
+  <p class="small">Conti aggiornati al {data(conti.aggiornato)}. Le spese pagate prima delle donazioni le ha coperte
+    Antonio Scaglione, che sviluppa DoveLoFanno nel tempo libero.</p>
+
+  <h2>Ringraziamenti</h2>
+  <p>Ancora nessuno: potresti essere il primo.</p>
+
+  <div class="note">
+    <p><strong>Sei un'azienda?</strong> Per ora DoveLoFanno non accetta sponsorizzazioni. Se vuoi sostenerlo, scrivi a
+      <Email to="info@dovelofanno.it" />.</p>
+    <p>DoveLoFanno non è un ente non profit: le donazioni non sono deducibili.</p>
+  </div>
+</Installa>

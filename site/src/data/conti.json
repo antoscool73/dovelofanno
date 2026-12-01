@@ -1,0 +1,14 @@
+{
+  "_nota": "Conti pubblici della pagina /sostieni/ (piano di monetizzazione del 30/11/2026). Si aggiornano ogni trimestre dal registro privato: entrate = totale in euro arrivato sul conto nel trimestre, spese = quelle pagate per il progetto, con la ricevuta nel registro. Trimestri dal più recente.",
+  "aggiornato": "2026-12-01",
+  "trimestri": [
+    {
+      "periodo": "4º trimestre 2026",
+      "sostenitori": 0,
+      "entrate": 0,
+      "spese": [
+        { "data": "2026-11-27", "voce": "Deposito del marchio DoveLoFanno all'UIBM (diritti e bollo)", "euro": 183 }
+      ]
+    }
+  ]
+}

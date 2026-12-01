@@ -40,6 +40,7 @@
       <li><a href="/impostazioni#aggiornamenti" onclick={go}>Controlla gli aggiornamenti</a></li>
       <li><a href="https://github.com/antoscool73/dovelofanno" target="_blank" rel="noopener noreferrer">Codice sorgente su GitHub ↗</a></li>
       <li><a href="mailto:beta@dovelofanno.it">Scrivici: beta@dovelofanno.it</a></li>
+      <li><a href="https://dovelofanno.it/sostieni/" target="_blank" rel="noopener noreferrer">Sostieni il progetto ↗</a></li>
     </ul>
 
     <h3>Crediti</h3>
