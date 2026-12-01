@@ -79,7 +79,7 @@ public sealed class TonightStore(string dbPath, GuideStore guide)
             long? list = ListId(c, profileId);
             if (list == null) return null;
             rows = Db.Query(c, $"""
-                SELECT w.id, w.kind, w.title, w.year, w.rating, w.rating_source, li.added_at,
+                SELECT w.id, w.kind, w.title, CASE WHEN coalesce(w.tmdb_year, 0) > 0 THEN w.tmdb_year ELSE w.year END, w.rating, w.rating_source, li.added_at,
                        coalesce((SELECT group_concat(a.platform, '|') FROM availability a WHERE a.work_id = w.id AND a.kind IN ('subscription', 'free')), ''),
                        EXISTS (SELECT 1 FROM library_items i JOIN works e ON e.id = i.work_id
                                WHERE (e.id = w.id OR e.parent_id = w.id) AND i.missing_since IS NULL)
@@ -98,7 +98,7 @@ public sealed class TonightStore(string dbPath, GuideStore guide)
         return rows.Select(x =>
         {
             var a = airings.GetValueOrDefault(x.Work) ?? WorkAirings.None;
-            return new TonightItem(x.Work, x.Kind, x.Title, x.Year, x.Rating, x.Src, Db.FromUnix(x.Added), a.Visible,
+            return new TonightItem(x.Work, x.Kind, Epg.Titles.Display(x.Title), x.Year, x.Rating, x.Src, Db.FromUnix(x.Added), a.Visible,
                 x.Streaming.Split('|', StringSplitOptions.RemoveEmptyEntries).Distinct().ToList(), x.Home, WorkStore.ImageUrl(x.Poster, "w342"),
                 x.Paid.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList(),
                 // ultimo passaggio già trasmesso negli ultimi 3 giorni ("programmazione passata" in Stasera)

@@ -326,56 +326,138 @@ static class Telegram
 }
 
 /// <summary>
-/// Anteprima live muta nel browser: un fotogramma JPEG del canale, preso con ffmpeg dal primo flusso utilizzabile e tenuto
-/// 8 secondi (più finestre aperte sullo stesso canale non moltiplicano le connessioni). Non tocca le sorgenti con un
-/// limite di connessioni mentre si registra.
+/// Anteprima live muta nel browser: fotogrammi JPEG del canale. Fino al 30/11/2026 ffmpeg partiva a ogni fotogramma
+/// (uno ogni 8 secondi); dal 01/12/2026 (Antonio: «aumentare un poco la frequenza dei fotogrammi») ffmpeg resta
+/// collegato al canale finché qualcuno guarda e riscrive un fotogramma al secondo nello stesso file; si ferma 20 secondi
+/// dopo l'ultima richiesta. Più finestre sullo stesso canale usano lo stesso ffmpeg. Non tocca le sorgenti con un limite
+/// di connessioni mentre si registra (e ferma l'anteprima su quelle se una registrazione parte).
 /// </summary>
 public sealed class PreviewService(ServerContext ctx)
 {
-    readonly ConcurrentDictionary<long, (DateTimeOffset At, byte[] Jpeg)> cache = new();
-    readonly ConcurrentDictionary<long, SemaphoreSlim> locks = new();
+    /// <summary>Fotogrammi al secondo scritti da ffmpeg.</summary>
+    public const int Fps = 1;
+    static readonly TimeSpan Idle = TimeSpan.FromSeconds(20), FirstFrame = TimeSpan.FromSeconds(20), Stale = TimeSpan.FromSeconds(15);
 
-    /// <summary>Il fotogramma, oppure null con il motivo.</summary>
+    sealed class Live
+    {
+        public required string File;
+        public required CancellationTokenSource Cts;
+        public DateTimeOffset Asked;
+        public string Why = "";
+        public bool Ended;
+    }
+
+    readonly ConcurrentDictionary<long, Live> live = new();
+    readonly object gate = new();
+
+    /// <summary>L'ultimo fotogramma, oppure null con il motivo.</summary>
     public async Task<(byte[]? Jpeg, string Why)> GetAsync(long channelId, CancellationToken ct)
     {
-        if (cache.TryGetValue(channelId, out var hit) && ctx.Clock.GetUtcNow() - hit.At < TimeSpan.FromSeconds(8)) return (hit.Jpeg, "");
-        var gate = locks.GetOrAdd(channelId, _ => new SemaphoreSlim(1));
-        await gate.WaitAsync(ct);
+        var l = Ensure(channelId);
+        if (l == null) return (null, "nessun flusso utilizzabile per l'anteprima");
+        var until = ctx.Clock.GetUtcNow() + FirstFrame;
+        while (true)
+        {
+            byte[]? jpeg = Read(l.File);
+            if (jpeg != null) return (jpeg, "");
+            if (l.Ended || ctx.Clock.GetUtcNow() > until) return (null, l.Why.Length > 0 ? l.Why : "il canale non risponde");
+            try { await Task.Delay(TimeSpan.FromMilliseconds(250), ct); }
+            catch (OperationCanceledException) { return (null, "richiesta annullata"); }
+        }
+    }
+
+    /// <summary>Il fotogramma del file, se è recente e intero (un JPEG finisce con FF D9).</summary>
+    byte[]? Read(string file)
+    {
         try
         {
-            if (cache.TryGetValue(channelId, out hit) && ctx.Clock.GetUtcNow() - hit.At < TimeSpan.FromSeconds(8)) return (hit.Jpeg, "");
+            var fi = new FileInfo(file);
+            if (!fi.Exists || fi.Length < 4 || ctx.Clock.GetUtcNow() - new DateTimeOffset(fi.LastWriteTimeUtc, TimeSpan.Zero) > Stale) return null;
+            using var fs = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            var b = new byte[fs.Length];
+            fs.ReadExactly(b);
+            return b.Length > 4 && b[0] == 0xFF && b[1] == 0xD8 && b[^2] == 0xFF && b[^1] == 0xD9 ? b : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return null; }
+    }
+
+    /// <summary>Segna la richiesta e, se serve, avvia ffmpeg sul canale.</summary>
+    Live? Ensure(long channelId)
+    {
+        lock (gate)
+        {
+            if (live.TryGetValue(channelId, out var l) && !l.Ended) { l.Asked = ctx.Clock.GetUtcNow(); return l; }
             bool busy = ctx.Scheduler.Running.Count > 0;
             var cands = StreamSelector.Order(ctx.Sources.Candidates(channelId), new Dictionary<long, int>())
                 .Where(c => c.State != StreamState.Drm && !(busy && c.MaxConnections != null)).Take(2).ToList();
-            if (cands.Count == 0) return (null, "nessun flusso utilizzabile per l'anteprima");
+            if (cands.Count == 0) return null;
             string dir = Path.Combine(ctx.DataDir, "anteprime");
             Directory.CreateDirectory(dir);
-            string file = Path.Combine(dir, $"{channelId}.jpg");
-            foreach (var c in cands)
-            {
-                using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                cts.CancelAfter(TimeSpan.FromSeconds(20));
-                try
-                {
-                    var src = await ctx.Resolver.ResolveAsync(c.Url, c.UserAgent, c.Referrer, cts.Token);
-                    var a = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-rw_timeout", "15000000" };
-                    if (c.UserAgent.Length > 0) a.AddRange(["-user_agent", c.UserAgent]);
-                    if (c.Referrer.Length > 0) a.AddRange(["-referer", c.Referrer]);
-                    if (src.Format.Length > 0) a.AddRange(["-f", src.Format]);
-                    a.AddRange(["-i", src.Url, "-an", "-sn", "-frames:v", "1", "-vf", "scale=480:-2", "-q:v", "5", "-f", "image2", file]);
-                    File.Delete(file);
-                    int code = await ctx.Tools.RunFfmpegAsync(a, Path.Combine(ctx.LogDir, "anteprima.log"), cts.Token);
-                    if (code == 0 && File.Exists(file) && new FileInfo(file).Length > 0)
-                    {
-                        byte[] jpeg = await File.ReadAllBytesAsync(file, ct);
-                        cache[channelId] = (ctx.Clock.GetUtcNow(), jpeg);
-                        return (jpeg, "");
-                    }
-                }
-                catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested) { }
-            }
-            return (null, "il canale non risponde");
+            l = new Live { File = Path.Combine(dir, $"{channelId}.jpg"), Cts = new CancellationTokenSource(), Asked = ctx.Clock.GetUtcNow() };
+            try { File.Delete(l.File); } catch (IOException) { }
+            live[channelId] = l;
+            _ = Task.Run(() => RunAsync(l, cands));
+            return l;
         }
-        finally { gate.Release(); }
+    }
+
+    async Task RunAsync(Live l, List<StreamCandidate> cands)
+    {
+        var ct = l.Cts.Token;
+        // controllo ogni 2 secondi: nessuno guarda più, oppure una registrazione è partita su una sorgente limitata
+        _ = Task.Run(async () =>
+        {
+            while (!ct.IsCancellationRequested)
+            {
+                try { await Task.Delay(TimeSpan.FromSeconds(2), ct); } catch (OperationCanceledException) { return; }
+                bool busy = ctx.Scheduler.Running.Count > 0;
+                if (ctx.Clock.GetUtcNow() - l.Asked > Idle || (busy && cands.Any(c => c.MaxConnections != null))) l.Cts.Cancel();
+            }
+        });
+        bool atomic = ctx.Tools.SupportsOption("atomic_writing");
+        try
+        {
+            int fails = 0;
+            while (!ct.IsCancellationRequested && fails < 3)
+            {
+                foreach (var c in cands)
+                {
+                    if (ct.IsCancellationRequested) break;
+                    var started = ctx.Clock.GetUtcNow();
+                    try
+                    {
+                        ResolvedStream src;
+                        using (var rcts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+                        {
+                            rcts.CancelAfter(TimeSpan.FromSeconds(20));
+                            src = await ctx.Resolver.ResolveAsync(c.Url, c.UserAgent, c.Referrer, rcts.Token);
+                        }
+                        var a = new List<string> { "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-rw_timeout", "15000000" };
+                        if (c.UserAgent.Length > 0) a.AddRange(["-user_agent", c.UserAgent]);
+                        if (c.Referrer.Length > 0) a.AddRange(["-referer", c.Referrer]);
+                        if (src.Format.Length > 0) a.AddRange(["-f", src.Format]);
+                        // -re: a velocità reale. Senza, ffmpeg legge ogni segmento HLS (~6 s) d'un fiato e i fotogrammi
+                        // arrivano a raffiche: il file restava uguale per secondi (prova del 01/12/2026 su Rai 1)
+                        a.AddRange(["-re", "-i", src.Url, "-an", "-sn", "-vf", $"fps={Fps},scale=480:-2", "-q:v", "5", "-f", "image2", "-update", "1"]);
+                        if (atomic) a.AddRange(["-atomic_writing", "1"]);
+                        a.Add(l.File);
+                        await ctx.Tools.RunFfmpegAsync(a, Path.Combine(ctx.LogDir, "anteprima.log"), ct);
+                    }
+                    catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidOperationException
+                                               || ex is OperationCanceledException && !ct.IsCancellationRequested) { }
+                    catch (OperationCanceledException) { return; }
+                    // è andato almeno un minuto: era il flusso che si è interrotto, si riprova da capo
+                    if (ctx.Clock.GetUtcNow() - started > TimeSpan.FromMinutes(1)) { fails = 0; break; }
+                }
+                fails++;
+                try { await Task.Delay(TimeSpan.FromSeconds(2), ct); } catch (OperationCanceledException) { return; }
+            }
+            l.Why = "il canale non risponde";
+        }
+        finally
+        {
+            l.Ended = true;
+            l.Cts.Cancel();   // ferma anche il controllo; il token non si libera: il controllo può ancora leggerlo
+        }
     }
 }

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MinutesInput from './MinutesInput.svelte';
   // La finestra di Registra (lib/series.svelte.ts). Prima la conferma (23/11/2026): cosa si registra, con quali minuti
   // prima/dopo e formato (riga compressa, «Modifica» apre i campi) e, per serie e programmi, «solo questa puntata» o
   // «tutta la serie» con il conto delle puntate prima di questa. Poi, con la serie, l'esito: le puntate trovate in
@@ -113,8 +114,8 @@
               </div>
             {:else}
               <div class="fields">
-                <label>Minuti prima<input inputmode="numeric" maxlength="3" bind:value={before} /></label>
-                <label>Minuti dopo<input inputmode="numeric" maxlength="3" bind:value={after} /></label>
+                <label>Minuti prima<MinutesInput bind:value={before} label="Minuti prima" /></label>
+                <label>Minuti dopo<MinutesInput bind:value={after} label="Minuti dopo" /></label>
                 <label>Formato<select bind:value={format}>{#each Object.entries(formats) as [v, l] (v)}<option value={v}>{l}</option>{/each}</select></label>
               </div>
               <p class="note">Vale solo per questa registrazione. Le predefinite si cambiano in Impostazioni › Registrazioni.</p>

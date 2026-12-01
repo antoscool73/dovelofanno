@@ -26,6 +26,7 @@
   import { between, day, episodeOf, midnight, minutes, range, recordingTitle, time, vote } from '../lib/format';
   import { navigate, router } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
+  import { headerExtra } from '../lib/headerExtra.svelte';
 
   let tonightList = $state<TonightItem[]>([]);
   let recordings = $state<Recording[]>([]);
@@ -475,14 +476,19 @@
     };
   }
 
+
+  // la barra dei comandi va nella riga di «Indietro» dell'intestazione (01/12/2026)
+  $effect(() => headerExtra.use(toolbar));
 </script>
 
 {#if loading}
   <p class="pad muted" role="status">Un momento…</p>
-{:else}
-  <!-- legenda e comandi della pagina: in cima e ferma sotto l'intestazione mentre si scorre (Antonio, 24/11/2026) -->
-  <!-- comandi a sinistra, legenda dei simboli a destra (Antonio, 24/11/2026) -->
-  <div class="pad toprow">
+{/if}
+
+<!-- legenda e comandi della pagina: nella riga di «Indietro», sotto la barra in alto, ferma mentre si scorre (Antonio,
+     24/11/2026; nell'intestazione dal 01/12/2026: «tutto su una riga on top»). Comandi a sinistra, legenda a destra -->
+{#snippet toolbar()}
+  <div class="toprow">
     <!-- apri o chiudi tutte le sezioni della pagina (Antonio, 20/11/2026) -->
     <div class="allbtns">
       <!-- «Nascondi visti» (23/11/2026, Antonio): toglie da tutte le righe i titoli segnati come visti -->
@@ -500,7 +506,9 @@
     </div>
     <AvailLegend />
   </div>
+{/snippet}
 
+{#if !loading}
   {#if error}<p class="pad error" role="alert">{error}</p>{/if}
 
   {#if topCols.some((c) => c.list.length > 0)}
@@ -736,9 +744,7 @@
 
 <style>
   /* 1px sotto il bordo dell'intestazione (che sta sopra): nessuna fessura nemmeno con misure frazionarie */
-  .toprow { position: sticky; top: calc(var(--header-h, 53px) - 1px); z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px;
-    background: var(--bg); border-bottom: 1px solid var(--line); }
-  .pad.toprow { padding: 10px var(--gutter); }
+  .toprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; }
   .allbtns { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .seenswitch { margin-right: 10px; }  .allbtn { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-s); background: none; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
   .allbtn:hover { color: var(--text); background: var(--card); }

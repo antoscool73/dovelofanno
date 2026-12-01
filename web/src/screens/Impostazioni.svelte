@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   import { ask } from '../lib/confirm.svelte';
   import Badge from '../lib/components/Badge.svelte';
   import Button from '../lib/components/Button.svelte';
@@ -123,7 +124,7 @@
     const j = i + dir;
     if (j < 0 || j >= list.length) return;
     [list[i], list[j]] = [list[j]!, list[i]!];
-    act('move', () => Promise.all(list.map((x, k) => api.updateSource(x.id, { priority: k, name: null, maxConnections: null, clearMaxConnections: null, enabled: null }))), 'Ordine aggiornato.');
+    act('move', () => Promise.all(list.map((x, k) => api.updateSource(x.id, { priority: k, name: null, maxConnections: null, clearMaxConnections: null, enabled: null }))), '');   // l'ordine nuovo si vede: niente popup dopo il trascinamento
   }
 
   let newName = $state('');
@@ -177,7 +178,7 @@
 
   <div class="content">
     {#if error}<p class="error" role="alert">{error}</p>{/if}
-    {#if message}<p class="ok" role="status">{message}</p>{/if}
+    {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
     {#if tab === 'sorgenti'}
       <div class="head">

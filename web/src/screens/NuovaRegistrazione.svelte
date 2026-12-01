@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MinutesInput from '../lib/components/MinutesInput.svelte';
   // Registrazione a mano («libera»: canale, titolo, giorno e orari, come i campi di RegistraTV) e, dal 23/11/2026, modifica
   // di una registrazione non ancora partita (la matita in Registrazioni): stessi campi, già compilati. Minuti prima e
   // dopo partono dai predefiniti (Impostazioni › Registrazioni); il flusso si sceglie al momento di registrare.
@@ -117,8 +118,8 @@
         <label class="field">Alle<input type="time" bind:value={to} required /></label>
       </div>
       <div class="row">
-        <label class="field">Minuti prima<input inputmode="numeric" maxlength="3" bind:value={before} required /></label>
-        <label class="field">Minuti dopo<input inputmode="numeric" maxlength="3" bind:value={after} required /></label>
+        <label class="field">Minuti prima<MinutesInput bind:value={before} required label="Minuti prima" /></label>
+        <label class="field">Minuti dopo<MinutesInput bind:value={after} required label="Minuti dopo" /></label>
       </div>
       <fieldset>
         <legend>Formato</legend>

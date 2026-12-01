@@ -152,7 +152,7 @@
         "tags": [
           "Canali"
         ],
-        "summary": "Anteprima live muta: un fotogramma JPEG del canale (si rinnova ogni 8 secondi)",
+        "summary": "Anteprima live muta: l'ultimo fotogramma JPEG del canale (uno al secondo finché qualcuno lo chiede)",
         "parameters": [
           {
             "name": "id",
@@ -4901,6 +4901,30 @@
           }
         }
       },
+      "DiskSpace": {
+        "required": [
+          "folders",
+          "freeGb",
+          "totalGb"
+        ],
+        "type": "object",
+        "properties": {
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "freeGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalGb": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "FamilySubscriptions": {
         "required": [
           "services",
@@ -5041,6 +5065,15 @@
             "type": "integer",
             "format": "int32",
             "default": 0
+          },
+          "disks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/DiskSpace"
+            }
           }
         }
       },

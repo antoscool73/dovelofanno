@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Preferenze del profilo: le liste nella pagina La mia lista (e gli esclusi dalle ricerche), i miei avvisi, i miei
   // abbonamenti, le notifiche (la registrazione predefinita dal 20/11/2026 è in Impostazioni › Registrazioni). Le preferenze di prima («Cosa proporre») dal 19/11/2026 sono
   // liste dinamiche: qui si sceglie solo quali liste mostrare.
@@ -123,7 +124,7 @@
     if (!p) return;
     const next = prefs.map((x) => (x.kind === kind ? { ...x, [channel]: on } : x));
     busy = true;
-    try { prefs = await api.setNotifyPrefs(p.id, next); message = 'Salvato.'; error = ''; }
+    try { prefs = await api.setNotifyPrefs(p.id, next); error = ''; }   // la casella spuntata basta: niente popup a ogni clic
     catch (e) { error = e instanceof ApiError ? e.message : 'Non salvato'; }
     finally { busy = false; }
   }
@@ -149,7 +150,7 @@
 
   <div class="main">
     {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-    {#if message}<p class="f-ok" role="status">{message}</p>{/if}
+    {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
     {#if tab === 'serata'}
       <h2>La mia lista</h2>

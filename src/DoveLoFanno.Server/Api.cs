@@ -475,7 +475,11 @@ public static class Api
         if (max > 0 && overlap > max) w.Add($"{overlap} registrazioni contemporanee, il limite è {max}");
         try
         {
-            double freeGb = new DriveInfo(Path.GetPathRoot(ctx.RecordingsDir)!).AvailableFreeSpace / 1e9;
+            // il disco vero delle cartelle delle registrazioni (01/12/2026): con Path.GetPathRoot in WSL e Docker si leggeva
+            // «/», non il disco montato; con più dischi conta quello più pieno
+            var disks = PreferencesApi.Disks(ctx.RecordingsDir);
+            if (disks.Count == 0) return w;
+            double freeGb = disks.Min(d => d.FreeGb);
             double needGb = (to - from).TotalHours * 2.5;
             int minFree = ctx.Settings.GetInt("MinFreeGB");
             if (freeGb - needGb < minFree) w.Add($"spazio libero {freeGb:0} GB: dopo questa registrazione (circa {needGb:0.0} GB) resterebbe sotto {minFree} GB");

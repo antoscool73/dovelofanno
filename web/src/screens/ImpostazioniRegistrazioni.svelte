@@ -1,4 +1,6 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
+  import MinutesInput from '../lib/components/MinutesInput.svelte';
   // Impostazioni › Registrazioni (20/11/2026, richiesta di Antonio): tutto quello che riguarda le registrazioni in un
   // posto solo. Predefinite (margini e formato, prima in Preferenze), limiti (registrazioni contemporanee e spazio,
   // prima nella scheda Limiti), cartella e come vengono divise, le serie in registrazione («Registra la serie»), le
@@ -72,15 +74,15 @@
 
 <div class="head"><h2>Registrazioni</h2></div>
 {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-{#if message}<p class="f-ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 {#if general}
   <form class="card" onsubmit={save}>
     <h3>Registrazione predefinita</h3>
     <p class="f-muted">Quello che usa il pulsante «Registra» in un tocco e la registrazione delle serie. Vale per tutta la famiglia.</p>
     <div class="f-row">
-      <label class="f-field">Minuti prima<input bind:value={before} inputmode="numeric" size="4" /></label>
-      <label class="f-field">Minuti dopo<input bind:value={after} inputmode="numeric" size="4" /></label>
+      <label class="f-field">Minuti prima<MinutesInput bind:value={before} label="Minuti prima" /></label>
+      <label class="f-field">Minuti dopo<MinutesInput bind:value={after} label="Minuti dopo" /></label>
       <label class="f-field">Formato
         <select bind:value={format}><option value="mp4">Video (MP4)</option><option value="mp3">Solo audio (MP3)</option></select>
       </label>

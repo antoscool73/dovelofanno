@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Accesso (24/11/2026): la password del server, una per tutta la famiglia. Senza password il server
   // risponde solo dalla rete di casa; con la password si può raggiungere anche da fuori (VPN, proxy, tunnel).
   import { ask } from '../lib/confirm.svelte';
@@ -39,7 +40,7 @@
 <div class="head"><h2>Accesso</h2></div>
 <p class="f-muted">Una password per tutta la famiglia, come in Jellyfin: ogni dispositivo la inserisce una volta. I profili con il PIN restano come sono.</p>
 {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-{#if message}<p class="f-ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 {#if status}
   {#if !status.passwordSet}

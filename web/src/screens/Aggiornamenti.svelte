@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Aggiornamenti (19/11/2026): versione installata, ultima versione pubblicata sul sito, controllo
   // automatico una volta al giorno (si può spegnere) e «Controlla ora». DoveLoFanno avvisa e basta: l'aggiornamento lo
   // fa chi amministra il server (nuova immagine Docker o nuovo pacchetto Windows).
@@ -41,7 +42,7 @@
 <p class="muted">Una volta al giorno DoveLoFanno guarda sul sito se è uscita una versione nuova e, se c'è, lo dice con una notifica. Non scarica e non installa niente da solo, e alla richiesta non aggiunge nessun dato tuo.</p>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
-{#if message}<p class="ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 {#if s}
   {#if s.updateAvailable && s.latest}

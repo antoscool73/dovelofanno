@@ -57,6 +57,7 @@
 </script>
 
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Cerca (la lente in alto): l'unica ricerca dell'app, quella avanzata del prototipo. Titolo, regista o attore e filtri
   // facoltativi (tipo, generi, anni, paese, voto minimo, disponibilità, senza i già visti o quelli in casa); risultati con
   // dove si vede; «Avvisami» apre gli avvisi del titolo in un popup. Prima le opere note (guida, casa, liste), poi TMDB (anche solo in
@@ -76,6 +77,8 @@
   import { day, time, vote } from '../lib/format';
   import { navigate, router } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
+  import AvailLegend from '../lib/components/AvailLegend.svelte';
+  import { headerExtra } from '../lib/headerExtra.svelte';
 
   // filtri: dall'indirizzo (link da Stasera, preferiti), dalla lista dinamica aperta o quelli dell'ultima ricerca
   const fromUrl = fromHash(location.hash);
@@ -366,7 +369,12 @@
       h.excluded = false;
     } catch (err) { error = err instanceof ApiError ? err.message : 'Non riammesso'; }
   }
+
+  // legenda delle icone a destra di «Indietro», come in La mia lista (Antonio, 01/12/2026)
+  $effect(() => headerExtra.use(legend));
 </script>
+
+{#snippet legend()}<div class="legendrow"><AvailLegend /></div>{/snippet}
 
 <div class="page">
   <!-- titolo e pulsanti restano in vista scorrendo i risultati: la barra sta nella pagina, non nell'intestazione -->
@@ -393,7 +401,7 @@
     {:else}
       <p class="muted">Titolo, regista o attore, con i filtri che ti servono: in TV, nei tuoi abbonamenti, a noleggio, in casa. Se un titolo non è disponibile, fatti avvisare. Una ricerca che ti piace salvala come lista.</p>
     {/if}
-    {#if saved}<p class="ok small" role="status">{saved}</p>{/if}
+    {#if saved}<NoticeDialog text={saved} onclose={() => (saved = '')} />{/if}
   </header>
 
   <div class="cols">
@@ -574,6 +582,7 @@
 </div>
 
 <style>
+  .legendrow { display: flex; justify-content: flex-end; }
   .page { padding: 0 var(--gutter) 64px; max-width: 1440px; display: flex; flex-direction: column; gap: 20px; }
   h1 { font-size: 30px; margin: 0; }
   .head { display: flex; flex-direction: column; gap: 6px; }

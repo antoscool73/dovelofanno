@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Libreria (24/11/2026, Antonio): solo quello che c'è sul server e quello che ho visto o votato, a sezioni che si
   // chiudono come in La mia lista: Continua a guardare, Film, Serie, Documentari, Programmi, Registrazioni, Visti o
   // votati, Da sistemare. Ogni sezione è una fila di locandine. Niente liste qui (si gestiscono da La mia lista e da
@@ -227,7 +228,7 @@
 <section class="pad top">
   <h1>Libreria</h1>
   {#if error}<p class="error" role="alert">{error}</p>{/if}
-  {#if message}<p class="ok" role="status">{message}</p>{/if}
+  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 </section>
 
 {#if listId}

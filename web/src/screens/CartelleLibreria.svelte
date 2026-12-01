@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Cartelle: cartelle del NAS nella libreria (Film, Serie...), scansione e copie per il browser.
   import { ask } from '../lib/confirm.svelte';
   import Badge from '../lib/components/Badge.svelte';
@@ -68,7 +69,7 @@
 </div>
 <p class="muted">I film e le serie che hai già sul NAS: indica le cartelle come le vede il server (per esempio <code>/volume1/video/Film</code> o <code>D:\Film</code>). I nomi dei file vengono riconosciuti come fanno Jellyfin e Kodi: «Titolo (Anno)» per i film, «Serie/Stagione 01/Serie - S01E02» per gli episodi. Le registrazioni entrano da sole.</p>
 {#if error}<p class="error" role="alert">{error}</p>{/if}
-{#if message}<p class="ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 {#if s}
   <div class="kpis">

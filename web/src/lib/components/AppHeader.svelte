@@ -5,6 +5,11 @@
   import { router, navigate, type Route } from '../router.svelte';
   import { session } from '../session.svelte';
   import AboutDialog from './AboutDialog.svelte';
+  import { headerExtra } from '../headerExtra.svelte';
+  import { recActive } from '../recActive.svelte';
+
+  // pallino rosso accanto a «Registrazioni» quando una registrazione è in corso (01/12/2026)
+  $effect(() => (session.profile ? recActive.watch() : undefined));
 
   let about = $state(false);
 
@@ -43,7 +48,7 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9v11h5v-6h4v6h5V9" /></svg>
           </a>
         {:else}
-          <a href={it.path} onclick={navigate} aria-current={router.route === it.route ? 'page' : undefined}>{it.label}</a>
+          <a href={it.path} onclick={navigate} aria-current={router.route === it.route ? 'page' : undefined}>{it.label}{#if it.route === 'registrazioni' && recActive.on}<span class="recdot" role="img" aria-label="(registrazione in corso)" title="Registrazione in corso"></span>{/if}</a>
         {/if}
       {/each}
     </nav>
@@ -63,12 +68,16 @@
   <!-- «Indietro» sempre fisso sotto la barra, in tutte le pagine (Antonio, 26/11/2026): fa parte dell'intestazione, così
        le barre fisse delle pagine (Cerca, Libreria, La mia lista) si fermano sotto da sole con --header-h. Compare solo
        se c'è una pagina dell'app a cui tornare -->
-  {#if router.depth > 0}
+  {#if router.depth > 0 || headerExtra.snippet}
+    <!-- nella stessa riga, a destra di «Indietro», i comandi della pagina (legenda, Nascondi visti…: 01/12/2026) -->
     <div class="backrow">
-      <button type="button" class="back" onclick={() => router.back()}>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
-        Indietro
-      </button>
+      {#if router.depth > 0}
+        <button type="button" class="back" onclick={() => router.back()}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
+          Indietro
+        </button>
+      {/if}
+      {#if headerExtra.snippet}<div class="extra">{@render headerExtra.snippet()}</div>{/if}
     </div>
   {/if}
 </header>
@@ -78,7 +87,8 @@
   /* barra fissa in alto e sottile (feedback di Antonio, 18/11): resta visibile scorrendo */
   header { position: sticky; top: 0; z-index: 40; border-bottom: 1px solid var(--line); background: var(--bg); }
   .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 6px var(--gutter); }
-  .backrow { padding: 0 var(--gutter) 8px; }
+  .backrow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; min-height: 36px; padding: 0 var(--gutter) 8px; }
+  .extra { flex: 1 1 auto; min-width: 0; }
   .back {
     display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 14px 0 8px; border-radius: 18px;
     border: 1px solid var(--line-btn); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
@@ -95,6 +105,12 @@
   }
   nav a:hover { color: var(--text); background: var(--card); }
   nav a[aria-current='page'] { background: var(--raised); color: var(--text); font-weight: 600; }
+  /* pallino rosso di registrazione in corso: in alto a destra della scritta, non sposta le altre voci */
+  nav a { position: relative; }
+  .recdot { position: absolute; top: 5px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--rec, #ff5a5f);
+    box-shadow: 0 0 0 2px var(--bg); animation: recpulse 1.6s ease-in-out infinite; }
+  @keyframes recpulse { 50% { opacity: 0.45; } }
+  @media (prefers-reduced-motion: reduce) { .recdot { animation: none; } }
   .spacer { flex: 1 1 0; }
   /* lente e ingranaggio: solo l'icona, senza riquadro; lo sfondo compare al passaggio e sulla pagina aperta */
   .icon {

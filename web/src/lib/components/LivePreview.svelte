@@ -13,16 +13,25 @@
     src = '';
     phase = 'wait';
     let alive = true;
-    const next = () => {
-      if (document.visibilityState !== 'visible') return;
+    const next = (done: () => void) => {
+      if (document.visibilityState !== 'visible') { done(); return; }
       const url = api.previewUrl(ch);
       const img = new Image();
-      img.onload = () => { if (alive) { src = url; phase = 'ok'; } };
-      img.onerror = () => { if (alive && phase !== 'ok') phase = 'fail'; };
+      // dopo un errore si riprova più piano (ogni 5 s), per non bussare di continuo a un canale che non risponde
+      img.onload = () => { if (alive) { src = url; phase = 'ok'; } done(); };
+      img.onerror = () => { if (alive && phase !== 'ok') phase = 'fail'; setTimeout(done, 5000); };
       img.src = url;
     };
-    next();
-    const t = setInterval(next, 6000);
+    // un fotogramma al secondo (01/12/2026, prima ogni 6 s): il server tiene ffmpeg collegato e dà l'ultimo; una
+    // richiesta nuova parte solo quando la precedente è arrivata, così una rete lenta non accumula richieste
+    let loading = false;
+    const tick = () => {
+      if (loading) return;
+      loading = true;
+      next(() => (loading = false));
+    };
+    tick();
+    const t = setInterval(tick, 1000);
     return () => { alive = false; clearInterval(t); };
   });
 </script>

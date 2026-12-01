@@ -10,8 +10,12 @@ public sealed record FamilySubscriptions(IReadOnlyList<string> Services, IReadOn
 public sealed record ProfileSubscriptionsBody(bool Inherits, IReadOnlyList<string>? Services);
 /// <param name="Region">regioni della famiglia per il filtro «Canali» della guida, separate da virgole (23-24/11/2026), "" se nessuna</param>
 /// <param name="Regions">le regioni tra cui scegliere</param>
+/// <param name="Disks">spazio dei dischi su cui finiscono le registrazioni (01/12/2026): uno per disco vero, con le cartelle
+/// (Film, Serie TV, Programmi, Audio) che ci stanno sopra; più di uno se una cartella è un disco montato a parte</param>
 public sealed record GeneralSettings(int BeforeMin, int AfterMin, string Format, int MaxParallel, int MinFreeGb, bool SetupDone, string RecordingsDir, double? FreeGb,
-    string Region, IReadOnlyList<string> Regions, int TermsAccepted = 0);
+    string Region, IReadOnlyList<string> Regions, int TermsAccepted = 0, IReadOnlyList<DiskSpace>? Disks = null);
+/// <summary>Un disco delle registrazioni: cartelle che ci stanno sopra, spazio libero e totale in GB.</summary>
+public sealed record DiskSpace(IReadOnlyList<string> Folders, double FreeGb, double TotalGb);
 public sealed record GeneralSettingsPatch(int? BeforeMin, int? AfterMin, string? Format, int? MaxParallel, int? MinFreeGb, bool? SetupDone, string? Region = null, int? TermsAccepted = null);
 /// <summary>TelegramBot = nome utente del bot collegato (senza @), vuoto se non si è potuto leggere; TelegramQueued = messaggi
 /// in coda per il silenzio o Telegram irraggiungibile (24/11/2026); TelegramLinks = indirizzo di casa dei link nei messaggi
@@ -284,18 +288,59 @@ public static class PreferencesApi
             http.Response.Headers.CacheControl = "no-store";
             return Results.File(jpeg, "image/jpeg");
         })
-            .WithTags("Canali").WithSummary("Anteprima live muta: un fotogramma JPEG del canale (si rinnova ogni 8 secondi)")
+            .WithTags("Canali").WithSummary("Anteprima live muta: l'ultimo fotogramma JPEG del canale (uno al secondo finché qualcuno lo chiede)")
             .Produces(StatusCodes.Status200OK, contentType: "image/jpeg").Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status503ServiceUnavailable);
     }
 
     static GeneralSettings General(ServerContext ctx)
     {
-        double? free = null;
-        try { free = Math.Round(new DriveInfo(Path.GetPathRoot(ctx.RecordingsDir)!).AvailableFreeSpace / 1e9, 1); }
-        catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { }
+        // spazio libero = quello del disco più pieno tra quelli delle registrazioni (prima la radice del percorso, che in
+        // WSL e Docker è «/» e non il disco montato: 01/12/2026)
+        var disks = Disks(ctx.RecordingsDir);
+        double? free = disks.Count > 0 ? disks.Min(d => d.FreeGb) : null;
         return new GeneralSettings(ctx.Settings.GetInt("BeforeMin"), ctx.Settings.GetInt("AfterMin"), ctx.Settings.Get("Format"),
             ctx.Settings.GetInt("MaxParallel"), ctx.Settings.GetInt("MinFreeGB"), ctx.Settings.Get("SetupDone") == "1", ctx.RecordingsDir, free,
-            ctx.Settings.Get("Region"), DoveLoFanno.Sources.ChannelInfo.RegionNames, ctx.Settings.GetInt("TermsAccepted"));
+            ctx.Settings.Get("Region"), DoveLoFanno.Sources.ChannelInfo.RegionNames, ctx.Settings.GetInt("TermsAccepted"), disks);
+    }
+
+    /// <summary>
+    /// Spazio dei dischi delle registrazioni: per ogni cartella di LibraryLayout il punto di montaggio più lungo che la
+    /// contiene (in Docker o su Linux «Film» può essere un disco a parte), cartelle sullo stesso disco insieme.
+    /// </summary>
+    public static List<DiskSpace> Disks(string root)
+    {
+        DriveInfo[] drives;
+        try { drives = DriveInfo.GetDrives(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { drives = []; }
+        var cmp = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        static string Slash(string s) => s.EndsWith(Path.DirectorySeparatorChar) ? s : s + Path.DirectorySeparatorChar;
+        string Real(string path)
+        {
+            try
+            {
+                var di = new DirectoryInfo(path);
+                if (!di.Exists) return Path.GetFullPath(root);
+                return di.ResolveLinkTarget(true)?.FullName ?? di.FullName;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return Path.GetFullPath(root); }
+        }
+        var found = new List<(string Drive, string Folder, double Free, double Total)>();
+        foreach (string f in new[] { DoveLoFanno.Recording.LibraryLayout.Films, DoveLoFanno.Recording.LibraryLayout.Series,
+                                     DoveLoFanno.Recording.LibraryLayout.Programmes, DoveLoFanno.Recording.LibraryLayout.Audio })
+        {
+            string p = Slash(Real(Path.Combine(root, f)));
+            foreach (var d in drives.Where(d => p.StartsWith(Slash(d.Name), cmp)).OrderByDescending(d => d.Name.Length))
+            {
+                try
+                {
+                    if (!d.IsReady || d.TotalSize <= 0) continue;
+                    found.Add((d.Name, f, Math.Round(d.AvailableFreeSpace / 1e9, 1), Math.Round(d.TotalSize / 1e9, 1)));
+                    break;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            }
+        }
+        return [.. found.GroupBy(x => x.Drive).Select(g => new DiskSpace([.. g.Select(x => x.Folder)], g.First().Free, g.First().Total))];
     }
 
     static NotificationSettings NotificationInfo(ServerContext ctx) =>

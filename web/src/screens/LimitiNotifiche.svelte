@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Limiti e Impostazioni › Notifiche (collegamento del bot Telegram): valgono per tutta la famiglia.
   // Gli orari di silenzio dal 24/11/2026 sono in Preferenze › Notifiche (Antonio).
   import { ask } from '../lib/confirm.svelte';
@@ -42,7 +43,7 @@
   <div class="head"><h2>Limiti</h2></div>
   <p class="f-muted">Prima di programmare, DoveLoFanno avvisa se si supera uno di questi limiti (si può procedere lo stesso). Le proposte scelgono il passaggio che li rispetta.</p>
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-  {#if message}<p class="f-ok" role="status">{message}</p>{/if}
+  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
   {#if general}
     <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateGeneralSettings({ maxParallel: Number(maxParallel), minFreeGb: Number(minFree) }), 'Limiti salvati.'); }}>
       <div class="f-row">
@@ -57,7 +58,7 @@
   <div class="head"><h2>Notifiche</h2></div>
   <p class="f-muted">Ogni profilo vede le sue notifiche nella campanella in alto. Qui si collega il bot Telegram, che vale per tutta la famiglia; gli orari di silenzio sono in Preferenze › Notifiche.</p>
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-  {#if message}<p class="f-ok" role="status">{message}</p>{/if}
+  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
   {#if notif}
     <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateNotificationSettings({ telegramToken: token || null, telegramChat: chat || null }), 'Telegram collegato: è arrivato un messaggio di prova.'); token = ''; }}>
       <h3>Telegram</h3>

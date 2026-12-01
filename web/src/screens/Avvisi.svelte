@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // I miei avvisi (24/11/2026, Antonio): pagina propria nella barra in alto, dopo Registrazioni (prima era una scheda di
   // Preferenze). Righe a colonne fisse con locandina, matita (apre il popup «Avvisami» del titolo, 25/11/2026) e bidone con conferma.
   import { ask } from '../lib/confirm.svelte';
@@ -49,7 +50,7 @@
   <h1>I miei avvisi</h1>
   <p class="f-muted">Si creano con «Avvisami» dalla scheda di un titolo. Ognuno scatta una volta sola per passaggio o piattaforma.{prof ? ` Sono di ${prof.name}.` : ''}</p>
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-  {#if message}<p class="f-ok" role="status">{message}</p>{/if}
+  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
   {#if !loaded}
     <p class="f-muted" role="status">Un momento…</p>

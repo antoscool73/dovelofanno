@@ -27,6 +27,12 @@ public static partial class Titles
         return t;
     }
 
+    /// <summary>
+    /// Titolo da mostrare: senza «(Film)» in fondo, che Rai Movie aggiunge ai titoli della guida
+    /// («La notte dei serpenti (Film)», 01/12/2026, Antonio).
+    /// </summary>
+    public static string Display(string? s) => s == null ? "" : FilmSuffix().Replace(s, "").Trim();
+
     /// <summary>Nome di canale normalizzato: "Canale.5.it", "Rai 1 HD  101", "TV8.HD.it" diventano "canale5", "rai1", "tv8".</summary>
     public static string ChannelKey(string? s)
     {
@@ -37,6 +43,9 @@ public static partial class Titles
         s = HdWord().Replace(s, "");
         return NonAlnumSingle().Replace(s, "");
     }
+
+    [GeneratedRegex(@"\s*\((film|movie)\)\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex FilmSuffix();
 
     [GeneratedRegex("[^a-z0-9]+")]
     private static partial Regex NonAlnum();

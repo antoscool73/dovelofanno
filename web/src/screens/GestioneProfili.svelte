@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Profili e abbonamenti: nome, colore, icona, bambino, PIN ed eliminazione dei profili; abbonamenti della famiglia.
   import { ask } from '../lib/confirm.svelte';
   import Avatar from '../lib/components/Avatar.svelte';
@@ -101,7 +102,7 @@
 
 <div class="head"><h2>Profili e abbonamenti</h2></div>
 {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-{#if message}<p class="f-ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 <ul class="f-list">
   {#each profiles as p (p.id)}

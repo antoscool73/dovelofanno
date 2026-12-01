@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   // Impostazioni › Voti dei film: chiave TMDB dell'utente (mai mostrata intera), voti IMDb facoltativi.
   import Button from '../lib/components/Button.svelte';
   import { api, ApiError, type RatingSettings } from '../lib/api/client';
@@ -40,7 +41,7 @@
 <p class="muted">Voti, locandine e trame arrivano da TMDB con una tua chiave personale gratuita: si crea in due minuti su themoviedb.org (Impostazioni › API). Senza chiave tutto funziona, ma senza voti.</p>
 
 {#if error}<p class="error" role="alert">{error}</p>{/if}
-{#if message}<p class="ok" role="status">{message}</p>{/if}
+{#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
 {#if s}
   <div class="card">

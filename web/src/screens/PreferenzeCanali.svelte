@@ -1,4 +1,5 @@
 <script lang="ts">
+  import NoticeDialog from '../lib/components/NoticeDialog.svelte';
   import RegionPicker from '../lib/components/RegionPicker.svelte';
   // Preferenze › Canali nella guida (23/11/2026, richiesta di Antonio; prima in Impostazioni): la regione della famiglia per il filtro «Canali» della guida
   // e la scelta canale per canale: Automatico (decide il filtro), Sempre, Mai. Vale per tutta la famiglia e vince sul
@@ -73,7 +74,7 @@
   <p class="muted small">La regione di un canale si ricava dal nome (città, provincia, regione): «Bergamo Tv» è in Lombardia. Con «Nessuna» la guida mostra tutti i canali, senza dividerli per gruppi. Il tipo (notizie, sport, televendite…) viene dal database pubblico di iptv-org.</p>
 
   {#if error}<p class="err" role="alert">{error}</p>{/if}
-  {#if message}<p class="ok" role="status">{message}</p>{/if}
+  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
 
   <div class="tools">
     <input type="search" placeholder="Cerca un canale" bind:value={q} aria-label="Cerca un canale" />

@@ -20,6 +20,14 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 - Nella scheda di un programma, «In casa» mostra le registrazioni di tutte le puntate, non solo di quella aperta
 - Una registrazione avviata a programma già iniziato non risulta più «Incompleta» per la parte andata in onda prima
 - In Registrazioni anche i programmi senza locandina TMDB hanno l'immagine della guida, salvata quando si programma: resta anche dopo che la guida non ha più il programma
+- Nelle ricerche, nelle liste e nella scheda l'anno è quello di TMDB quando c'è: compare anche per i film Mediaset (la guida non lo dà) ed è giusto per quelli di Rai Movie (che mette spesso 2019); sparisce anche «(Film)» in fondo ai titoli
+- Freccine su e giù accanto ai minuti prima e dopo, per fare tutto col mouse (tenendo premuto i minuti scorrono)
+- La legenda delle icone (In TV gratis, Nella mia Libreria, Nei miei abbonamenti, A pagamento) sta nella riga di «Indietro», in La mia lista e in Cerca; in La mia lista sulla stessa riga anche Nascondi visti e Apri/Chiudi tutte
+- Gli esiti delle azioni («Telegram collegato», «Salvato»…) compaiono in un popup invece che in una riga che spingeva giù la pagina
+- Pallino rosso accanto a «Registrazioni» nella barra in alto quando una registrazione è in corso
+- In Registrazioni lo spazio libero sui dischi delle registrazioni, con le ore che ci stanno ancora; il titolo «Finite» diventa «Completate»
+- Lo spazio libero per gli avvisi prima di programmare è quello del disco vero delle registrazioni (in Docker e WSL si leggeva il disco di sistema)
+- Anteprima live più fluida: un fotogramma al secondo invece di uno ogni 6-8 secondi
 
 ## 0.5.0 · 27/11/2026
 

@@ -110,7 +110,7 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
         var airings = progIds.Select(guide.Programme).Where(p => p != null).Select(p => p!).ToList();
         var libraryFiles = new LibraryStore(dbPath).Files(workId, profileId);
         var lists = profileId is long lp ? new ListStore(dbPath, guide).ListsOf(lp, workId) : [];
-        return new WorkDetail(w.Id, w.Kind, w.Title, w.Orig, w.Year, w.Rating, w.Src, w.Votes, w.Tmdb, w.Imdb, w.Overview,
+        return new WorkDetail(w.Id, w.Kind, Epg.Titles.Display(w.Title), w.Orig, w.Year, w.Rating, w.Src, w.Votes, w.Tmdb, w.Imdb, w.Overview,
             ImageUrl(w.Poster, "w500"), ImageUrl(w.Backdrop, "w1280"), w.Runtime, w.Trailer, w.DetailsAt, airings, files, avail, inTonight, watched, stars,
             libraryFiles, lists, w.Parent, w.ParentTitle, w.Directors, w.Actors)
         {
@@ -189,7 +189,7 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
               """
             : "";
         return Db.Query(c, $"""
-            SELECT w.id, CASE WHEN w.kind = 'episode' THEN 'series' ELSE w.kind END, w.title, w.year, w.poster, w.rating, w.rating_source, w.tmdb_id, coalesce(w.tmdb_kind, ''),
+            SELECT w.id, CASE WHEN w.kind = 'episode' THEN 'series' ELSE w.kind END, w.title, CASE WHEN coalesce(w.tmdb_year, 0) > 0 THEN w.tmdb_year ELSE w.year END, w.poster, w.rating, w.rating_source, w.tmdb_id, coalesce(w.tmdb_kind, ''),
                    (SELECT min(p.start) FROM programmes p WHERE p.work_id IN {show} AND p.stop > $now) AS next,
                    EXISTS (SELECT 1 FROM library_items li JOIN works e ON e.id = li.work_id
                            WHERE (e.id = w.id OR e.parent_id = w.id) AND li.missing_since IS NULL)
@@ -217,7 +217,7 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
                 string[] g = r.GetString(16).Split('\u001f');
                 List<int> genres;
                 try { genres = System.Text.Json.JsonSerializer.Deserialize<List<int>>(r.GetString(14)) ?? []; } catch (System.Text.Json.JsonException) { genres = []; }
-                return new WorkSearchHit(r.GetInt64(0), r.GetString(1), r.GetString(2), r.GetInt32(3),
+                return new WorkSearchHit(r.GetInt64(0), r.GetString(1), Epg.Titles.Display(r.GetString(2)), r.GetInt32(3),
                     r.GetString(4).Length > 0 ? ImageUrl(r.GetString(4), "w342") : (r.IsDBNull(11) ? "" : r.GetString(11)),
                     r.IsDBNull(5) ? null : r.GetDouble(5), r.GetString(6), Db.NLong(r, 7), r.GetString(8), Db.NTime(r, 9), r.GetInt64(10) == 1,
                     r.GetString(12).Split('|', StringSplitOptions.RemoveEmptyEntries).Distinct().ToList(), r.GetString(13).Split(',', StringSplitOptions.RemoveEmptyEntries))

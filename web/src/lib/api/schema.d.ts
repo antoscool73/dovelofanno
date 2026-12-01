@@ -204,7 +204,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Anteprima live muta: un fotogramma JPEG del canale (si rinnova ogni 8 secondi) */
+        /** Anteprima live muta: l'ultimo fotogramma JPEG del canale (uno al secondo finché qualcuno lo chiede) */
         get: {
             parameters: {
                 query?: never;
@@ -5116,6 +5116,13 @@ export interface components {
             /** Format: date-time */
             finishedAt: null | string;
         };
+        DiskSpace: {
+            folders: string[];
+            /** Format: double */
+            freeGb: number;
+            /** Format: double */
+            totalGb: number;
+        };
         FamilySubscriptions: {
             services: string[];
             known: string[];
@@ -5155,6 +5162,7 @@ export interface components {
              * @default 0
              */
             termsAccepted: number;
+            disks?: null | components["schemas"]["DiskSpace"][];
         };
         GeneralSettingsPatch: {
             /** Format: int32 */
