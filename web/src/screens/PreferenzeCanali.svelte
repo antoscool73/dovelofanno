@@ -126,7 +126,6 @@
   .muted { color: var(--muted); }
   .small { font-size: 13px; }
   .err { color: var(--rec-text); }
-  .ok { color: var(--green-text, #8fe3b5); }
   .field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); max-width: 320px; }
   select, input[type='search'] { min-height: 40px; padding: 0 12px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
   .tools, .bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }

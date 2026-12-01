@@ -470,7 +470,6 @@
   .muted { color: var(--muted); margin: 0; }
   .small { font-size: 13px; }
   .error { color: var(--rec-text); margin: 0; }
-  .ok { color: var(--green-text); margin: 0; }
   .grow { flex: 1 1 0; min-width: 0; }
   .empty { background: var(--surface); border: 1px dashed var(--line-btn); border-radius: 12px; padding: 18px; color: var(--text-2); margin: 0; display: flex; flex-direction: column; gap: 6px; }
   .empty p { margin: 0; }

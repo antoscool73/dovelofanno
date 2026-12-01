@@ -84,7 +84,6 @@
   .muted { color: var(--muted); margin: 0; }
   .small { font-size: 13px; }
   .error { color: var(--rec-text); margin: 0; }
-  .ok { color: var(--green-text); margin: 0; }
   .card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
   .label { flex: 0 0 160px; font-weight: 600; }

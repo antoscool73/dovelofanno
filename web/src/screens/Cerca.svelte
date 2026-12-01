@@ -652,7 +652,6 @@
   .multi[open] summary { border-color: var(--blue); }
   .mlist { display: flex; flex-direction: column; gap: 2px; margin-top: 6px; padding: 8px 10px; max-height: 280px; overflow-y: auto; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--card); }
   .hint { font-size: 12px; color: var(--muted); }
-  .ok { margin: 0; color: var(--green-text); }
   .excl { font-size: 12px; font-weight: 700; color: var(--orange-text); border: 1px solid currentColor; border-radius: 6px; padding: 1px 6px; }
 
   .side { flex: 1 1 300px; max-width: 380px; display: flex; flex-direction: column; gap: 16px; position: sticky; top: calc(var(--header-h, 53px) + 84px); }

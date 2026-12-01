@@ -130,7 +130,6 @@
   .muted { color: var(--muted); margin: 0; }
   .small { font-size: 13px; }
   .error, .err { color: var(--rec-text); margin: 0; }
-  .ok { color: var(--green-text); margin: 0; }
   .warn { color: var(--orange-text); margin: 0; }
   code { font-size: 13px; background: var(--raised); border-radius: 4px; padding: 1px 5px; }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }

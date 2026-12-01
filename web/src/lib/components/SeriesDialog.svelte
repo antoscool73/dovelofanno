@@ -208,8 +208,7 @@
   .linkbtn { background: none; border: 0; padding: 0; color: var(--link); font: inherit; cursor: pointer; text-decoration: underline; }
   .fields { display: flex; flex-wrap: wrap; gap: 12px; }
   .fields label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
-  .fields input, .fields select { min-height: 44px; padding: 0 12px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; }
-  .fields input { width: 110px; }
+  .fields select { min-height: 44px; padding: 0 12px; border-radius: var(--radius-s); border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); font: inherit; }
   /* come RecordButton: pallino rosso + testo, qui chiaro perché è il pulsante predefinito */
   .okbtn { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius); background: var(--text); color: var(--bg); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .okbtn .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rec-dot); }

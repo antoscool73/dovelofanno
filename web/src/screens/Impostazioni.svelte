@@ -304,7 +304,6 @@
   .muted { color: var(--muted); margin: 0; }
   .small { font-size: 13px; }
   .error { color: var(--rec-text); margin: 0; }
-  .ok { color: var(--green-text); margin: 0; }
   .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .kpi { background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; }
   .kpi strong { font-size: 28px; }
