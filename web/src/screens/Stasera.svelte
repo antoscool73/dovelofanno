@@ -201,7 +201,7 @@
     if (how === 'series') { await load(); return; }
     busy = p.id;
     try {
-      await api.scheduleRecording({ channelId: p.channelId, title: recordingTitle(p), start: p.start, stop: p.stop, ...how, programmeId: p.id });
+      await api.scheduleRecording({ channelId: p.channelId, title: recordingTitle(p), start: p.start, stop: p.stop, ...how, programmeId: p.id, profileId: session.profile?.id ?? null });
       await load();
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Registrazione non programmata';

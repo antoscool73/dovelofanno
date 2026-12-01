@@ -6521,6 +6521,13 @@
               "integer"
             ],
             "format": "int64"
+          },
+          "profileId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
           }
         }
       },

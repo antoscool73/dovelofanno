@@ -117,7 +117,7 @@
     busy = a.id;
     notice = '';
     try {
-      const r = await api.scheduleRecording({ channelId: a.channelId, title: recordingTitle({ ...a, title: w?.title ?? a.title }), start: a.start, stop: a.stop, ...how, programmeId: a.id });
+      const r = await api.scheduleRecording({ channelId: a.channelId, title: recordingTitle({ ...a, title: w?.title ?? a.title }), start: a.start, stop: a.stop, ...how, programmeId: a.id, profileId: session.profile?.id ?? null });
       // il pulsante diventa «Programmato»: il messaggio serve solo per le avvertenze (limite, spazio su disco)
       notice = r.warnings.map((x) => `Attenzione: ${x}.`).join(' ');
       await load();

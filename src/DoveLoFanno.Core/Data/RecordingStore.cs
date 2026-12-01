@@ -102,6 +102,13 @@ public sealed class RecordingStore(string dbPath)
         Db.FromUnix(r.GetInt64(14)), Db.NLong(r, 15),
         WorkStore.ImageUrl(r.GetString(16), "w342"), Db.NLong(r, 17));
 
+    /// <summary>Il profilo che ha programmato la registrazione (null = sconosciuto o profilo cancellato).</summary>
+    public long? ProfileOf(long id)
+    {
+        using var c = Open();
+        return Db.Query(c, "SELECT profile_id FROM recordings WHERE id = $id", r => Db.NLong(r, 0), ("$id", id)).FirstOrDefault();
+    }
+
     public RecordingRow? Get(long id)
     {
         using var c = Open();

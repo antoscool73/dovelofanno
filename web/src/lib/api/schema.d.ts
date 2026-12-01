@@ -5552,6 +5552,8 @@ export interface components {
             format: null | string;
             /** Format: int64 */
             programmeId?: null | number;
+            /** Format: int64 */
+            profileId?: null | number;
         };
         NewSeriesRule: {
             /** Format: int64 */

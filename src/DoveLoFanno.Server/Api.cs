@@ -8,7 +8,8 @@ public sealed record Health(string Status, string Api, int Database, int Running
 public sealed record NewSource(string Name, string Url);
 public sealed record SourcePatch(string? Name, int? MaxConnections, bool? ClearMaxConnections, bool? Enabled, int? Priority);
 public sealed record ImportResult(long SourceId, int Channels, int Added, int Removed, int Drm, string EpgUrl);
-public sealed record NewRecording(long ChannelId, string Title, DateTimeOffset Start, DateTimeOffset Stop, int? BeforeMin, int? AfterMin, string? Format, long? ProgrammeId = null);
+/// <param name="ProfileId">chi la programma: la notifica di fine registrazione arriva solo a lui (01/12/2026); senza, a tutta la famiglia</param>
+public sealed record NewRecording(long ChannelId, string Title, DateTimeOffset Start, DateTimeOffset Stop, int? BeforeMin, int? AfterMin, string? Format, long? ProgrammeId = null, long? ProfileId = null);
 public sealed record NewGuideSource(string Url);
 public sealed record RatingSettings(bool HasTmdbKey, string KeyHint, bool ImdbEnabled, string Status, string Error, int FilmsSearched, int FilmsFound);
 public sealed record RatingSettingsPatch(string? TmdbKey, bool? ClearTmdbKey, bool? ImdbEnabled);
@@ -166,7 +167,8 @@ public static class Api
                 if (ctx.Guide.Programme(pid) is not { } prog) return Results.BadRequest(new ApiError("programma sconosciuto"));
                 workId = prog.WorkId;
             }
-            long id = ctx.Recordings.Schedule(body.ChannelId, body.Title.Trim(), body.Start, body.Stop, before, after, format, now, workId, null, body.ProgrammeId);
+            long? owner = body.ProfileId is long op && ctx.Profiles.List().Any(p => p.Id == op) ? op : null;
+            long id = ctx.Recordings.Schedule(body.ChannelId, body.Title.Trim(), body.Start, body.Stop, before, after, format, now, workId, owner, body.ProgrammeId);
             return Results.Created($"/api/v1/recordings/{id}", new ScheduledRecording(id, warnings));
         })
             .WithSummary("Programma una registrazione (margini e formato predefiniti se mancano); risponde con gli avvisi")

@@ -1,5 +1,6 @@
 <script lang="ts">
   import MinutesInput from '../lib/components/MinutesInput.svelte';
+  import { session } from '../lib/session.svelte';
   // Registrazione a mano («libera»: canale, titolo, giorno e orari, come i campi di RegistraTV) e, dal 23/11/2026, modifica
   // di una registrazione non ancora partita (la matita in Registrazioni): stessi campi, già compilati. Minuti prima e
   // dopo partono dai predefiniti (Impostazioni › Registrazioni); il flusso si sceglie al momento di registrare.
@@ -86,7 +87,7 @@
     error = '';
     try {
       const body = { channelId, title, start: start.toISOString(), stop: stop.toISOString(), beforeMin: Number(before), afterMin: Number(after), format };
-      const r = e0 ? await api.updateRecording(e0.id, body) : await api.scheduleRecording(body);
+      const r = e0 ? await api.updateRecording(e0.id, body) : await api.scheduleRecording({ ...body, profileId: session.profile?.id ?? null });
       ondone(r.warnings);
     } catch (err) {
       error = err instanceof ApiError ? err.message : e0 ? 'Registrazione non modificata' : 'Registrazione non programmata';

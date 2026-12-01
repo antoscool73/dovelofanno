@@ -217,10 +217,14 @@ public sealed partial class SeriesStore(string dbPath, GuideStore guide, Recordi
     {
         List<long> works;
         Dictionary<string, (long Id, string State)> taken;
+        long? owner;
         using (var c = Open())
         {
-            var key = Db.Query(c, "SELECT title_key FROM series_rules WHERE id = $id AND active = 1", r => r.GetString(0), ("$id", ruleId)).FirstOrDefault();
-            if (key == null) return null;
+            var ruleRow = Db.Query(c, "SELECT title_key, profile_id FROM series_rules WHERE id = $id AND active = 1",
+                r => (Key: r.GetString(0), Profile: Db.NLong(r, 1)), ("$id", ruleId)).ToList();
+            if (ruleRow.Count == 0) return null;
+            string key = ruleRow[0].Key;
+            owner = ruleRow[0].Profile;   // le puntate sono di chi ha chiesto la serie (notifica di fine solo a lui, 01/12/2026)
             works = Db.Query(c, "SELECT id FROM works WHERE title_key = $k AND kind IN ('series', 'episode', 'programme', 'documentary')",
                 r => r.GetInt64(0), ("$k", key));
             // puntate già prese dalla regola: in programma, in corso o registrate (una non riuscita si può rifare)
@@ -251,7 +255,7 @@ public sealed partial class SeriesStore(string dbPath, GuideStore guide, Recordi
                 episodes.Add(new SeriesEpisode(p, ek, "limit", null));
                 continue;
             }
-            long id = recordings.Schedule(ch, RecordingTitle(p), p.Start, p.Stop, d.BeforeMin, d.AfterMin, d.Format, now, p.WorkId, null, p.Id, ruleId, ek);
+            long id = recordings.Schedule(ch, RecordingTitle(p), p.Start, p.Stop, d.BeforeMin, d.AfterMin, d.Format, now, p.WorkId, owner, p.Id, ruleId, ek);
             taken[ek] = (id, "scheduled");
             episodes.Add(new SeriesEpisode(p with { Scheduled = true }, ek, "scheduled", id));
             added++;

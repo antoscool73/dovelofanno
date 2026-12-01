@@ -78,18 +78,20 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
         string title = r?.Title ?? "Registrazione";
         var now = ctx.Clock.GetUtcNow();
         long? work = r?.WorkId;
+        // fine registrazione: solo a chi l'ha programmata (Antonio, 01/12/2026); senza profilo noto a tutta la famiglia
+        long? who = ctx.Recordings.ProfileOf(id);
         switch (o.State)
         {
             case "completed":
-                ctx.Notifications.Add(null, "recording", $"Registrata: «{title}»", o.MergeFailed ? "Unione in MP4 non riuscita: restano gli spezzoni" : r?.ChannelName ?? "", "/registrazioni", now, work);
+                ctx.Notifications.Add(who, "recording", $"Registrata: «{title}»", o.MergeFailed ? "Unione in MP4 non riuscita: restano gli spezzoni" : r?.ChannelName ?? "", "/registrazioni", now, work);
                 break;
             case "incomplete":
-                ctx.Notifications.Add(null, "recording_problem", $"Registrazione incompleta: «{title}»", $"Mancano {o.LostMinutes} minuti", "/registrazioni", now, work);
+                ctx.Notifications.Add(who, "recording_problem", $"Registrazione incompleta: «{title}»", $"Mancano {o.LostMinutes} minuti", "/registrazioni", now, work);
                 break;
             case "stopped":
                 break;   // fermata a mano: chi l'ha fermata lo sa già
             default:
-                ctx.Notifications.Add(null, "recording_problem", $"Registrazione non riuscita: «{title}»", "Il motivo è nell'elenco delle registrazioni", "/registrazioni", now, work);
+                ctx.Notifications.Add(who, "recording_problem", $"Registrazione non riuscita: «{title}»", "Il motivo è nell'elenco delle registrazioni", "/registrazioni", now, work);
                 break;
         }
     }
