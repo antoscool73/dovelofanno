@@ -1,6 +1,7 @@
 ---
 // Home di dovelofanno.it (CSP rigida: solo file del sito, niente in linea). Lo script JSON-LD non viene eseguito.
 import Email from '../components/Email.astro';
+import Beacon from '../components/Beacon.astro';
 const ld = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -42,6 +43,7 @@ const ld = {
 <link rel="stylesheet" href="/style.css?v=8">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
+<Beacon />
 </head>
 <body class="home-page">
 <!-- icone a linea, generiche: <svg class="ico"><use href="#i-..."/></svg> -->

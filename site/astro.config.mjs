@@ -25,6 +25,15 @@ export default defineConfig({
       locales: { root: { label: 'Italiano', lang: 'it' } },
       customCss: ['./src/styles/dlf.css'],
       disable404Route: true, // la 404 è src/pages/404.astro, nello stile del sito
+      // Cloudflare Web Analytics, come src/components/Beacon.astro (CSP in tools/csp-headers.mjs)
+      head: [{
+        tag: 'script',
+        attrs: {
+          defer: true,
+          src: 'https://static.cloudflareinsights.com/beacon.min.js',
+          'data-cf-beacon': '{"token": "3d596c3f34ee4e8a8c5b744cae461f15"}',
+        },
+      }],
       lastUpdated: false,
       pagination: true,
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },

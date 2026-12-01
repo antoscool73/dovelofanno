@@ -1,0 +1,8 @@
+---
+// Cloudflare Web Analytics (30/11/2026): conta le visite dei browser veri (i bot e gli scanner non eseguono JavaScript),
+// senza cookie. L'inserimento automatico di Cloudflare all'edge non avveniva, quindi lo snippet sta nelle pagine.
+// La CSP lo permette: script-src https://static.cloudflareinsights.com e connect-src https://cloudflareinsights.com
+// (public/_headers per home, installazione e 404; tools/csp-headers.mjs per il manuale, dove lo aggiunge Starlight con
+// `head` in astro.config.mjs). Il token è pubblico per natura: chiunque lo vede nel sorgente della pagina.
+---
+<script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "3d596c3f34ee4e8a8c5b744cae461f15"}'></script>

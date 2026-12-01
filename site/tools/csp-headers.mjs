@@ -48,7 +48,9 @@ if (!manuale) errors.push('nessuna pagina in /manuale/');
 const csp = [
   "default-src 'self'",
   "img-src 'self' data:",
-  ["script-src 'self' 'wasm-unsafe-eval'", ...scripts].join(' '),
+  // Cloudflare Web Analytics: script da static.cloudflareinsights.com, dati a cloudflareinsights.com
+  ["script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com", ...scripts].join(' '),
+  "connect-src 'self' https://cloudflareinsights.com",
   ["style-src-elem 'self'", ...styles].join(' '),
   "style-src-attr 'unsafe-inline'",
   "base-uri 'self'",

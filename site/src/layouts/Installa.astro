@@ -1,6 +1,7 @@
 ---
 // Pagine di installazione (pubbliche dal 27/11/2026, prima /beta/ dietro Cloudflare Access): barra fissa con le quattro installazioni, una sola volta qui.
 import { version } from '../lib/release';
+import Beacon from '../components/Beacon.astro';
 
 interface Props {
   title: string;
@@ -27,6 +28,7 @@ const links = [
 <title>{title}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css?v=8">
+<Beacon />
 </head>
 <body>
 <header class="bar">
