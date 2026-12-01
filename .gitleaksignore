@@ -1,0 +1,4 @@
+# Falsi positivi di gitleaks (01/12/2026): il token di Cloudflare Web Analytics è pubblico per natura,
+# finisce in ogni pagina del sito. Solo questi due ritrovamenti, per impronta: il resto si controlla come prima.
+759b9a30541ec4bdeaf774e99ee4c050b6c409a5:site/astro.config.mjs:generic-api-key:34
+759b9a30541ec4bdeaf774e99ee4c050b6c409a5:site/src/components/Beacon.astro:generic-api-key:8
