@@ -80,6 +80,8 @@ public sealed class BackupHost(ServerContext ctx, ILogger<BackupHost> log) : Bac
         {
             var b = ctx.Backups.Create(ctx.Clock.GetLocalNow());
             log.LogInformation("Backup del database: {Name} ({Bytes} byte)", b.Name, b.Bytes);
+            int old = ctx.Audit.Purge(ctx.Clock.GetUtcNow());
+            if (old > 0) log.LogInformation("Registro delle azioni: tolte {Count} righe più vecchie di {Days} giorni", old, DoveLoFanno.Data.AuditStore.KeepDays);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Microsoft.Data.Sqlite.SqliteException)
         {

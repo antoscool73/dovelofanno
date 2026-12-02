@@ -28,6 +28,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 - In Registrazioni lo spazio libero sui dischi delle registrazioni, con le ore che ci stanno ancora; il titolo «Finite» diventa «Completate»
 - Lo spazio libero per gli avvisi prima di programmare è quello del disco vero delle registrazioni (in Docker e WSL si leggeva il disco di sistema)
 - Anteprima live più fluida: un fotogramma al secondo invece di uno ogni 6-8 secondi
+- Registro attività in Impostazioni (solo per i profili adulti): chi ha programmato, cancellato o cambiato qualcosa sul server, quando, da quale dispositivo e con quale esito, negli ultimi 90 giorni
 - La notifica di fine registrazione (registrata, incompleta, non riuscita) arriva solo a chi l'ha programmata; le puntate di una serie a chi ha chiesto la serie
 
 ## 0.5.0 · 27/11/2026

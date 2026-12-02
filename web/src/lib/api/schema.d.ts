@@ -5010,6 +5010,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Registro delle azioni fatte sul server (ultimi 90 giorni), dalla più recente; solo per i profili adulti (intestazione X-DLF-Profile) */
+        get: {
+            parameters: {
+                query?: {
+                    profileId?: number;
+                    days?: number;
+                    before?: number;
+                    limit?: number;
+                    errors?: boolean;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["AuditPage"];
+                    };
+                };
+                /** @description Forbidden */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5049,6 +5100,27 @@ export interface components {
         };
         ApiError: {
             error: string;
+        };
+        AuditPage: {
+            items: components["schemas"]["AuditRow"][];
+            /** Format: int64 */
+            next: null | number;
+        };
+        AuditRow: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date-time */
+            at: string;
+            /** Format: int64 */
+            profileId: null | number;
+            profileName: string;
+            ip: string;
+            device: string;
+            method: string;
+            path: string;
+            action: string;
+            /** Format: int32 */
+            status: number;
         };
         AuthStatus: {
             passwordSet: boolean;

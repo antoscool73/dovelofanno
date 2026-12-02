@@ -10,11 +10,13 @@
   import ImpostazioniRegistrazioni from './ImpostazioniRegistrazioni.svelte';
   import Aggiornamenti from './Aggiornamenti.svelte';
   import ImpostazioniAccesso from './ImpostazioniAccesso.svelte';
+  import ImpostazioniRegistro from './ImpostazioniRegistro.svelte';
+  import { session } from '../lib/session.svelte';
   import { api, ApiError, type BackupInfo, type Channel, type Source, type Stream } from '../lib/api/client';
   import { day, time } from '../lib/format';
 
-  type Tab = 'sorgenti' | 'registrazioni' | 'cartelle' | 'profili' | 'voti' | 'notifiche' | 'accesso' | 'backup' | 'aggiornamenti';
-  const tabs: { id: Tab; label: string }[] = [
+  type Tab = 'sorgenti' | 'registrazioni' | 'cartelle' | 'profili' | 'voti' | 'notifiche' | 'accesso' | 'registro' | 'backup' | 'aggiornamenti';
+  const allTabs: { id: Tab; label: string }[] = [
     { id: 'sorgenti', label: 'Sorgenti' },
     // margini, formato, limiti, cartella e serie (20/11/2026: prima tra Preferenze e la scheda Limiti)
     { id: 'registrazioni', label: 'Registrazioni' },
@@ -24,9 +26,12 @@
     { id: 'notifiche', label: 'Notifiche' },
     // password del server (24/11/2026)
     { id: 'accesso', label: 'Accesso' },
+    // registro delle azioni sul server (02/12/2026): solo per gli adulti
+    { id: 'registro', label: 'Registro attività' },
     { id: 'backup', label: 'Backup' },
     { id: 'aggiornamenti', label: 'Aggiornamenti' },
   ];
+  const tabs = allTabs.filter((t) => t.id !== 'registro' || !session.profile?.isChild);
   // la scheda si ricorda nell'indirizzo (/impostazioni#profili), così i collegamenti dalle altre schermate ci arrivano
   // #limiti (la scheda di prima) porta a Registrazioni
   let tab = $state<Tab>(location.hash === '#limiti' ? 'registrazioni' : tabs.find((t) => location.hash === '#' + t.id)?.id ?? 'sorgenti');
@@ -287,6 +292,8 @@
       <LimitiNotifiche section={tab} />
     {:else if tab === 'accesso'}
       <ImpostazioniAccesso />
+    {:else if tab === 'registro'}
+      <ImpostazioniRegistro />
     {/if}
   </div>
 </div>

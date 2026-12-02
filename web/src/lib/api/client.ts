@@ -1,6 +1,7 @@
 // Client dell'API v1. I tipi vengono da schema.d.ts, generato da docs/api/openapi-v1.json (npm run gen:api):
 // se l'API cambia, la CI fallisce finché i tipi non sono rigenerati, così interfaccia e server restano allineati.
 import type { components } from './schema';
+import { session } from '../session.svelte';
 
 type S = components['schemas'];
 export type Health = S['Health'];
@@ -95,6 +96,9 @@ export type NotifyPref = S['NotifyPref'];
 export type AuthStatus = S['AuthStatus'];
 export type NotificationSettingsPatch = S['NotificationSettingsPatch'];
 export type GenreCount = S['GenreCount'];
+/** Registro delle azioni fatte sul server (02/12/2026). */
+export type AuditRow = S['AuditRow'];
+export type AuditPage = S['AuditPage'];
 export type LibrarySection = 'all' | 'films' | 'series' | 'documentaries' | 'programmes' | 'recordings' | 'unmatched' | 'watched';
 export type LibrarySort = 'added' | 'title' | 'rating' | 'stars';
 
@@ -107,10 +111,13 @@ export class ApiError extends Error {
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response;
+  const headers: Record<string, string> = body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' };
+  // il profilo attivo sul dispositivo: per il registro delle azioni del server (02/12/2026)
+  if (session.profile) headers['X-DLF-Profile'] = String(session.profile.id);
   try {
     res = await fetch('/api/v1' + path, {
       method,
-      headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
+      headers,
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
@@ -282,6 +289,17 @@ export const api = {
 
   backups: () => call<BackupInfo[]>('GET', '/backups'),
   createBackup: () => call<BackupInfo>('POST', '/backups'),
+
+  // registro delle azioni (02/12/2026): solo per i profili adulti
+  audit: (q: { profileId?: number; days?: number; before?: number; limit?: number; errors?: boolean } = {}) => {
+    const p = new URLSearchParams();
+    if (q.profileId) p.set('profileId', String(q.profileId));
+    if (q.days) p.set('days', String(q.days));
+    if (q.before) p.set('before', String(q.before));
+    if (q.limit) p.set('limit', String(q.limit));
+    if (q.errors) p.set('errors', 'true');
+    return call<AuditPage>('GET', '/audit' + (p.toString() ? '?' + p.toString() : ''));
+  },
 
   recordings: () => call<Recording[]>('GET', '/recordings'),
   recording: (id: number) => call<RecordingDetail>('GET', `/recordings/${id}`),

@@ -33,6 +33,8 @@ public sealed class ServerContext : IDisposable
     /// <summary>«Converti...» (20/11/2026).</summary>
     public ConversionStore Conversions { get; }
     public NotificationStore Notifications { get; }
+    /// <summary>Registro delle azioni fatte sul server (02/12/2026).</summary>
+    public AuditStore Audit { get; }
     public SubscriptionStore Subscriptions { get; }
     public PreferenceStore Preferences { get; }
     /// <summary>Note sulla conversione delle preferenze in liste dinamiche fatta all'avvio (per il registro).</summary>
@@ -78,6 +80,7 @@ public sealed class ServerContext : IDisposable
         Series = new SeriesStore(DbPath, Guide, Recordings);
         Conversions = new ConversionStore(DbPath);
         Notifications = new NotificationStore(DbPath);
+        Audit = new AuditStore(DbPath);
         Subscriptions = new SubscriptionStore(DbPath);
         Preferences = new PreferenceStore(DbPath, Guide);
         // le preferenze di prima («Cosa proporre») diventano liste dinamiche, una volta sola (19/11/2026)
