@@ -143,7 +143,7 @@ public sealed class AlertStore(string dbPath, GuideStore guide, SubscriptionStor
             string link = $"/opera/{a.Work}";
             if (a.Kind == "tv")
             {
-                var airings = Airings(a.Work, now).Where(p => o.Channels == "all" || p.ChannelId != null).ToList();
+                var airings = Seen(a.Profile, a.Work, o, now);
                 foreach (var p in airings)
                 {
                     string where = $"{When(p.Start, now, zone)} su {(p.ChannelName.Length > 0 ? p.ChannelName : p.GuideChannelName)}";
@@ -235,6 +235,17 @@ public sealed class AlertStore(string dbPath, GuideStore guide, SubscriptionStor
         return ids.Select(guide.Programme).Where(p => p != null).Select(p => p!).ToList();
     }
 
+    /// <summary>
+    /// Passaggi futuri che il profilo vede: solo canali delle playlist se lo chiede l'avviso, e niente canali a pagamento
+    /// che non ha (02/12/2026: l'avviso «in TV» scattava anche per Sky a chi non ha Sky). Stessa regola di guida, ricerca
+    /// e la mia serata (<see cref="PayChannels"/>).
+    /// </summary>
+    List<GuideProgramme> Seen(long profileId, long workId, Options o, DateTimeOffset now)
+    {
+        var subs = subscriptions.OfProfile(profileId)?.Services;
+        return Airings(workId, now).Where(p => (o.Channels == "all" || p.ChannelId != null) && PayChannels.Visible(p, subs)).ToList();
+    }
+
     List<(string Platform, string Kind)> Availability(long workId)
     {
         using var c = Open();
@@ -270,7 +281,7 @@ public sealed class AlertStore(string dbPath, GuideStore guide, SubscriptionStor
     {
         if (kind == "tv")
         {
-            var next = Airings(workId, now).FirstOrDefault(p => o.Channels == "all" || p.ChannelId != null);
+            var next = Seen(profileId, workId, o, now).FirstOrDefault();
             return next == null ? "Nessun passaggio nella guida per ora"
                 : $"Prossimo passaggio: {next.Start.ToLocalTime().ToString("ddd d MMM HH:mm", CultureInfo.GetCultureInfo("it-IT"))} su {(next.ChannelName.Length > 0 ? next.ChannelName : next.GuideChannelName)}";
         }

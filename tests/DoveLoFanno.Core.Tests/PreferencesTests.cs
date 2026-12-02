@@ -155,6 +155,41 @@ public sealed class PreferencesTests : IDisposable
         Assert.Empty(w.Alerts.List(w.Anna, null, Now)!);
     }
 
+    // 02/12/2026: l'avviso «in TV» scattava anche per i passaggi su Sky a chi non ha Sky
+    [Fact]
+    public void AvvisoTvSoloSuiCanaliCheIlProfiloVede()
+    {
+        string T(int min) => Now.AddMinutes(min).UtcDateTime.ToString("yyyyMMddHHmmss") + " +0000";
+        string xml = $"""
+            <?xml version="1.0" encoding="UTF-8"?>
+            <tv>
+              <channel id="SkyCinemaDrama.it"><display-name>Sky Cinema Drama</display-name></channel>
+              <channel id="Rai1.it"><display-name>Rai 1</display-name></channel>
+              <programme channel="SkyCinemaDrama.it" start="{T(60)}" stop="{T(200)}"><title>Mystic River</title><category>Film</category><date>2003</date></programme>
+              <programme channel="Rai1.it" start="{T(1500)}" stop="{T(1640)}"><title>Mystic River</title><category>Film</category><date>2003</date></programme>
+            </tv>
+            """;
+        long a = new ProfileStore(Db).Create("Anna", false, null, null, Now).Id;
+        var guide = new GuideStore(Db);
+        guide.Save(guide.AddSource("https://example.org/g.xml"), XmltvReader.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)), Now.LocalDateTime), Now);
+        long work = guide.Query(new GuideQuery(Now, Now.AddDays(2))).First(p => p.Title == "Mystic River").WorkId!.Value;
+        var subs = new SubscriptionStore(Db);
+        subs.SetFamily(["Netflix"]);
+        var alerts = new AlertStore(Db, guide, subs);
+        alerts.Save(a, new AlertBody(work, "tv", null, "all", false, ["appear"], null, null));
+
+        // senza Sky: stato e avviso parlano solo del passaggio su Rai 1, anche se viene dopo
+        Assert.Contains("Rai 1", Assert.Single(alerts.List(a, work, Now)!).Status);
+        var f = Assert.Single(alerts.Check(Now, TimeZoneInfo.Utc, (_, _) => null));
+        Assert.Contains("Rai 1", f.Text);
+        Assert.DoesNotContain("Sky", f.Text);
+
+        // con NOW il canale Sky si vede: scatta anche quel passaggio
+        subs.SetFamily(["Netflix", "Now TV"]);
+        Assert.Contains("Sky Cinema Drama", Assert.Single(alerts.List(a, work, Now)!).Status);
+        Assert.Contains("Sky Cinema Drama", Assert.Single(alerts.Check(Now, TimeZoneInfo.Utc, (_, _) => null)).Text);
+    }
+
     [Fact]
     public void AvvisoSoloCanaliRegistrabiliEAbbonamenti()
     {

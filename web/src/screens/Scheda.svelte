@@ -202,6 +202,11 @@
   // o in un mio abbonamento) e nel primo su un canale a pagamento che non ho
   const freeAiring = $derived(w?.airings.find((a) => !payPlatform(a) || inMySubscriptions(a, mySubs)) ?? null);
   const paidAiring = $derived(w?.airings.find((a) => !!payPlatform(a) && !inMySubscriptions(a, mySubs)) ?? null);
+  // «In TV» elenca solo i passaggi che il profilo vede (02/12/2026): quelli sui canali a pagamento che non ha sono
+  // riassunti in una riga, e il primo resta in Dove Lo Fanno con «A pagamento»
+  const seenAirings = $derived(w?.airings.filter((a) => inMySubscriptions(a, mySubs)) ?? []);
+  const paidAirings = $derived(w?.airings.filter((a) => !inMySubscriptions(a, mySubs)) ?? []);
+  const paidPlatforms = $derived([...new Set(paidAirings.map((a) => payPlatform(a)).filter((x): x is string => !!x))]);
   const freeKinds = $derived(byKind.filter((k) => k.kind === 'mine' || k.kind === 'free'));
   const paidKinds = $derived(byKind.filter((k) => k.kind !== 'mine' && k.kind !== 'free'));
   const watchLink = $derived(w?.availability.find((a) => a.link)?.link ?? '');
@@ -343,14 +348,17 @@
         {#if w.airings.length === 0}
           <p class="box muted">Nessun passaggio nei giorni della guida.</p>
         {:else}
+          {#if seenAirings.length === 0}<p class="box muted">Nessun passaggio sui canali che vedi nei giorni della guida.</p>{:else}
           <ul class="rows">
-            {#each w.airings as a (a.id)}
+            {#each seenAirings as a (a.id)}
               <li class:hl={a.id === nextRecordable?.id}>
                 <span class="r-main"><strong>{day(a.start)} · {range(a.start, a.stop)}</strong>{#if episodeOf(a)}<span class="ep">{episodeOf(a)}</span>{/if}<span class="muted small">{a.channelName || a.guideChannelName}{a.channelId == null ? ' · non è nelle tue playlist' : ''}</span></span>
                 {#if a.channelId != null}<RecordButton size="m" scheduled={a.scheduled} busy={busy === a.id} onclick={() => record(a)} />{/if}
               </li>
             {/each}
           </ul>
+          {/if}
+          {#if paidAirings.length > 0}<p class="muted small paidline">{paidAirings.length === 1 ? 'Passa anche una volta' : `Passa anche ${paidAirings.length} volte`} su canali a pagamento che non hai ({paidPlatforms.join(', ')}).</p>{/if}
         {/if}
       </section>
     </div>
@@ -445,6 +453,7 @@
   .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px 16px; }
   .rows li.hl { border: 2px solid var(--blue); }
   .r-main { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+  .paidline { margin-top: 10px; }
   .where { background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; }
   .wrow { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); }
   .wrow:last-child { border-bottom: 0; }
