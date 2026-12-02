@@ -6,7 +6,7 @@
     <LangVersion>latest</LangVersion>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- metadati uguali in tutti i binari: SignPath li controlla a ogni firma -->
+    <!-- metadati uguali in tutti i binari: SignPath li controllerà a ogni firma, quando ci sarà -->
     <Product>DoveLoFanno</Product>
     <!-- la versione vera arriva dal tag del rilascio (release.yml passa -p:Version=...) -->
     <Version>0.5.1-dev</Version>

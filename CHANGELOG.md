@@ -9,11 +9,15 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.6.0 · 02/12/2026
 
+- Registro attività in Impostazioni (solo per i profili adulti): chi ha programmato, cancellato o cambiato qualcosa sul server, quando, da quale dispositivo e con quale esito, negli ultimi 90 giorni
+- Avvisi «in TV» e scheda contano solo i passaggi sui canali che vedi: niente più avvisi per un film su Sky se non hai Sky (o NOW); nella scheda i passaggi sui canali a pagamento che non hai sono riassunti in una riga
+- Pulsanti della scheda a icone tonde, tutte uguali, con la spiegazione al passaggio del mouse (sul telefono una parola sotto): ciak per il trailer, più per le liste, occhio per il visto, campanella per gli avvisi
+- Anteprima live più fluida: un fotogramma al secondo invece di uno ogni 6-8 secondi
+- In Registrazioni lo spazio libero sui dischi delle registrazioni, con le ore che ci stanno ancora; il titolo «Finite» diventa «Completate»
 - Modifica di una registrazione: gli orari del programma restano quelli della guida; si cambiano gli orari della registrazione oppure i minuti prima e dopo, e l'altro segue
 - Avvertenze con un punto nuovo, «Collegamenti a internet»: al primo accesso dopo l'aggiornamento vanno accettate di nuovo
-- Pulsanti della scheda a icone tonde, tutte uguali, con la spiegazione al passaggio del mouse (sul telefono una parola sotto): ciak per il trailer, più per le liste, occhio per il visto, campanella per gli avvisi
 - Un solo «più» per le liste: si sceglie La mia lista, la Lista di famiglia (vale per tutti i profili) o una o più delle altre, e se ne crea una nuova al volo
 - «Non proporre più» si accende e si spegne con lo stesso pulsante
 - Il tuo voto si cancella con il bidone accanto alle stelle; un titolo visto e senza voto ha «Il tuo voto» in verde
@@ -26,10 +30,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 - La legenda delle icone (In TV gratis, Nella mia Libreria, Nei miei abbonamenti, A pagamento) sta nella riga di «Indietro», in La mia lista e in Cerca; in La mia lista sulla stessa riga anche Nascondi visti e Apri/Chiudi tutte
 - Gli esiti delle azioni («Telegram collegato», «Salvato»…) compaiono in un popup invece che in una riga che spingeva giù la pagina
 - Pallino rosso accanto a «Registrazioni» nella barra in alto quando una registrazione è in corso
-- In Registrazioni lo spazio libero sui dischi delle registrazioni, con le ore che ci stanno ancora; il titolo «Finite» diventa «Completate»
 - Lo spazio libero per gli avvisi prima di programmare è quello del disco vero delle registrazioni (in Docker e WSL si leggeva il disco di sistema)
-- Anteprima live più fluida: un fotogramma al secondo invece di uno ogni 6-8 secondi
-- Registro attività in Impostazioni (solo per i profili adulti): chi ha programmato, cancellato o cambiato qualcosa sul server, quando, da quale dispositivo e con quale esito, negli ultimi 90 giorni
 - La notifica di fine registrazione (registrata, incompleta, non riuscita) arriva solo a chi l'ha programmata; le puntate di una serie a chi ha chiesto la serie
 
 ## 0.5.0 · 27/11/2026

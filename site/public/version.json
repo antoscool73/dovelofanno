@@ -1,6 +1,6 @@
 {
-  "version": "0.5.0",
-  "date": "2026-11-27",
-  "notes": "• Prima versione pubblica: il codice è su GitHub con licenza GPL-3.0-or-later; installatore e immagini Docker su dovelofanno.it\n• Registrazioni da LA7 e Mediaset (DASH) di nuovo complete: prima potevano salvarne solo pezzi da mezzo minuto\n• Registrazioni «Incomplete» anche quando il canale si interrompe o salta dei pezzi, non solo con il PC in sospensione: i minuti mancanti con l'orario sono nell'elenco delle registrazioni\n…e altre novità su dovelofanno.it/installa/novita/",
+  "version": "0.6.0",
+  "date": "2026-12-02",
+  "notes": "• Registro attività in Impostazioni (solo per i profili adulti): chi ha programmato, cancellato o cambiato qualcosa sul server, quando, da quale dispositivo e con quale esito, negli ultimi 90 giorni\n• Avvisi «in TV» e scheda contano solo i passaggi sui canali che vedi: niente più avvisi per un film su Sky se non hai Sky (o NOW); nella scheda i passaggi sui canali a pagamento che non hai sono riassunti in una riga\n…e altre novità su dovelofanno.it/installa/novita/",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }

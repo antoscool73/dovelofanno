@@ -72,9 +72,10 @@ Domande e idee nelle [Discussions](https://github.com/antoscool73/dovelofanno/di
 
 ## Code signing policy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org) *(dopo l'approvazione della domanda: fino ad allora i rilasci non sono
-firmati)*. Regole, ruoli e privacy in [CODE_SIGNING.md](CODE_SIGNING.md).
+Per ora i rilasci Windows **non sono firmati**: la domanda di firma gratuita alla SignPath Foundation è stata respinta
+il 28/11/2026 perché il progetto è ancora giovane, e verrà ripresentata più avanti. Ogni file si controlla con le
+impronte di `SHA256SUMS.txt`, allegato a ogni [rilascio](https://github.com/antoscool73/dovelofanno/releases).
+Regole, ruoli e privacy in [CODE_SIGNING.md](CODE_SIGNING.md).
 
 ## Licenza
 

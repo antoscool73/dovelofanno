@@ -3,8 +3,11 @@
 Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
 [SignPath Foundation](https://signpath.org).
 
-> Status: the application to the SignPath Foundation is pending. Until it is approved, Windows releases are
-> **not signed**; this page describes the rules that signed releases will follow.
+> Status: Windows releases are currently **not signed**. The application to the SignPath Foundation was declined on
+> 28 November 2026 because the project is still young; it will be submitted again when the project is better known.
+> Until then, check every download against `SHA256SUMS.txt`, attached to each
+> [Release](https://github.com/antoscool73/dovelofanno/releases). This page describes the rules that signed releases
+> will follow.
 
 ## What is signed
 
