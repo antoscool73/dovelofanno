@@ -5,13 +5,14 @@ import DownloadRow from '../../components/DownloadRow.astro';
 import { version, file } from '../../lib/release';
 const amd = file('docker-amd64');
 const base = amd.url.slice(0, -amd.name.length);
+const image = 'ghcr.io/antoscool73/dovelofanno';
 ---
 <Installa title="DoveLoFanno su Linux" area="linux">
   <h1>DoveLoFanno su Linux e altri NAS con Docker</h1>
   <p class="lead">Per mini-PC, Raspberry Pi 4 o 5, server di casa, Unraid, TrueNAS, OpenMediaVault: ovunque ci sia
     Docker. DoveLoFanno gira in un <em>container</em> e tiene tutti i suoi dati in una cartella.</p>
   <ul class="facts">
-    <li><strong>Tempo</strong>: circa 15 minuti</li>
+    <li><strong>Tempo</strong>: circa 10 minuti</li>
     <li><strong>Difficoltà</strong>: serve un po' di pratica col terminale</li>
     <li><strong>Serve</strong>: Docker con <code>docker compose</code></li>
   </ul>
@@ -22,42 +23,19 @@ const base = amd.url.slice(0, -amd.name.length);
     <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-check"/></svg>Prima di cominciare</h2>
     <p>Apri un terminale sul server (direttamente o con <code>ssh</code>) e controlla due cose.</p>
     <ul class="checklist">
-      <li><strong>Il processore</strong>: scrivi <code>uname -m</code>. <code>x86_64</code> → file
-        <strong>amd64</strong>; <code>aarch64</code> → file <strong>arm64</strong>. Se esce <code>armv7l</code> il
-        sistema è a 32 bit e DoveLoFanno non ci gira (su un Raspberry Pi 4 o 5 basta installare Raspberry Pi OS a
-        64 bit).</li>
+      <li><strong>Il processore</strong>: scrivi <code>uname -m</code>. Con <code>x86_64</code> (Intel o AMD) o
+        <code>aarch64</code> (ARM a 64 bit) va bene: Docker scarica da solo la versione giusta. Se esce
+        <code>armv7l</code> il sistema è a 32 bit e DoveLoFanno non ci gira (su un Raspberry Pi 4 o 5 basta installare
+        Raspberry Pi OS a 64 bit).</li>
       <li><strong>Docker</strong>: scrivi <code>docker compose version</code>. Se risponde con un numero di versione,
         ci sei. Altrimenti installa Docker seguendo la
         <a href="https://docs.docker.com/engine/install/" rel="noopener">guida ufficiale</a> per il tuo sistema.</li>
     </ul>
   </section>
 
-  <section id="scarica">
-    <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-down"/></svg>Scarica</h2>
-    <p>Il file del tuo processore, con le impronte per controllarlo:</p>
-    <table class="dl">
-      <thead><tr><th></th><th>File</th><th>Processore</th><th>Dimensione</th></tr></thead>
-      <tbody>
-        <DownloadRow k="docker-amd64" icon="i-term"><code>x86_64</code>: Intel o AMD</DownloadRow>
-        <DownloadRow k="docker-arm64" icon="i-term"><code>aarch64</code>: Raspberry Pi 4/5 e altri ARM</DownloadRow>
-      </tbody>
-    </table>
-    <p>Il modo più semplice è scaricarlo direttamente sul server (con <code>arm64</code> al posto di <code>amd64</code>
-      se è il tuo caso) e controllarlo:</p>
-<pre><code>wget {amd.url}
-wget {base}SHA256SUMS.txt
-sha256sum -c SHA256SUMS.txt --ignore-missing</code></pre>
-    <p><span class="expect"><code>dovelofanno-{version}-docker-amd64.tar.gz: OK</code></span></p>
-    <p>Oppure scaricalo con il browser e copialo sul server, per esempio con
-      <code>scp dovelofanno-{version}-docker-amd64.tar.gz utente@server:</code> o con una chiavetta USB.</p>
-  </section>
-
   <section id="installa">
     <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-term"/></svg>Installa, passo per passo</h2>
     <ol>
-      <li><strong>Carica l'immagine</strong> (con <code>arm64</code> al posto di <code>amd64</code> se è il tuo caso):
-<pre><code>docker load -i dovelofanno-{version}-docker-amd64.tar.gz</code></pre>
-        <span class="expect"><code>Loaded image: dovelofanno:{version}</code> dopo qualche decina di secondi.</span></li>
       <li><strong>Crea le cartelle</strong> e guarda i numeri del tuo utente:
 <pre><code>mkdir -p ~/dovelofanno/data ~/dovelofanno/registrazioni
 cd ~/dovelofanno
@@ -68,7 +46,7 @@ id -u; id -g</code></pre>
         <kbd>Invio</kbd> ed esci con <kbd>Ctrl</kbd>+<kbd>X</kbd>.
 <pre><code>services:
   dovelofanno:
-    image: dovelofanno:{version}
+    image: {image}:latest
     container_name: dovelofanno
     restart: unless-stopped
     user: "1000:1000"
@@ -80,7 +58,7 @@ id -u; id -g</code></pre>
     environment:
       TZ: Europe/Rome</code></pre>
       </li>
-      <li><strong>Avvialo</strong>:
+      <li><strong>Avvialo</strong>: la prima volta scarica il programma (circa 250 MB).
 <pre><code>docker compose up -d</code></pre>
         <span class="expect"><code>Container dovelofanno  Started</code>. Con <code>docker compose logs -f</code> vedi
         cosa fa (esci con <kbd>Ctrl</kbd>+<kbd>C</kbd>, il programma resta acceso).</span></li>
@@ -92,8 +70,30 @@ id -u; id -g</code></pre>
     <div class="next">
       <a class="btn" href="/installa/#primi-passi"><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-next"/></svg>Vai ai primi passi</a>
     </div>
-    <p class="small"><strong>Unraid, TrueNAS, OpenMediaVault</strong> hanno un loro modo di caricare un'immagine e un
-      file compose: valgono lo stesso file e le stesse due cartelle. Se non trovi la strada, scrivimi.</p>
+    <p class="small"><strong>Unraid, TrueNAS, OpenMediaVault</strong> hanno un loro modo di creare un container da un
+      file compose o da un'immagine: valgono lo stesso nome (<code>{image}:latest</code>), la porta 8765 e le stesse due
+      cartelle. Se non trovi la strada, scrivimi.</p>
+  </section>
+
+  <section id="file">
+    <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-down"/></svg>Senza internet sul server: il file</h2>
+    <p>Se il server non può scaricare da <code>ghcr.io</code>, c'è lo stesso programma in un file, uno per processore,
+      con le impronte per controllarlo:</p>
+    <table class="dl">
+      <thead><tr><th></th><th>File</th><th>Processore</th><th>Dimensione</th></tr></thead>
+      <tbody>
+        <DownloadRow k="docker-amd64" icon="i-term"><code>x86_64</code>: Intel o AMD</DownloadRow>
+        <DownloadRow k="docker-arm64" icon="i-term"><code>aarch64</code>: Raspberry Pi 4/5 e altri ARM</DownloadRow>
+      </tbody>
+    </table>
+    <p>Scaricalo (con <code>arm64</code> al posto di <code>amd64</code> se è il tuo caso), controllalo e caricalo:</p>
+<pre><code>wget {amd.url}
+wget {base}SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+docker load -i dovelofanno-{version}-docker-amd64.tar.gz</code></pre>
+    <p><span class="expect"><code>dovelofanno-{version}-docker-amd64.tar.gz: OK</code> e poi
+      <code>Loaded image: dovelofanno:{version}</code>.</span> Nel <code>compose.yaml</code> la riga
+      <code>image</code> diventa <code>image: dovelofanno:{version}</code>; il resto è uguale.</p>
   </section>
 
   <section id="problemi">
@@ -111,12 +111,14 @@ id -u; id -g</code></pre>
 
   <section id="aggiornare">
     <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-sync"/></svg>Aggiornare e togliere</h2>
-    <p><strong>Aggiornare</strong>: scarica il nuovo file come la prima volta (<code>wget</code> e controllo
-      dell'impronta), <code>docker load -i</code>,
-      cambia il numero nella riga <code>image</code> di <code>compose.yaml</code> e dalla cartella
-      <code>~/dovelofanno</code> lancia <code>docker compose up -d</code>. Dati, liste e registrazioni restano.</p>
+    <p><strong>Aggiornare</strong>: quando DoveLoFanno avvisa che c'è una versione nuova, dalla cartella
+      <code>~/dovelofanno</code>:</p>
+<pre><code>docker compose pull
+docker compose up -d</code></pre>
+    <p>Dati, liste e registrazioni restano. Con il file: scarica e carica il nuovo come la prima volta, cambia il numero
+      nella riga <code>image</code> e lancia <code>docker compose up -d</code>.</p>
     <p><strong>Togliere</strong>: dalla cartella <code>~/dovelofanno</code> <code>docker compose down</code>, poi
-      <code>docker image rm dovelofanno:{version}</code>. La cartella con dati e registrazioni resta finché non la cancelli
+      <code>docker image rm {image}:latest</code>. La cartella con dati e registrazioni resta finché non la cancelli
       tu.</p>
   </section>
 </Installa>

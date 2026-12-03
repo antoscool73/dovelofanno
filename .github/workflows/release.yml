@@ -4,8 +4,9 @@ name: Rilascio
 # esportate in .tar.gz (amd64, arm64: si caricano con docker load, Synology Container Manager o QNAP Container Station
 # nel formato classico di docker save, perché Container Station rifiuta l'OCI di buildx), lo zip dei sorgenti e la
 # pagina del rilascio. Scelta di Antonio (25 e 27/11/2026): su GitHub vanno solo i sorgenti e le impronte; installatore
-# e immagini Docker si scaricano solo da dovelofanno.it, cioè da Cloudflare R2 (download.dovelofanno.it/<versione>/,
-# se ci sono i segreti R2_*). Nessuna immagine su ghcr.io.
+# e immagini Docker .tar.gz si scaricano da dovelofanno.it, cioè da Cloudflare R2 (download.dovelofanno.it/<versione>/,
+# se ci sono i segreti R2_*). Dal 03/12/2026 (scelta di Antonio) l'immagine va anche su ghcr.io e Docker Hub, per
+# docker pull: job registri, che usa registri.yml.
 # Le 0.x e le versioni con trattino (1.0.0-beta.1) escono come pre-release.
 # Firma: per ora nessuna (la SignPath Foundation ha respinto la domanda il 28/11/2026, da ripresentare). Se arriva,
 # l'installatore "unsigned" va firmato tra il job windows e il job release (azione
@@ -229,3 +230,14 @@ jobs:
           aws s3 cp out/ "s3://${R2_BUCKET}/${VERSION}/" --recursive --endpoint-url "$R2_ENDPOINT" \
             --exclude "*" --include "*.exe" --include "*.zip" --include "*.tar.gz" --include "SHA256SUMS.txt"
           aws s3 ls "s3://${R2_BUCKET}/${VERSION}/" --endpoint-url "$R2_ENDPOINT"
+
+  registri:
+    name: Immagine sui registri
+    needs: release
+    uses: ./.github/workflows/registri.yml
+    with:
+      tag: ${{ github.ref_name }}
+    permissions:
+      contents: read
+      packages: write
+    secrets: inherit

@@ -1,0 +1,124 @@
+name: Immagine sui registri
+
+# Pubblica l'immagine del server per amd64 e arm64 (un solo nome: Docker sceglie da solo l'architettura) su
+# ghcr.io/antoscool73/dovelofanno e, se configurato, su Docker Hub.
+# La chiama release.yml a ogni tag vX.Y.Z, dopo il collaudo del .tar.gz e il rilascio; si lancia anche a mano per un tag
+# già rilasciato (Actions › Immagine sui registri › Run workflow, con il tag, per esempio v0.6.0).
+# Scelta di Antonio (03/12/2026, cambia quella del 27/11): oltre ai .tar.gz su dovelofanno.it l'immagine è anche su
+# ghcr.io, l'indirizzo delle istruzioni (nessun limite di download per chi installa), e su Docker Hub, per farsi trovare.
+# Docker Hub: variabile di repository DOCKERHUB_IMAGE (per esempio dovelofanno/dovelofanno) e segreti DOCKERHUB_USERNAME
+# e DOCKERHUB_TOKEN (token di accesso Read & Write); se ne manca uno, solo ghcr.io.
+# ghcr.io: la prima volta il pacchetto nasce privato; va reso pubblico una volta da GitHub › Packages › dovelofanno ›
+# Package settings › Change visibility. L'ultimo passo controlla che si scarichi senza account.
+# Tag: X.Y.Z, X.Y e latest; una versione con trattino (1.0.0-beta.1) solo col proprio numero.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag già rilasciato (vX.Y.Z)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  push:
+    name: ghcr.io e Docker Hub
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      TAG: ${{ inputs.tag }}
+      GHCR_IMAGE: ghcr.io/${{ github.repository }}
+      HUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      HUB_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+      HUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - name: Versione e nomi
+        id: meta
+        run: |
+          v="${TAG#v}"
+          if ! [[ "$TAG" == v* && "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+            echo "::error::tag non valido: $TAG (atteso vX.Y.Z)"; exit 1
+          fi
+          images=("$GHCR_IMAGE")
+          if [ -n "$HUB_IMAGE" ] && [ -n "$HUB_USER" ] && [ -n "$HUB_TOKEN" ]; then
+            images+=("docker.io/$HUB_IMAGE"); echo "hub=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::Docker Hub non configurato (DOCKERHUB_IMAGE, DOCKERHUB_USERNAME, DOCKERHUB_TOKEN): solo ghcr.io"
+          fi
+          tags=()
+          for img in "${images[@]}"; do
+            tags+=("$img:$v")
+            if [[ "$v" != *-* ]]; then tags+=("$img:${v%.*}" "$img:latest"); fi
+          done
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          { echo "tags<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+          printf '%s\n' "${tags[@]}"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Accesso a ghcr.io
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Accesso a Docker Hub
+        if: steps.meta.outputs.hub == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.HUB_USER }}
+          password: ${{ env.HUB_TOKEN }}
+
+      - name: Immagine amd64 e arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          provenance: false
+          sbom: false
+          build-args: VERSION=${{ steps.meta.outputs.version }}
+          cache-from: type=gha
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=DoveLoFanno
+            org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            org.opencontainers.image.licenses=GPL-3.0-or-later
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.url=https://dovelofanno.it/installa/
+          annotations: |
+            index:org.opencontainers.image.title=DoveLoFanno
+            index:org.opencontainers.image.description=Server domestico per la guida TV, le registrazioni e «dove lo vedo»: si usa dal browser
+            index:org.opencontainers.image.version=${{ steps.meta.outputs.version }}
+            index:org.opencontainers.image.licenses=GPL-3.0-or-later
+            index:org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            index:org.opencontainers.image.url=https://dovelofanno.it/installa/
+
+      - name: Si scarica senza account (amd64 e arm64)
+        run: |
+          v="${{ steps.meta.outputs.version }}"
+          docker logout ghcr.io
+          if ! docker buildx imagetools inspect "$GHCR_IMAGE:$v" > inspect.txt 2>&1; then
+            cat inspect.txt
+            echo "::warning::$GHCR_IMAGE:$v non si scarica senza account: il pacchetto è privato. Renderlo pubblico da GitHub › Packages › dovelofanno › Package settings › Change visibility."
+            exit 0
+          fi
+          cat inspect.txt
+          grep -q 'linux/amd64' inspect.txt && grep -q 'linux/arm64' inspect.txt \
+            || { echo "::error::manca un'architettura in $GHCR_IMAGE:$v"; exit 1; }

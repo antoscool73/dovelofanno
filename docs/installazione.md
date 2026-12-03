@@ -6,19 +6,23 @@ all'indirizzo `http://<nome-o-indirizzo>:8765`. L'API (`/api/v1/...`) è documen
 
 ## NAS o mini-PC con Docker
 
-L'immagine (amd64 e arm64) si scarica da [dovelofanno.it/installa](https://dovelofanno.it/installa/): il file
-`dovelofanno-<versione>-docker-<arch>.tar.gz`, anche direttamente dal server con
+L'immagine (amd64 e arm64 sotto lo stesso nome: Docker sceglie da solo) è su
+`ghcr.io/antoscool73/dovelofanno`, con le etichette `latest`, `X.Y` e `X.Y.Z`; la stessa c'è anche su Docker Hub.
+Con il compose qui sotto `docker compose up -d` la scarica e la avvia.
+
+Senza registro (server senza internet, o un NAS che importa un file): da
+[dovelofanno.it/installa](https://dovelofanno.it/installa/) il file `dovelofanno-<versione>-docker-<arch>.tar.gz`,
+anche direttamente dal server con
 `wget https://download.dovelofanno.it/<versione>/dovelofanno-<versione>-docker-<arch>.tar.gz`. Prima di caricarlo si controlla l'impronta con `SHA256SUMS.txt`, allegato
 al rilascio su GitHub e scaricabile accanto ai file (`sha256sum -c SHA256SUMS.txt --ignore-missing`). Poi si carica con
 `docker load -i dovelofanno-<versione>-docker-<arch>.tar.gz` (o da Container Manager / Container Station: Immagine ›
-Importa) e nel compose si usa `image: dovelofanno:<versione>`. Le immagini non sono su un registro (niente
-`docker pull`).
+Importa) e nel compose si usa `image: dovelofanno:<versione>`.
 
 ```yaml
 # deploy/compose.yaml
 services:
   dovelofanno:
-    image: dovelofanno:0.5.0        # la versione caricata con docker load
+    image: ghcr.io/antoscool73/dovelofanno:latest   # oppure dovelofanno:<versione> caricata con docker load
     restart: unless-stopped
     ports: ["8765:8765"]
     volumes:
@@ -31,8 +35,8 @@ services:
 - Synology: Container Manager › Progetto › Crea, incollando il file.
 - Il container gira come utente `app` (uid 1654): le due cartelle devono essere scrivibili da lui, oppure si aggiunge
   `user: "<uid>:<gid>"` con l'utente del NAS che possiede le cartelle.
-- Aggiornare: scaricare e caricare con `docker load -i` il file della versione nuova, cambiare il numero nella riga
-  `image` e lanciare `docker compose up -d`. Il database si aggiorna da solo all'avvio e prima ne
+- Aggiornare: `docker compose pull` e poi `docker compose up -d`. Con il `.tar.gz`: caricare con `docker load -i` il
+  file della versione nuova, cambiare il numero nella riga `image` e lanciare `docker compose up -d`. Il database si aggiorna da solo all'avvio e prima ne
   viene fatta una copia (`data/dlf.db.vN.bak`).
 
 ## Solo un PC Windows (servizio)

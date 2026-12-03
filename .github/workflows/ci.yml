@@ -192,8 +192,7 @@ jobs:
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg
           EXPECT_VERSION=0.0.0-ci bash tools/ci/docker-smoke.sh dovelofanno:test
 
-      # Nessuna pubblicazione su ghcr.io (scelta di Antonio, 27/11/2026): le immagini si scaricano solo da
-      # dovelofanno.it come .tar.gz, prodotte da release.yml.
+      # Qui nessuna pubblicazione: l'immagine va su ghcr.io e Docker Hub solo dai tag (release.yml › registri.yml).
 
   secrets-scan:
     name: Segreti (gitleaks)

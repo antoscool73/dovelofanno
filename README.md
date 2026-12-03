@@ -44,8 +44,9 @@ Istruzioni complete in [docs/installazione.md](docs/installazione.md).
 > con le istruzioni passo per passo. Nella pagina [Releases](https://github.com/antoscool73/dovelofanno/releases)
 > ci sono i sorgenti di ogni versione e le impronte SHA-256 di tutti i file.
 
-- **Docker** (NAS Synology, mini-PC, Linux, amd64 e arm64): file `.tar.gz` da caricare con `docker load`, esempio in
-  [deploy/compose.yaml](deploy/compose.yaml).
+- **Docker** (NAS, mini-PC, Linux, amd64 e arm64): `ghcr.io/antoscool73/dovelofanno`, esempio in
+  [deploy/compose.yaml](deploy/compose.yaml). Per i NAS che importano un file (Synology, QNAP) o un server senza
+  internet c'è anche il `.tar.gz` da caricare con `docker load`.
 - **Windows**: installatore `DoveLoFanno-<versione>-setup.exe`: installa il servizio e, se mancano, il runtime .NET
   di Microsoft e ffmpeg.
 
