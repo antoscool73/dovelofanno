@@ -3,7 +3,7 @@
 # L'utente del container ha uid 1654: le due cartelle devono essere scrivibili da lui
 # (oppure aggiungere "user: <uid>:<gid>" con l'utente del NAS proprietario delle cartelle).
 # L'immagine si scarica da sola dal registro (amd64 e arm64: Docker sceglie quella giusta) al primo "docker compose up -d".
-# Aggiornare: "docker compose pull" e poi "docker compose up -d". Per restare su una versione: :0.6.0 al posto di :latest.
+# Aggiornare: "docker compose pull" e poi "docker compose up -d". Per restare su una versione: :0.6.1 al posto di :latest.
 # Senza internet sul server: il .tar.gz di dovelofanno.it, caricato con "docker load -i <file>", e nella riga image
 # "dovelofanno:<versione>". La stessa immagine c'è anche su Docker Hub.
 services:

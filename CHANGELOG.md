@@ -9,12 +9,13 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.6.1 · 04/12/2026
 
 - Sul telefono le pagine principali (La mia lista, Guida tv, Cerca, Registrazioni, Libreria) stanno in una barra in basso, come nelle app di streaming; in alto una riga sola con profilo, campanella, impostazioni e logo. I miei avvisi e Preferenze sono nel menu del profilo
 - Sul telefono Cerca mette prima la casella di ricerca e il pulsante «Filtri»: i filtri si aprono sotto e si chiudono con «Mostra i risultati»; nei risultati il titolo ha una riga tutta sua
 - Sul telefono la scheda mostra subito «Guarda» e «Registra»: la trama è tagliata a quattro righe con «Altro»
 - Sul telefono giorni della guida, filtri delle registrazioni, ordine dei risultati, legenda e comandi di La mia lista stanno su una riga che scorre di lato invece di andare a capo; I miei avvisi con il titolo largo e i pulsanti sotto
+- Manuale nuovo su dovelofanno.it/manuale/: il primo avvio passo per passo e una guida per ogni funzione, con le schermate da computer e telefono
 
 ## 0.6.0 · 02/12/2026
 

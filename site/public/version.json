@@ -1,6 +1,6 @@
 {
-  "version": "0.6.0",
-  "date": "2026-12-02",
-  "notes": "• Registro attività in Impostazioni (solo per i profili adulti): chi ha programmato, cancellato o cambiato qualcosa sul server, quando, da quale dispositivo e con quale esito, negli ultimi 90 giorni\n• Avvisi «in TV» e scheda contano solo i passaggi sui canali che vedi: niente più avvisi per un film su Sky se non hai Sky (o NOW); nella scheda i passaggi sui canali a pagamento che non hai sono riassunti in una riga\n…e altre novità su dovelofanno.it/installa/novita/",
+  "version": "0.6.1",
+  "date": "2026-12-04",
+  "notes": "• Sul telefono le pagine principali (La mia lista, Guida tv, Cerca, Registrazioni, Libreria) stanno in una barra in basso, come nelle app di streaming; in alto una riga sola con profilo, campanella, impostazioni e logo. I miei avvisi e Preferenze sono nel menu del profilo\n…e altre novità su dovelofanno.it/installa/novita/",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }
