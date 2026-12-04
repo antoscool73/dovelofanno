@@ -310,3 +310,5 @@ footer { padding: 28px 0 40px; }
 .h-promo { margin: 0 auto 36px; max-width: 980px; }
 .h-promo video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; border: 1px solid var(--line); background: #000; }
 .h-intro-btn:hover { background: rgba(13, 16, 21, 0.9); }
+
+.foot-note { margin: 8px 0 0; }

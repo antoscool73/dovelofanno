@@ -43,3 +43,6 @@
 .sl-markdown-content .phones p { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 180px), 1fr)); gap: 1rem; margin: 0; }
 .sl-markdown-content .phones img { width: 100%; height: auto; border-radius: 12px; margin: 0; }
 .sl-markdown-content img { border-radius: 8px; border: 1px solid var(--sl-color-gray-5); }
+
+/* nota di indipendenza in fondo a ogni pagina del manuale (Footer.astro) */
+.dlf-indip { margin-top: 2rem; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }

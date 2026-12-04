@@ -93,6 +93,8 @@ DoveLoFanno™ è un marchio depositato in Italia. La licenza copre il codice, n
 modificate distribuite ad altri vanno pubblicate con un altro nome. Cosa si può fare e cosa chiede il permesso in
 [TRADEMARKS.md](TRADEMARKS.md).
 
+DoveLoFanno è un progetto open source indipendente e non è affiliato, approvato o sponsorizzato da Netflix, Amazon, Disney, Apple, Rai, Mediaset, Sky, TMDB, IMDb o dalle altre emittenti e piattaforme citate. Tutti i marchi, i loghi e le locandine appartengono ai rispettivi proprietari e sono mostrati solo per indicare dove si vede un titolo.
+
 ---
 
 ## English summary

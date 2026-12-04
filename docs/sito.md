@@ -49,8 +49,9 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   1200x630 per i link). Prese con Playwright dal server WSL ripulito con dati di prova (profili Marco, Giulia, Bimbi);
   nelle risposte JSON le playlist e i percorsi con nomi veri vengono sostituiti prima della cattura. PC 1280x800 con
   scala 1,5 (WebP a 1440 di larghezza), telefono 390x844 con scala 2. Le stesse scene a 1920x1080 (telefono 1170x2532)
-  sono le schermate del video promozionale. Locandine e loghi sono veri (TMDB): rischio diritti già annotato nella
-  storia del video.
+  sono le schermate del video promozionale. Locandine e loghi sono veri: scelta di Antonio del 04/12, uso
+  descrittivo come negli altri progetti open source, con la nota di indipendenza (non affiliato, marchi e locandine
+  dei rispettivi proprietari) nel piede di home, installazione e manuale (`src/components/Footer.astro`) e nel README.
 - **Video promozionale (04/12/2026).** Nella home, sopra «Come si presenta», compare solo con `ready: true` in
   `src/data/promo.json`. I file stanno su R2 in `download.dovelofanno.it/media/` (Pages accetta file fino a 25 MB);
   `media-src` in `public/_headers` permette quel dominio. Lettore HTML5 con copertina (`public/img/promo.jpg`),
