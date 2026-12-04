@@ -129,6 +129,34 @@ public class XmltvTests
     [InlineData("Città degli angeli", "citta degli angeli")]
     public void TitleKey(string title, string expected) => Assert.Equal(expected, Titles.TitleKey(title));
 
+    // 04/12/2026: Sky scrive «1^TV» e «(Diretta)» nel titolo; X Factor finiva in tre serie diverse in Plex
+    [Theory]
+    [InlineData("X Factor 1^TV", "X Factor")]
+    [InlineData("X Factor (Diretta)", "X Factor")]
+    [InlineData("Cortesie per gli ospiti - 1^TV", "Cortesie per gli ospiti")]
+    [InlineData("Cash or Trash - Chi offre di piu'? - 1^TV", "Cash or Trash - Chi offre di piu'?")]
+    [InlineData("Babylon Berlin (Prima TV)", "Babylon Berlin")]
+    [InlineData("Il film (Replica) 1^TV", "Il film")]
+    [InlineData("Vita in diretta", "Vita in diretta")]
+    [InlineData("Court Cam: processi in diretta", "Court Cam: processi in diretta")]
+    [InlineData("1^TV", "1^TV")]
+    [InlineData("X Factor", "X Factor")]
+    public void TitoloSenzaEtichetteDelPassaggio(string title, string expected) =>
+        Assert.Equal(expected, Titles.WithoutBroadcastTags(title));
+
+    [Fact]
+    public void LaGuidaTogliLeEtichetteMaLOracoloNo()
+    {
+        string xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <tv><channel id="TV8.it"><display-name>TV8</display-name></channel>
+            <programme channel="TV8.it" start="20261201214000 +0100" stop="20261202003000 +0100"><title>X Factor 1^TV</title></programme></tv>
+            """;
+        var now = new DateTime(2026, 12, 1, 12, 0, 0);
+        Assert.Equal("X Factor", XmltvReader.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)), now).Programmes("TV8.it").Single().Title);
+        Assert.Equal("X Factor 1^TV", XmltvReader.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)), now, rawTitles: true).Programmes("TV8.it").Single().Title);
+    }
+
     [Theory]
     [InlineData("Rai 1 HD  101", "rai1")]
     [InlineData("Rai.1.HD..101.it", "rai1")]

@@ -40,7 +40,7 @@ public class OracleTests(ITestOutputHelper output)
         var before = DateTime.ParseExact(head[1], Fmt, Inv);
         var after = head.Length > 2 ? DateTime.ParseExact(head[2], Fmt, Inv) : before;
 
-        var g = XmltvReader.Load(Path.Combine(dir, "guide.xml.gz"), before);
+        var g = XmltvReader.Load(Path.Combine(dir, "guide.xml.gz"), before, rawTitles: true);
         var actual = new List<string>();
         foreach (string id in g.ChannelIds)
             foreach (var p in g.Programmes(id))

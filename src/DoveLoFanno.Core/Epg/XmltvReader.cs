@@ -15,13 +15,15 @@ public static partial class XmltvReader
 {
     /// <param name="keepDays">giorni di programmi già finiti da tenere: 1 come RegistraTV (oracolo); il server ne tiene 3
     /// per la "programmazione passata" della mia serata.</param>
-    public static EpgGuide Load(string path, DateTime now, int keepDays = 1)
+    /// <param name="rawTitles">titoli come nella guida, con «1^TV» e «(Diretta)»: solo per il confronto con RegistraTV
+    /// (oracolo); altrimenti <see cref="Titles.WithoutBroadcastTags"/>.</param>
+    public static EpgGuide Load(string path, DateTime now, int keepDays = 1, bool rawTitles = false)
     {
         using var fs = File.OpenRead(path);
-        return Load(fs, now, keepDays);
+        return Load(fs, now, keepDays, rawTitles);
     }
 
-    public static EpgGuide Load(Stream stream, DateTime now, int keepDays = 1)
+    public static EpgGuide Load(Stream stream, DateTime now, int keepDays = 1, bool rawTitles = false)
     {
         var progs = new Dictionary<string, List<EpgProgramme>>(StringComparer.OrdinalIgnoreCase);
         var names = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
@@ -64,7 +66,7 @@ public static partial class XmltvReader
                 catch (ArgumentOutOfRangeException) { continue; }
                 if (p.Start == DateTime.MinValue) continue;
                 if (p.Stop != DateTime.MinValue && p.Stop < keep) continue;
-                p.Title = Text(e, "title");
+                p.Title = rawTitles ? Text(e, "title") : Titles.WithoutBroadcastTags(Text(e, "title"));
                 p.SubTitle = Text(e, "sub-title");
                 p.Desc = Undouble(Text(e, "desc"));
                 var cats = new List<string>();

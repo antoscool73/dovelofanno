@@ -163,6 +163,31 @@ public sealed partial class SeriesStore(string dbPath, GuideStore guide, Recordi
             chosenNum is var (s, n) ? $"S{s} E{n}" : "", before, rec, recov, lost);
     }
 
+    /// <summary>
+    /// Regole create prima del 04/12/2026 con il titolo «1^TV» o «(Diretta)» della guida: passano al titolo pulito
+    /// (<see cref="Titles.WithoutBroadcastTags"/>), che è quello dei programmi letti adesso. Se c'è già una regola attiva
+    /// con il titolo pulito, quella vecchia si ferma. Restituisce quante regole sono cambiate.
+    /// </summary>
+    public static int CleanRuleTitles(string dbPath)
+    {
+        using var c = Database.Open(dbPath);
+        var rules = Db.Query(c, "SELECT id, title, active FROM series_rules",
+            r => (Id: r.GetInt64(0), Title: r.GetString(1), Active: r.GetInt64(2) == 1));
+        int changed = 0;
+        foreach (var r in rules)
+        {
+            string title = Titles.WithoutBroadcastTags(r.Title);
+            if (title == r.Title) continue;
+            string key = Titles.TitleKey(title);
+            bool taken = r.Active && Db.ScalarLong(c, "SELECT id FROM series_rules WHERE title_key = $k AND active = 1 AND id <> $id",
+                ("$k", key), ("$id", r.Id)) != null;
+            Db.Exec(c, "UPDATE series_rules SET title = $t, title_key = $k, active = CASE WHEN $taken THEN 0 ELSE active END WHERE id = $id",
+                ("$t", title), ("$k", key), ("$taken", taken ? 1 : 0), ("$id", r.Id));
+            changed++;
+        }
+        return changed;
+    }
+
     /// <summary>Crea la regola per il titolo dell'opera (o ritrova quella attiva). null se l'opera non c'è o è un film.</summary>
     public long? Create(long? profileId, long workId, DateTimeOffset now)
     {

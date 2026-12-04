@@ -156,4 +156,22 @@ public sealed class SeriesTests : IDisposable
         Assert.Equal(["S6 E3", "S6 E5"], SeriesStore.MissingEpisodes(["S6 E2", "S6 E4", "S6 E6", "", "Puntata 3"]));
         Assert.Empty(SeriesStore.MissingEpisodes(["S1 E1", "S1 E140"]));       // repliche sparse: niente elenco
     }
+
+    [Fact]
+    public void RegoleConTitolo1TvPassanoAlTitoloPulito()
+    {
+        Setup(Ep("Rai2.it", 60, "S1 E1"));
+        using (var c = Database.Open(Db))
+        {
+            Data.Db.Exec(c, "INSERT INTO series_rules (title, title_key, created_at) VALUES ('X Factor 1^TV', 'x factor 1 tv', 0)");
+            Data.Db.Exec(c, "INSERT INTO series_rules (title, title_key, created_at) VALUES ('Walker (Diretta)', 'walker diretta', 0)");
+            Data.Db.Exec(c, "INSERT INTO series_rules (title, title_key, created_at) VALUES ('Walker', 'walker', 0)");
+        }
+        Assert.Equal(2, SeriesStore.CleanRuleTitles(Db));
+        using var c2 = Database.Open(Db);
+        var rows = Data.Db.Query(c2, "SELECT title, title_key, active FROM series_rules ORDER BY id",
+            r => (r.GetString(0), r.GetString(1), r.GetInt64(2)));
+        Assert.Equal([("X Factor", "x factor", 1L), ("Walker", "walker", 0L), ("Walker", "walker", 1L)], rows);
+        Assert.Equal(0, SeriesStore.CleanRuleTitles(Db));
+    }
 }

@@ -9,6 +9,10 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
+## Prossima versione
+
+- Una serie resta una serie sola anche quando la guida aggiunge «1^TV» o «(Diretta)» al titolo: le puntate finiscono nella stessa cartella (Plex e Jellyfin non la dividono più in tre serie), «Registra la serie» le prende tutte e le repliche si riconoscono
+
 ## 0.6.1 · 04/12/2026
 
 - Sul telefono le pagine principali (La mia lista, Guida tv, Cerca, Registrazioni, Libreria) stanno in una barra in basso, come nelle app di streaming; in alto una riga sola con profilo, campanella, impostazioni e logo. I miei avvisi e Preferenze sono nel menu del profilo

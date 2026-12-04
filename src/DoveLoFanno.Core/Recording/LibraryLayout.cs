@@ -42,12 +42,13 @@ public static partial class LibraryLayout
         }
         if (m != null && ParseEpisode(m.Episode) is (int season, int episode))
         {
-            string series = m.WorkTitle.Length > 0 ? m.WorkTitle : title;
+            // senza «1^TV»/«(Diretta)»: opere create dalla guida prima del 04/12/2026 li hanno ancora nel titolo
+            string series = Epg.Titles.WithoutBroadcastTags(m.WorkTitle.Length > 0 ? m.WorkTitle : title);
             var info = new MediaInfo(m.Subtitle, 0, plot, genres, null, "", channel, start, series, season, episode, m.Directors, m.Actors);
             var (folder, name) = Nfo.LibraryPath(info);
             return (Path.Combine(Series, folder), name, info);
         }
-        string show = m != null && m.WorkTitle.Length > 0 ? m.WorkTitle : title;
+        string show = Epg.Titles.WithoutBroadcastTags(m != null && m.WorkTitle.Length > 0 ? m.WorkTitle : title);
         return (Path.Combine(Programmes, Nfo.SafeName(show)), Nfo.SafeName($"{show} {local}"), null);
     }
 

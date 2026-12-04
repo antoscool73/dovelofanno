@@ -33,6 +33,26 @@ public static partial class Titles
     /// </summary>
     public static string Display(string? s) => s == null ? "" : FilmSuffix().Replace(s, "").Trim();
 
+    /// <summary>
+    /// Titolo della guida senza le etichette del passaggio in fondo: «1^TV», «- 1^TV», «(Prima TV)», «(Diretta)»,
+    /// «(Replica)». Sky le scrive dentro il titolo e la stessa serie diventava tre serie diverse (cartelle per Plex,
+    /// «Registra la serie», repliche non riconosciute): «X Factor», «X Factor 1^TV», «X Factor (Diretta)», 04/12/2026.
+    /// </summary>
+    public static string WithoutBroadcastTags(string? s)
+    {
+        if (string.IsNullOrEmpty(s)) return s ?? "";
+        string t = s.Trim();
+        while (true)
+        {
+            string n = BroadcastTag().Replace(t, "").Trim();
+            if (n == t || n.Length == 0) return t;
+            t = n;
+        }
+    }
+
+    [GeneratedRegex(@"\s*(?:[-–]\s*)?(?:\(\s*(?:1\s*\^\s*tv|1\s*[aª°]\s*tv|prima\s+tv|prima\s+visione|diretta|in\s+diretta|replica)\s*\)|\b1\s*\^\s*tv|\b1\s*[aª]\s*tv|\bprima\s+tv)\s*$", RegexOptions.IgnoreCase)]
+    private static partial Regex BroadcastTag();
+
     /// <summary>Nome di canale normalizzato: "Canale.5.it", "Rai 1 HD  101", "TV8.HD.it" diventano "canale5", "rai1", "tv8".</summary>
     public static string ChannelKey(string? s)
     {

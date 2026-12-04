@@ -63,6 +63,8 @@ public sealed class ServerContext : IDisposable
         Sources = new SourceStore(DbPath);
         // canali doppi creati prima della chiave normalizzata (due playlist con tvg-id scritti diversi): si uniscono
         MergedChannels = Sources.MergeDuplicateChannels();
+        // regole «Registra la serie» con il titolo «1^TV»/«(Diretta)» della guida di prima del 04/12/2026
+        SeriesStore.CleanRuleTitles(DbPath);
         Recordings = new RecordingStore(DbPath);
         Settings = new SettingsStore(DbPath);
         Resolver = new StreamResolver(Http);
