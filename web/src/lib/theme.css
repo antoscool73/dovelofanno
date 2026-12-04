@@ -45,8 +45,10 @@
   color-scheme: dark;
 }
 
+/* barra delle pagine in basso sul telefono (AppHeader): le pagine lasciano libero il suo spazio */
+:root { --tabbar-h: 0px; }
 @media (max-width: 720px) {
-  :root { --gutter: 16px; }
+  :root { --gutter: 16px; --tabbar-h: calc(60px + env(safe-area-inset-bottom)); }
 }
 
 *, *::before, *::after { box-sizing: border-box; }

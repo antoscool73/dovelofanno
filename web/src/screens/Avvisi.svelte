@@ -110,6 +110,16 @@
   .ico:hover { color: var(--text); background: var(--raised); }
   .ico.del:hover:not(:disabled) { color: var(--orange-text); border-color: var(--orange); }
   .ico:disabled { opacity: 0.5; cursor: progress; }
+  /* telefono: locandina a sinistra, testo largo; casella e pulsanti in una riga sotto il testo */
+  @media (max-width: 720px) {
+    h1 { font-size: 24px; }
+    .page { padding-top: 18px; }
+    .arow { grid-template-columns: 48px auto minmax(0, 1fr); grid-template-areas: 'poster what what' 'poster check acts'; gap: 6px 12px; padding: 12px 14px; align-items: start; }
+    .arow > .f-check { grid-area: check; min-height: 40px; }
+    .aposter { grid-area: poster; }
+    .awhat { grid-area: what; }
+    .aacts { grid-area: acts; justify-self: end; }
+  }
   .empty { background: var(--surface); border: 1px dashed var(--line-btn); border-radius: var(--radius-l); padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; }
   .empty p { margin: 0; }
 </style>

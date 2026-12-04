@@ -399,7 +399,7 @@
     {#if list}
       <p class="muted">Lista dinamica{list.family ? ' della famiglia' : ''}{list.onHome ? ', in La mia lista' : ''}: i titoli sono i risultati di questa ricerca e cambiano da soli. <button type="button" class="linkbtn" onclick={closeList}>Chiudi la lista</button></p>
     {:else}
-      <p class="muted">Titolo, regista o attore, con i filtri che ti servono: in TV, nei tuoi abbonamenti, a noleggio, in casa. Se un titolo non è disponibile, fatti avvisare. Una ricerca che ti piace salvala come lista.</p>
+      <p class="muted intro">Titolo, regista o attore, con i filtri che ti servono: in TV, nei tuoi abbonamenti, a noleggio, in casa. Se un titolo non è disponibile, fatti avvisare. Una ricerca che ti piace salvala come lista.</p>
     {/if}
     {#if saved}<NoticeDialog text={saved} onclose={() => (saved = '')} />{/if}
   </header>
@@ -555,7 +555,7 @@
     {#if saveOpen}
       <ListDialog query={toSaved(f)} currentListId={list?.id ?? null} suggestedName={saveName} onclose={() => (saveOpen = false)} ondone={listSaved} />
     {/if}
-    <aside class="side">
+    <aside class="side" class:open={filtersOpen}>
       <fieldset class="panel">
         <legend>Disponibile</legend>
         <label class="check"><input type="checkbox" checked={f.avail.length === 0} onchange={() => (f.avail = [])} /><span class="ic none" aria-hidden="true"></span>Ovunque, anche non disponibile</label>
@@ -578,6 +578,13 @@
         </fieldset>
       {/if}
     </aside>
+    <!-- telefono: in fondo ai filtri aperti, «Mostra i risultati» cerca e richiude i filtri (come JustWatch) -->
+    {#if filtersOpen}
+      <div class="applybar">
+        {#if activeFilters > 0}<Button variant="ghost" onclick={reset}>Togli i filtri</Button>{/if}
+        <Button variant="primary" disabled={!canSearch || loading} onclick={() => { if (changed) search(); filtersOpen = false; }}>Mostra i risultati</Button>
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -679,6 +686,41 @@
     .more { display: inline-flex; align-self: flex-start; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid var(--line-btn); background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .fbody { display: none; }
     .fbody.open { display: flex; }
-    .side { max-width: none; position: static; flex-basis: 100%; order: -1; }
+    /* i riquadri «Disponibile» e «Su questi servizi» fanno parte dei filtri: sotto la casella di ricerca, solo a filtri aperti */
+    .filters { order: 0; }
+    .side { max-width: none; position: static; flex-basis: 100%; order: 1; display: none; }
+    .side.open { display: flex; }
+    .results { order: 3; }
+    .applybar { order: 2; flex-basis: 100%; position: sticky; bottom: calc(var(--tabbar-h, 0px) + 8px); z-index: 15; display: flex; justify-content: flex-end; gap: 10px;
+      padding: 10px 12px; border-radius: var(--radius-l); background: var(--raised); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4); }
+  }
+  .applybar { display: none; }
+  @media (max-width: 900px) { .applybar { display: flex; } }
+  /* telefono: niente testo d'introduzione, titolo più piccolo e barra non fissa (lo spazio va ai risultati); l'ordine
+     scorre di lato; nei risultati le azioni stanno una sopra l'altra per lasciare il titolo largo */
+  @media (max-width: 720px) {
+    .page { gap: 12px; }
+    .titlebar { position: static; padding: 14px 0 0; }
+    h1 { font-size: 24px; }
+    .intro { display: none; }
+    .cols { gap: 12px; }
+    /* casella di ricerca e «Filtri» sulla stessa riga, senza riquadro intorno */
+    .filters { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 0; gap: 10px; background: none; border: 0; }
+    .filters > label.field { flex: 1 1 0; min-width: 0; }
+    .more { min-height: 42px; align-self: center; }
+    .fbody { flex-basis: 100%; padding: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); }
+    /* la scritta sopra la casella di ricerca non serve: c'è il segnaposto */
+    .filters > label.field { gap: 0; font-size: 0; }
+    .clear { font-size: 14px; }
+    .sortbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 0 var(--gutter); }
+    .sortbar::-webkit-scrollbar { display: none; }
+    .sortbtn { flex: 0 0 auto; }
+    .rows li { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 0 10px; padding: 10px; height: 116px; }
+    .poster { width: 56px; }
+    /* titolo su una riga tutta sua; anno e voto sotto; le persone non ci stanno (sono nella scheda) */
+    .top { flex-wrap: wrap; row-gap: 2px; }
+    .top .title { flex: 1 0 100%; font-size: 16px; }
+    .meta.muted { display: none; }
+    .act { flex-direction: column-reverse; gap: 6px; }
   }
 </style>

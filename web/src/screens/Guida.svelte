@@ -722,6 +722,11 @@
   h2 { font-size: 20px; }
   .sub { font-family: var(--font); font-size: 14px; font-weight: 500; color: var(--muted); }
   .days { display: flex; flex-wrap: wrap; gap: 6px; }
+  @media (max-width: 720px) {
+    .days { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .days::-webkit-scrollbar { display: none; }
+    .days > * { flex: 0 0 auto; }
+  }
   .chip { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong); background: none; color: var(--text-2); font-size: 14px; cursor: pointer; }
   .chip.on { background: var(--text); color: var(--bg); border-color: transparent; font-weight: 600; }
   .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -836,5 +841,18 @@
   /* finestre strette: l'anteprima resta a destra, più piccola e senza «Ora/Dopo» (il popup sui programmi li dice già) */
   @media (max-width: 1300px) { .pinfo { display: none; } .pv { flex-basis: 220px; } .preview { padding-left: 20px; } }
   @media (max-width: 720px) { .head.withpv { flex-direction: column; align-items: stretch; } .head.withpv .preview { padding-left: 0; border-left: 0; } .pinfo { display: flex; flex: 1 1 auto; } }
+  /* telefono: niente riquadro intorno ai filtri (più spazio in larghezza), titolo più piccolo, anteprima a metà larghezza
+     con «Ora / Dopo» accanto, i due filtri a tendina affiancati */
+  @media (max-width: 720px) {
+    .page { padding-top: 14px; }
+    .head { padding: 0; border: 0; background: none; gap: 14px; }
+    h1 { font-size: 24px; }
+    .filters .search { flex: 1 1 100%; }
+    .filters .sel { flex: 1 1 40%; min-width: 0; }
+    .filters .sel select { width: 100%; }
+    .head.withpv .preview { gap: 12px; align-items: flex-start; }
+    .pv { flex: 0 0 52%; }
+    .pinfo { flex: 1 1 0; }
+  }
   @media (max-width: 720px) { .grid-box { max-height: none; } .lch { flex-basis: auto; } .chnum { display: none; } .chlogo { width: 22px; height: 22px; margin-right: 6px; } }
 </style>

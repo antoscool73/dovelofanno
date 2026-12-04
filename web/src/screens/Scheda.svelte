@@ -80,6 +80,8 @@
   // trama, regia, attori, paese: dalla guida se TMDB non li ha (regia e attori da TMDB dal 24/11/2026)
   const first = $derived(w?.airings[0] ?? null);
   const plot = $derived(w?.overview || first?.description || '');
+  // telefono (04/12/2026): trama tagliata a quattro righe con «Altro», come Netflix e JustWatch, così «Guarda» resta in vista
+  let plotOpen = $state(false);
   const runtime = $derived(w?.runtimeMin ?? (first ? Math.round(between(first.start, first.stop)) : null));
   // genere e anno da TMDB, poi dalla guida (24/11/2026: Rai Movie dava «Per qualche dollaro in più» come Film del 2019, non Western del 1966)
   const genre = $derived(w?.genres?.length ? w.genres.slice(0, 3).join(', ') : first ? first.sub || first.group : '');
@@ -247,7 +249,12 @@
           {#if first?.country}<span>{first.country}</span>{/if}
           {#if w.rating != null}<Badge tone="blue">★ {vote(w.rating)} {w.ratingSource}</Badge>{:else if w.kind !== 'programme' && w.kind !== 'episode'}<span title="Voto non ancora disponibile: IMDb non ha ancora il titolo e su TMDB ha meno di 20 voti">★ N/A</span>{/if}
         </div>
-        {#if plot}<p class="plot">{plot}</p>{/if}
+        {#if plot}
+          <div class="plotbox">
+            <p class="plot" class:clamp={!plotOpen}>{plot}</p>
+            {#if plot.length > 180}<button type="button" class="moreplot" aria-expanded={plotOpen} onclick={() => (plotOpen = !plotOpen)}>{plotOpen ? 'Meno' : 'Altro'}</button>{/if}
+          </div>
+        {/if}
         {#if directors || actors}
           <p class="credits">{directors ? `${w.kind === 'series' ? 'Ideata da' : 'Regia di'} ${directors}` : ''}{directors && actors ? ' · ' : ''}{actors ? `Con ${actors}` : ''}</p>
         {/if}
@@ -395,7 +402,7 @@
   .small { font-size: 13px; }
   .error { color: var(--rec-text); margin: 0; }
   .toast {
-    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; margin: 0;
+    position: fixed; left: 50%; bottom: calc(24px + var(--tabbar-h, 0px)); transform: translateX(-50%); z-index: 40; margin: 0;
     width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px;
     background: var(--raised); border: 1px solid var(--line-btn); color: var(--text); font-size: 15px;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
@@ -467,4 +474,17 @@
   a.plat span[aria-hidden] { color: var(--muted); font-size: 12px; }
   .wrow a { font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; }
   @media (max-width: 720px) { .poster { flex-basis: 140px; padding: 12px; } .hero-in { gap: 20px; padding-top: 24px; } }
+  .plotbox { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+  .moreplot { display: none; }
+  /* telefono: prima titolo, dati e pulsanti, poi trama (quattro righe, «Altro» per il resto), persone e il tuo voto */
+  @media (max-width: 720px) {
+    h1 { font-size: 30px; }
+    .plotbox { order: 2; }
+    .credits { order: 3; }
+    .stars { order: 4; }
+    .plot { font-size: 15px; }
+    .plot.clamp { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+    .moreplot { display: inline-flex; min-height: 36px; align-items: center; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .actions { order: 1; }
+  }
 </style>

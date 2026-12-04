@@ -369,6 +369,12 @@
   .notice { display: flex; flex-direction: column; gap: 4px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 12px 16px; }
   .warn { color: var(--orange-text); font-size: 14px; }
   .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* telefono: i filtri in una riga che scorre di lato, come le categorie delle app di streaming */
+  @media (max-width: 720px) {
+    .filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--gutter)); padding: 2px var(--gutter); }
+    .filters::-webkit-scrollbar { display: none; }
+    .filters > :global(*) { flex: 0 0 auto; }
+  }
   .chip {
     display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 999px;
     border: 1px solid var(--line-strong); background: none; color: var(--text-2); font-weight: 600; font-size: 14px; cursor: pointer;

@@ -133,5 +133,7 @@
 <ConvertDialog />
 
 <style>
+  /* sul telefono la barra delle pagine copre il fondo: si lascia il suo spazio */
+  main { padding-bottom: var(--tabbar-h, 0px); }
   .center { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: var(--text-2); }
 </style>

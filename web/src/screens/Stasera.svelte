@@ -499,10 +499,10 @@
           Nascondi visti
         </label>
       {/if}
-      <button type="button" class="allbtn" onclick={() => sectionsCommand.all(false)} title="Apri tutte le sezioni">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5" /><path d="M7 9l5-5 5 5" /></svg>Apri tutte</button>
-      <button type="button" class="allbtn" onclick={() => sectionsCommand.all(true)} title="Chiudi tutte le sezioni">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20l5-5 5 5" /><path d="M7 4l5 5 5-5" /></svg>Chiudi tutte</button>
+      <button type="button" class="allbtn" onclick={() => sectionsCommand.all(false)} title="Apri tutte le sezioni" aria-label="Apri tutte le sezioni">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15l5 5 5-5" /><path d="M7 9l5-5 5 5" /></svg><span class="lbl">Apri tutte</span></button>
+      <button type="button" class="allbtn" onclick={() => sectionsCommand.all(true)} title="Chiudi tutte le sezioni" aria-label="Chiudi tutte le sezioni">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 20l5-5 5 5" /><path d="M7 4l5 5 5-5" /></svg><span class="lbl">Chiudi tutte</span></button>
     </div>
     <AvailLegend />
   </div>
@@ -861,4 +861,12 @@
   .empty { background: var(--surface); border: 1px dashed var(--line-btn); border-radius: var(--radius-l); padding: 20px; }
   .empty p { margin: 0 0 6px; }
   @media (max-width: 720px) { .hero { min-height: 300px; } .cards { grid-auto-columns: 140px; } }
+  /* telefono: i comandi in una riga sola che scorre (Nascondi visti, apri e chiudi solo con l'icona, legenda) */
+  @media (max-width: 720px) {
+    .toprow, .allbtns { flex-wrap: nowrap; }
+    .toprow { justify-content: flex-start; width: max-content; }
+    .allbtn .lbl { display: none; }
+    .allbtn { padding: 0 8px; }
+    .seenswitch { white-space: nowrap; margin-right: 4px; }
+  }
 </style>

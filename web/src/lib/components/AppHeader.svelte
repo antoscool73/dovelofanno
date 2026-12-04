@@ -23,6 +23,15 @@
     { route: 'preferenze', path: '/preferenze', label: 'Preferenze' },
   ];
 
+  // barra in basso sul telefono: cinque voci, con la lente al centro (Cerca non è nella barra in alto del telefono)
+  const tabs: { route: Route; path: string; label: string }[] = [
+    { route: 'stasera', path: '/', label: 'La mia lista' },
+    { route: 'guida', path: '/guida', label: 'Guida tv' },
+    { route: 'cerca', path: '/cerca', label: 'Cerca' },
+    { route: 'registrazioni', path: '/registrazioni', label: 'Registrazioni' },
+    { route: 'libreria', path: '/libreria', label: 'Libreria' },
+  ];
+
   // l'altezza dell'intestazione cambia con la larghezza (le voci vanno a capo): la si pubblica in --header-h, così
   // le barre fisse delle pagine (Cerca) si fermano esattamente sotto
   function measure(node: HTMLElement) {
@@ -81,6 +90,23 @@
     </div>
   {/if}
 </header>
+<!-- telefono (04/12/2026): le pagine principali in una barra fissa in basso, come JustWatch, Netflix e Prime Video; in alto
+     restano profilo, campanella, ingranaggio e logo. I miei avvisi e Preferenze sono nel menu del profilo -->
+<nav class="tabs" aria-label="Principale">
+  {#each tabs as t (t.route)}
+    <a href={t.path} onclick={navigate} aria-current={router.route === t.route ? 'page' : undefined}>
+      <span class="tic">
+        {#if t.route === 'stasera'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5L12 3l9 7.5" /><path d="M5 9v11h5v-6h4v6h5V9" /></svg>
+        {:else if t.route === 'guida'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M8 2l4 4 4-4" /></svg>
+        {:else if t.route === 'cerca'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
+        {:else if t.route === 'registrazioni'}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4" fill="currentColor" /></svg>
+        {:else}<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M7 4v16M17 4v16M3 9h4M3 15h4M17 9h4M17 15h4" /></svg>{/if}
+        {#if t.route === 'registrazioni' && recActive.on}<span class="recdot" role="img" aria-label="(registrazione in corso)"></span>{/if}
+      </span>
+      <span class="tlabel">{t.label}</span>
+    </a>
+  {/each}
+</nav>
 {#if about}<AboutDialog onclose={() => (about = false)} />{/if}
 
 <style>
@@ -97,16 +123,16 @@
   .back:focus-visible { box-shadow: var(--focus); outline: none; }
   .home { display: flex; padding: 4px 0 4px 6px; border: 0; border-radius: var(--radius-s); background: none; color: inherit; cursor: pointer; }
   .home:focus-visible { box-shadow: var(--focus); outline: none; }
-  nav a.house { display: flex; align-items: center; padding: 7px 10px; }
-  nav { display: flex; flex-wrap: nowrap; gap: 2px; }
-  nav a {
+  .bar > nav a.house { display: flex; align-items: center; padding: 7px 10px; }
+  .bar > nav { display: flex; flex-wrap: nowrap; gap: 2px; }
+  .bar > nav a {
     padding: 7px 12px; border-radius: var(--radius-s); color: var(--muted);
     text-decoration: none; font-weight: 500; font-size: 14px; white-space: nowrap;
   }
-  nav a:hover { color: var(--text); background: var(--card); }
-  nav a[aria-current='page'] { background: var(--raised); color: var(--text); font-weight: 600; }
+  .bar > nav a:hover { color: var(--text); background: var(--card); }
+  .bar > nav a[aria-current='page'] { background: var(--raised); color: var(--text); font-weight: 600; }
   /* pallino rosso di registrazione in corso: in alto a destra della scritta, non sposta le altre voci */
-  nav a { position: relative; }
+  .bar > nav a { position: relative; }
   .recdot { position: absolute; top: 5px; right: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--rec, #ff5a5f);
     box-shadow: 0 0 0 2px var(--bg); animation: recpulse 1.6s ease-in-out infinite; }
   @keyframes recpulse { 50% { opacity: 0.45; } }
@@ -123,9 +149,34 @@
   .icon.search { color: var(--bg); background: var(--text); border-radius: 999px; }
   .icon.search:hover { color: var(--bg); background: var(--text-2); }
   .icon.search[aria-current='page'] { color: var(--bg); background: var(--text); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
+  .tabs { display: none; }
   @media (max-width: 720px) {
-    .bar { padding: 4px 16px; }
-    .backrow { padding: 0 16px 6px; }
-    nav { order: 3; width: 100%; overflow-x: auto; }
+    /* telefono: una sola riga in alto (profilo … campanella, ingranaggio, logo), le pagine nella barra in basso */
+    .bar { flex-wrap: nowrap; gap: 4px; padding: 4px 12px 4px 8px; min-height: 52px; }
+    .bar > nav, .icon.search { display: none; }
+    .icon { width: 44px; height: 44px; }
+    .home { padding-left: 4px; }
+    /* la riga di «Indietro» e dei comandi della pagina resta una: i comandi scorrono di lato invece di andare a capo */
+    .backrow { flex-wrap: nowrap; gap: 12px; min-height: 0; padding: 0 0 6px 12px; }
+    .back { flex: 0 0 auto; }
+    .extra { overflow-x: auto; scrollbar-width: none; padding-right: 12px; }
+    .extra::-webkit-scrollbar { display: none; }
+
+    .tabs {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: flex;
+      height: var(--tabbar-h); padding: 0 4px env(safe-area-inset-bottom);
+      background: rgba(13, 16, 21, 0.96); border-top: 1px solid var(--line);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    }
+    .tabs a {
+      flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      color: var(--muted); text-decoration: none; font-size: 11px; font-weight: 500; -webkit-tap-highlight-color: transparent;
+    }
+    .tabs a[aria-current='page'] { color: var(--text); font-weight: 700; }
+    /* la voce aperta: una pastiglia chiara dietro l'icona (come le app Android), non il rosso che è della registrazione */
+    .tic { position: relative; display: flex; align-items: center; justify-content: center; width: 56px; height: 30px; border-radius: 15px; transition: background 0.15s; }
+    .tabs a[aria-current='page'] .tic { background: var(--raised); }
+    .tabs .recdot { top: 3px; right: 12px; }
+    .tlabel { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   }
 </style>

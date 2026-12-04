@@ -47,6 +47,12 @@
     return { update: run };
   }
 
+  // sul telefono la barra in basso ha solo cinque voci: I miei avvisi e Preferenze (cose del profilo) stanno qui
+  function go(path: string) {
+    close();
+    router.go(path);
+  }
+
   function edit() {
     close();
     router.go('/profili#modifica');
@@ -83,6 +89,15 @@
           </button>
         {/each}
         {#if others.length > 0}<div class="sep" role="separator"></div>{/if}
+        <button type="button" role="menuitem" class="item phone" onclick={() => go('/avvisi')}>
+          <span class="pen" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg></span>
+          <span class="name">I miei avvisi</span>
+        </button>
+        <button type="button" role="menuitem" class="item phone" onclick={() => go('/preferenze')}>
+          <span class="pen" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6" /></svg></span>
+          <span class="name">Preferenze</span>
+        </button>
+        <div class="sep phone" role="separator"></div>
         <button type="button" role="menuitem" class="item edit" onclick={edit}>
           <span class="pen" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9" /><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z" /></svg></span>
           <span class="name">Modifica</span>
@@ -123,4 +138,6 @@
   .sep { height: 1px; margin: 4px 6px; background: var(--line); }
   .pen { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; color: var(--text-2); }
   .edit .name { color: var(--text-2); }
+  .phone { display: none; }
+  @media (max-width: 720px) { .phone { display: flex; } .phone.sep { display: block; } }
 </style>
