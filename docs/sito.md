@@ -43,6 +43,20 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   Content-Security-Policy blocca.
 - `compressHTML: false`: la compressione di Astro toglie gli a capo accanto ai tag in riga e attacca le parole
   («scrivi a <code>…» diventava «scrivi a…» senza spazio).
+- **Schermate (04/12/2026).** Manuale in `src/assets/manuale/*.webp` (Astro le ottimizza; nelle pagine
+  `![testo](../../../../assets/manuale/nome.webp)`, quelle del telefono affiancate dentro `<div class="phones">`),
+  home in `public/img/` (`lista`, `cerca`, `opera` 1440x900, `guida` 1440x712, `telefono` 780x1560, `anteprima.jpg`
+  1200x630 per i link). Prese con Playwright dal server WSL ripulito con dati di prova (profili Marco, Giulia, Bimbi);
+  nelle risposte JSON le playlist e i percorsi con nomi veri vengono sostituiti prima della cattura. PC 1280x800 con
+  scala 1,5 (WebP a 1440 di larghezza), telefono 390x844 con scala 2. Le stesse scene a 1920x1080 (telefono 1170x2532)
+  sono le schermate del video promozionale. Locandine e loghi sono veri (TMDB): rischio diritti già annotato nella
+  storia del video.
+- **Video promozionale (04/12/2026).** Nella home, sopra «Come si presenta», compare solo con `ready: true` in
+  `src/data/promo.json`. I file stanno su R2 in `download.dovelofanno.it/media/` (Pages accetta file fino a 25 MB);
+  `media-src` in `public/_headers` permette quel dominio. Lettore HTML5 con copertina (`public/img/promo.jpg`),
+  `preload="none"`: non scarica niente finché non si preme play, niente servizi esterni. Per pubblicarlo:
+  `python tools/promo-video.py <video finito>` (MP4 H.264 con faststart, WebM VP9, copertina), caricare i due file su
+  R2 con i comandi che stampa, poi `ready: true`, build e commit.
 
 ## Piano: il sito con la documentazione (disegno del 25/11/2026)
 

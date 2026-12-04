@@ -1,0 +1,47 @@
+---
+title: La guida TV
+description: "La griglia dei canali con anteprima, filtri per genere e voto, la vista a elenco e la registrazione a orario libero."
+sidebar:
+  order: 4
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import CosaVedrai from '../../../../components/CosaVedrai.astro';
+
+**Guida tv** mostra i programmi di oggi e dei prossimi giorni sui canali delle tue playlist e su quelli in chiaro
+della tua regione.
+
+![Guida TV a griglia: in alto i giorni, la ricerca e i filtri, a destra l'anteprima del canale, sotto la griglia dei programmi.](../../../../assets/manuale/guida.webp)
+
+## Come si legge
+
+- In alto i **giorni** (Oggi, Domani, …) e una **ricerca** su tutti i giorni per titolo, attore o regista.
+- **Genere**, **Voto** e **Regioni** filtrano: i programmi che non c'entrano restano grigi.
+- La linea verticale è l'ora attuale. Ogni riquadro ha titolo, ora d'inizio, voto e genere. Il pallino rosso vuol dire
+  **programmato**, il bordo blu **proposta per te**.
+- I pulsanti **−** e **+** (o il cursore) cambiano lo zoom: più o meno ore sullo schermo.
+
+## L'anteprima
+
+Con **Anteprima** spuntata, a destra vedi il canale (un fotogramma ogni pochi secondi, senza audio) con «Ora» e
+«Dopo». Clicca sul nome di un canale nella griglia per cambiarlo.
+
+## Registrare dalla guida
+
+<Steps>
+
+1. Clicca sul programma nella griglia.
+   <CosaVedrai>la sua [scheda](/manuale/come-si-fa/scheda/).</CosaVedrai>
+2. Premi **Registra** (o il pulsante **Registra** accanto al passaggio giusto in «In TV»).
+   <CosaVedrai>«Programmato»; nella guida il programma ha il pallino rosso.</CosaVedrai>
+
+</Steps>
+
+Per un canale **senza guida** c'è **Registra a orario libero** (attiva «Canali senza guida»): scegli giorno e orari a mano.
+
+## La vista a elenco
+
+**Elenco** mostra i programmi uno sotto l'altro in ordine di orario, con canale, durata, genere e voto: comodo
+per vedere tutta la serata in un colpo. **Canali** sceglie quali canali vedere.
+
+![La guida in vista Elenco: orario, canale, titolo e genere, con l'occhio per segnare come visto.](../../../../assets/manuale/guida-elenco.webp)

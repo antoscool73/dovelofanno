@@ -1,0 +1,10 @@
+{
+  "_nota": "Video promozionale nella home (docs/sito.md, «Video promozionale»). ready=false: la sezione non compare. I file stanno su R2 perché Pages accetta file fino a 25 MB.",
+  "ready": false,
+  "durata": "90 secondi",
+  "mp4": "https://download.dovelofanno.it/media/dovelofanno-promo.mp4",
+  "webm": "https://download.dovelofanno.it/media/dovelofanno-promo.webm",
+  "poster": "/img/promo.jpg",
+  "width": 1920,
+  "height": 1080
+}

@@ -1,14 +1,60 @@
 ---
 title: Dal telefono e dagli altri computer
-description: Aprire DoveLoFanno da qualunque apparecchio di casa e metterlo nella schermata Home.
+description: "Aprire DoveLoFanno dal telefono, metterlo nella schermata Home e usare la barra in basso."
 sidebar:
-  order: 4
+  order: 6
 ---
+
+import { Steps } from '@astrojs/starlight/components';
+import CosaVedrai from '../../../../components/CosaVedrai.astro';
 
 Da qualunque apparecchio collegato al Wi-Fi di casa apri il browser e scrivi l'indirizzo di DoveLoFanno: quello che
 hai usato alla fine dell'installazione, per esempio `http://192.168.1.50:8765`.
 
-Sul telefono puoi metterlo nella schermata Home: nel menu del browser, «Aggiungi alla schermata Home».
+<Steps>
+
+1. Sul telefono apri il browser (Chrome, Safari, Samsung Internet…) e scrivi l'indirizzo.
+   <CosaVedrai>«Chi guarda?»: scegli il tuo profilo, come sul computer.</CosaVedrai>
+
+2. Mettilo nella schermata Home: nel menu del browser, **Aggiungi alla schermata Home** (su iPhone: pulsante
+   Condividi › Aggiungi alla schermata Home).
+   <CosaVedrai>l'icona di DoveLoFanno tra le app: si apre a tutto schermo, come un'app.</CosaVedrai>
+
+</Steps>
+
+## La barra in basso
+
+Sul telefono le pagine principali sono in una barra in basso, come nelle app di streaming: **La mia lista**,
+**Guida tv**, **Cerca**, **Registrazioni** e **Libreria**. La pagina in cui sei è evidenziata; un pallino rosso su
+Registrazioni dice che ne è in corso una.
+
+<div class="phones">
+
+![La mia lista sul telefono con la barra in basso.](../../../../assets/manuale/telefono-lista.webp)
+![Il menu del profilo aperto sul telefono: altri profili, I miei avvisi, Preferenze, Modifica.](../../../../assets/manuale/telefono-menu.webp)
+
+</div>
+
+**I miei avvisi** e **Preferenze** sono nel menu del profilo (tocca l'iniziale in alto a sinistra). In alto restano
+la rotellina delle Impostazioni e la campanella.
+
+## Le pagine sul telefono
+
+- **Guida tv:** i giorni scorrono di lato; sopra la griglia c'è l'anteprima del canale con «Ora» e «Dopo».
+- **Cerca:** la casella e il pulsante **Filtri** stanno sulla stessa riga. I filtri si aprono a tutta pagina; quando
+  hai scelto tocca **Mostra i risultati** (o **Togli i filtri** per ricominciare).
+- **Scheda di un titolo:** prima la locandina e il pulsante **Registra**, poi le azioni a icone, la trama (tocca
+  **Altro** per leggerla tutta), regia e cast.
+- **Registrazioni e Libreria:** come sul computer, una colonna sola; i filtri scorrono di lato.
+
+<div class="phones">
+
+![Guida TV sul telefono con anteprima e griglia.](../../../../assets/manuale/telefono-guida.webp)
+![I filtri della ricerca aperti sul telefono con il pulsante Mostra i risultati.](../../../../assets/manuale/telefono-cerca-filtri.webp)
+![Scheda di Jumanji sul telefono: Registra stasera e le azioni a icone.](../../../../assets/manuale/telefono-scheda.webp)
+![Registrazioni sul telefono.](../../../../assets/manuale/telefono-registrazioni.webp)
+
+</div>
 
 Fuori casa DoveLoFanno non si raggiunge (è voluto): gli avvisi però arrivano su
 [Telegram](/manuale/primi-passi/telegram/).

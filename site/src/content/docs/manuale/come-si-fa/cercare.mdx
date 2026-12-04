@@ -1,0 +1,40 @@
+---
+title: Cercare un titolo
+description: "Trovare film e serie per titolo, attore o regista, filtrare per genere, voto e disponibilità, e salvare la ricerca come lista."
+sidebar:
+  order: 2
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import CosaVedrai from '../../../../components/CosaVedrai.astro';
+
+La lente bianca in alto apre la ricerca. Cerca nella guida TV, nei servizi di streaming e nella tua libreria insieme.
+
+<Steps>
+
+1. Scrivi un titolo, un attore o un regista (per esempio «Clint Eastwood») e premi Invio.
+   <CosaVedrai>i titoli trovati, ognuno con anno, voto, genere e dove si vede: «In TV domani 23:33», «Su Amazon
+   Prime Video», «In casa».</CosaVedrai>
+
+2. Scegli l'ordine: **Pertinenza**, **Voto**, **Anno**, **Titolo** o **Data e ora** (i prossimi passaggi in TV).
+
+3. Restringi con i filtri a sinistra: **Tipo** (film, serie, documentari), **Generi**, **Anno da / a**, **Paese di
+   produzione**, **Voto minimo**.
+
+4. A destra scegli dove dev'essere disponibile: in TV gratis, in TV a pagamento, nei miei abbonamenti, a noleggio o
+   acquisto, in casa. Basta una casella sola: un film su Rai 5 e su Rai Play compare con «In TV gratis».
+
+</Steps>
+
+![La ricerca con i filtri: film dal 1960 al 1990, voto 7 e oltre, nei miei abbonamenti.](../../../../assets/manuale/cerca-filtri.webp)
+
+Su ogni risultato: **Apri** porta alla [scheda](/manuale/come-si-fa/scheda/), l'occhio lo segna come visto, **Guarda**
+(se è in casa) lo fa partire.
+
+## Salvare la ricerca come lista
+
+Premi **Salva come lista** e dai un nome (per esempio «Film belli anni '70»). È una **lista dinamica**: i titoli li
+trova la ricerca, da sola, ogni volta. Puoi metterla nella [prima pagina](/manuale/come-si-fa/la-mia-lista/) e
+DoveLoFanno ti avvisa quando arriva in TV un titolo nuovo che la soddisfa («Proposta per te»).
+
+![Risultati della ricerca Clint Eastwood ordinati per voto.](../../../../assets/manuale/cerca.webp)

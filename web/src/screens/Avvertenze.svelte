@@ -28,7 +28,7 @@
   <div class="card">
     <Logo />
     <h1>Prima di cominciare</h1>
-    <p class="f-muted">Cinque cose da sapere su DoveLoFanno. Si accettano una volta per tutta la famiglia.</p>
+    <p class="f-muted">Sei cose da sapere su DoveLoFanno. Si accettano una volta per tutta la famiglia.</p>
     <ol>
       {#each TERMS as t (t.title)}
         <li><strong>{t.title}.</strong> {t.text}</li>

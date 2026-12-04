@@ -2,10 +2,11 @@
 # sono pubbliche dal 27/11/2026; i vecchi indirizzi /beta/ rimandano lì (_redirects).
 # Cloudflare Web Analytics (src/components/Beacon.astro, dal 30/11/2026): lo script viene da static.cloudflareinsights.com
 # e i dati vanno a cloudflareinsights.com, quindi la CSP li permette (anche quella del manuale, in tools/csp-headers.mjs).
+# Il video promozionale della home (dal 04/12/2026) sta su R2: media-src permette download.dovelofanno.it.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self' https://static.cloudflareinsights.com; connect-src 'self' https://cloudflareinsights.com; media-src 'self' https://download.dovelofanno.it; frame-ancestors 'none'
 
 /version.json
   Cache-Control: no-cache

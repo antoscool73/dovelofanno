@@ -42,6 +42,7 @@ export default defineConfig({
         { label: 'Manuale', link: '/manuale/' },
         { label: 'Introduzione', items: [{ autogenerate: { directory: 'manuale/introduzione' } }] },
         { label: 'Primi passi', items: [{ autogenerate: { directory: 'manuale/primi-passi' } }] },
+        { label: 'Come si fa', items: [{ autogenerate: { directory: 'manuale/come-si-fa' } }] },
         { label: 'Installa', link: '/installa/' },
       ],
     }),

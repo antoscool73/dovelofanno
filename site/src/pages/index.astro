@@ -2,6 +2,7 @@
 // Home di dovelofanno.it (CSP rigida: solo file del sito, niente in linea). Lo script JSON-LD non viene eseguito.
 import Email from '../components/Email.astro';
 import Beacon from '../components/Beacon.astro';
+import promo from '../data/promo.json';
 const ld = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
@@ -40,7 +41,7 @@ const ld = {
 <!-- dati strutturati per i motori di ricerca: non è uno script eseguito, la CSP non lo blocca -->
 <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=8">
+<link rel="stylesheet" href="/style.css?v=9">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
 <Beacon />
@@ -96,12 +97,24 @@ const ld = {
       <span>È un server che installi una volta su un NAS o su un PC sempre acceso. Poi lo usi dal browser, anche dal divano col telefono.</span></div>
   </aside>
 
+  <!-- video promozionale (04/12/2026): compare solo con ready=true in src/data/promo.json; i file sono su R2 (media-src in _headers) -->
+  {promo.ready && (
+    <section class="h-promo" aria-labelledby="promo-t">
+      <h2 class="h-h2" id="promo-t">DoveLoFanno in {promo.durata}</h2>
+      <video controls playsinline preload="none" poster={promo.poster} width={promo.width} height={promo.height} aria-label="Video promozionale di DoveLoFanno">
+        <source src={promo.webm} type="video/webm">
+        <source src={promo.mp4} type="video/mp4">
+        <a href={promo.mp4}>Scarica il video (MP4)</a>
+      </video>
+    </section>
+  )}
+
   <h2 class="h-h2">Come si presenta</h2>
   <div class="h-row" role="list">
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">1</span>
-      <img src="/img/lista.webp" alt="La mia lista: il film di stasera in grande, con voto, trama e il pulsante Registra; sotto, i titoli da vedere stasera." width="1440" height="900" loading="lazy">
-      <figcaption><strong>La mia lista</strong>Il film di stasera e i tuoi titoli, con dove e quando passano.</figcaption>
+      <img src="/img/lista.webp" alt="La mia lista: il top per la serata in TV, su Netflix, Prime Video e Disney Plus, e sotto il film di stasera." width="1440" height="900" loading="lazy">
+      <figcaption><strong>La mia lista</strong>Il meglio di stasera in TV e nei tuoi abbonamenti, e i tuoi titoli.</figcaption>
     </figure>
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">2</span>
@@ -120,8 +133,8 @@ const ld = {
     </figure>
     <figure class="h-shot tall" role="listitem">
       <span class="h-num" aria-hidden="true">5</span>
-      <img src="/img/telefono.webp" alt="La mia lista sullo schermo di un telefono." width="780" height="1560" loading="lazy">
-      <figcaption><strong>Sul telefono</strong>Stessa app, dal divano.</figcaption>
+      <img src="/img/telefono.webp" alt="La mia lista sullo schermo di un telefono, con la barra delle pagine in basso." width="780" height="1560" loading="lazy">
+      <figcaption><strong>Sul telefono</strong>Stessa app, dal divano, con la barra in basso come nelle app di streaming.</figcaption>
     </figure>
   </div>
   <p class="h-hint">Scorri di lato per vederle tutte.</p>

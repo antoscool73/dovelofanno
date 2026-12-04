@@ -1,0 +1,39 @@
+---
+title: Le registrazioni
+description: "Vedere quelle in programma, in corso e finite; modificarle, eliminarle, guardarle e convertirle."
+sidebar:
+  order: 6
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import CosaVedrai from '../../../../components/CosaVedrai.astro';
+
+La pagina **Registrazioni** le raccoglie tutte. In alto c'è lo spazio libero per le registrazioni e quante ore ci
+stanno ancora.
+
+![Registrazioni: tre in programma (stasera, domani, domenica) e sotto le completate con Guarda e Converti.](../../../../assets/manuale/registrazioni.webp)
+
+## I filtri
+
+**Tutte**, **In corso**, **In programma**, **Completate**, **Incomplete** e **Non riuscite**, ognuno con il numero.
+
+- **In programma:** il canale da usare si sceglie due minuti prima dell'inizio, tra i flussi delle tue playlist.
+- **In corso:** la registrazione sta andando; il pallino rosso compare anche nel menu.
+- **Completata:** il file è pronto.
+- **Incompleta:** è mancato un pezzo (rete caduta, server spento); il file c'è ma con dei buchi, e la riga dice quanti
+  minuti mancano.
+- **Non riuscita:** non è stato registrato niente; la riga dice perché.
+
+## Cosa puoi fare
+
+- **Pennina:** cambia orari, margini o formato di una registrazione in programma.
+- **Bidone:** su una registrazione in programma la annulla («Annulla la registrazione»); su una in corso la ferma
+  (quello registrato finora resta); su una finita cancella il file dal disco, anche dalla Libreria. Chiede sempre conferma.
+- **Guarda:** la fa partire nel browser.
+- **Converti...:** ne fa una copia in MP4 o in MP3 (solo audio), accanto all'originale che resta. Si fa sul server e
+  alla fine arriva una notifica.
+
+Le registrazioni finite entrano anche nella [Libreria](/manuale/come-si-fa/libreria/) e, se le usi, in Plex o
+Jellyfin: i nomi dei file e le cartelle sono quelli che si aspettano.
+
+Quando una registrazione finisce, o non riesce, arriva una notifica nella campanella (e su Telegram, se lo hai collegato).
