@@ -232,6 +232,9 @@
 {:else if !w}
   <p class="pad muted" role="status">Un momento…</p>
 {:else}
+  <!-- «Dove Lo Fanno» è il cuore della scheda (06/12/2026, Antonio): sullo schermo largo sta a destra della trama, sopra il
+       banner e semitrasparente, e scorre per conto suo; sul telefono viene subito dopo il banner -->
+  <div class="layout">
   <section class="hero">
     {#if heroImage}<img class="backdrop" class:zoom={heroZoom} src={heroImage} alt="" referrerpolicy="no-referrer" />{:else}<div class="hero-word" aria-hidden="true">{w.title}</div>{/if}
     <div class="hero-in">
@@ -369,8 +372,9 @@
         {/if}
       </section>
     </div>
+  </div>
 
-    <aside>
+    <aside class="wherepanel" aria-label="Dove Lo Fanno">
       <h2>Dove Lo Fanno</h2>
       <div class="where">
         {#snippet airingRow(a: GuideProgramme)}
@@ -450,11 +454,36 @@
     .icon-acts { justify-content: space-between; gap: 4px; }
     .icon-acts > :global(*) { flex: 1 1 0; }
   }
-  .cols { display: flex; flex-wrap: wrap; gap: 32px; padding-top: 32px; padding-bottom: 56px; max-width: 1240px; }
-  .main { flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px; }
-  aside { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  .cols { padding-top: 32px; padding-bottom: 56px; max-width: 1240px; }
+  .main { min-width: 0; display: flex; flex-direction: column; gap: 28px; }
   h2 { font-size: 22px; margin-bottom: 12px; }
-  aside h2 { margin-bottom: 0; }
+  /* telefono e finestre strette: banner, Dove Lo Fanno, In casa, In TV */
+  .layout { display: flex; flex-direction: column; }
+  .wherepanel { order: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 24px var(--gutter) 0; }
+  .cols { order: 2; }
+  .wherepanel h2 { margin-bottom: 0; }
+  /* schermo largo: il banner occupa tutta la larghezza, il pannello gli sta sopra a destra (vetro scuro: il banner si
+     intravede) e resta fermo sotto l'intestazione mentre la scheda scorre; se è più lungo dello schermo scorre da solo */
+  @media (min-width: 1100px) {
+    .layout { --panel-w: clamp(360px, 28vw, 440px); display: grid; grid-template-columns: minmax(0, 1fr) var(--panel-w); grid-template-rows: auto 1fr; }
+    .hero { grid-column: 1 / -1; grid-row: 1; }
+    .hero-in { max-width: min(1240px, calc(100% - var(--panel-w) - var(--gutter))); }
+    .cols { grid-column: 1; grid-row: 2; }
+    .wherepanel {
+      grid-column: 2; grid-row: 1 / span 2; align-self: start; position: sticky; top: calc(var(--header-h, 53px) + 16px); z-index: 2;
+      margin: 40px var(--gutter) 24px 0; padding: 20px;
+      max-height: calc(100dvh - var(--header-h, 53px) - 32px); overflow-y: auto; overscroll-behavior: contain;
+      background: rgba(13, 16, 21, 0.55); backdrop-filter: blur(12px) saturate(1.15); -webkit-backdrop-filter: blur(12px) saturate(1.15);
+      border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 16px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+      scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+    }
+    .wherepanel > * { flex-shrink: 0; }
+    .wherepanel .wrow { flex-wrap: wrap; }
+    .wherepanel .wrow > span:first-child { flex: 1 1 220px; min-width: 0; }
+    .wherepanel .where { background: rgba(255, 255, 255, 0.04); border-color: rgba(255, 255, 255, 0.1); }
+    .wherepanel .wrow { border-bottom-color: rgba(255, 255, 255, 0.08); }
+    .wherepanel a.plat:hover { background: rgba(255, 255, 255, 0.1); }
+  }
   .box { background: var(--card); border: 1px dashed var(--line-btn); border-radius: 12px; padding: 16px; }
   .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
   .rows li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; padding: 14px 16px; }

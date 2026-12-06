@@ -11,6 +11,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
 ## Prossima versione
 
+- Nella scheda «Dove Lo Fanno» sta a destra della trama, sopra l'immagine del titolo, e resta in vista mentre scorri la scheda (se è lungo scorre per conto suo); sul telefono viene subito dopo l'immagine
 - Una serie resta una serie sola anche quando la guida aggiunge «1^TV» o «(Diretta)» al titolo: le puntate finiscono nella stessa cartella (Plex e Jellyfin non la dividono più in tre serie), «Registra la serie» le prende tutte e le repliche si riconoscono
 
 ## 0.6.1 · 04/12/2026
