@@ -9,7 +9,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.6.2 · 07/12/2026
 
 - Nella scheda «Dove Lo Fanno» sta a destra della trama, sopra l'immagine del titolo, e resta in vista mentre scorri la scheda (se è lungo scorre per conto suo); sul telefono viene subito dopo l'immagine
 - Una serie resta una serie sola anche quando la guida aggiunge «1^TV» o «(Diretta)» al titolo: le puntate finiscono nella stessa cartella (Plex e Jellyfin non la dividono più in tre serie), «Registra la serie» le prende tutte e le repliche si riconoscono
