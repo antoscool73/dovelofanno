@@ -58,7 +58,7 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   `preload="none"`: non scarica niente finché non si preme play, niente servizi esterni. Per pubblicarlo:
   `python tools/promo-video.py <video finito>` (MP4 H.264 con faststart, WebM VP9, copertina), caricare i due file su
   R2 con i comandi che stampa, poi `ready: true`, build e commit. Pubblicato il 06/12/2026 (versione v2 da Google Vids,
-  1:31, volume a -14 LUFS), file caricati dalla dashboard di R2. Sottotitoli in italiano: `public/promo.it.vtt`
+  1:31, volume a -14 LUFS), file caricati dalla dashboard di R2. Dal 07/12/2026 c'è la v3 (Storia v4, 1:32, file `dovelofanno-promo-v3.*`, audio normalizzato a -14 LUFS e picco -1 dBTP prima di `promo-video.py`). Sottotitoli in italiano: `public/promo-v3.it.vtt`
   (`captions` in promo.json), spenti di partenza, si accendono dal lettore. Se si cambia il video, cambiare anche i
   nomi dei file (o aggiungere `?v=2`) perché i browser possono avere in cache quelli vecchi.
 
