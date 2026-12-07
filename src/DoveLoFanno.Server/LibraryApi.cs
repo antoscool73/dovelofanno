@@ -229,8 +229,7 @@ public static class LibraryApi
         prof.MapGet("/{id:long}/continue", IResult (long id, ServerContext ctx) =>
         {
             if (ctx.Profiles.Get(id) == null) return Results.NotFound();
-            var list = ctx.Library.InProgress(id).Select(x => ctx.Library.Item(x.ItemId, id)).Where(x => x != null).Select(x => x!).ToList();
-            return Results.Ok(list);
+            return Results.Ok(ctx.Library.Continue(id));
         })
             .WithSummary("Continua a guardare: i file iniziati e non finiti dal profilo")
             .Produces<List<LibraryItemDetail>>().Produces(StatusCodes.Status404NotFound);

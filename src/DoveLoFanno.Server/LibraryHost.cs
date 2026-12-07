@@ -128,7 +128,7 @@ public sealed class LibraryHost(ServerContext ctx, ILogger<LibraryHost> log) : B
                 catch (OperationCanceledException) { TryDelete(tmp); ctx.Library.SetCopy(id, "queued"); return; }
                 catch (Exception ex) when (ex is IOException or InvalidOperationException or System.ComponentModel.Win32Exception) { code = -1; log.LogWarning("Copia non riuscita: {Error}", ex.Message); }
                 copyFor.TryRemove(id, out long? who);
-                string title = ctx.Library.Item(id, null) is { } it ? (it.Subtitle.Length > 0 ? $"{it.Title} · {it.Subtitle}" : it.Title) : Path.GetFileNameWithoutExtension(path);
+                string title = ctx.Library.Item(id, null, sidecarFiles: false) is { } it ? (it.Subtitle.Length > 0 ? $"{it.Title} · {it.Subtitle}" : it.Title) : Path.GetFileNameWithoutExtension(path);
                 if (code == 0 && File.Exists(tmp))
                 {
                     File.Move(tmp, done, true);

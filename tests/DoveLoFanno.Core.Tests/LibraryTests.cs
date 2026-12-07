@@ -427,6 +427,31 @@ public sealed class LibraryScanTests(ITestOutputHelper output) : IDisposable
         Assert.Single(lib.Pending(withTmdb: true));
         Assert.Empty(lib.Pending(withTmdb: false));
     }
+
+    /// <summary>
+    /// «Continua a guardare» non tocca il disco: il 07/12/2026 sul server di prova, con il NAS non montato,
+    /// cercare i sottotitoli accanto a ogni file costava ~6 s a titolo (5 titoli = 28 s di attesa per la Libreria).
+    /// </summary>
+    [Fact]
+    public void ContinuaAGuardareSenzaLeggereLeCartelle()
+    {
+        string films = Path.Combine(dir, "Film");
+        Directory.CreateDirectory(films);
+        string video = Path.Combine(films, "Nuovo Cinema Paradiso (1988).mkv");
+        File.WriteAllText(Path.Combine(films, "Nuovo Cinema Paradiso (1988).it.srt"), "1\n00:00:01,000 --> 00:00:02,000\nCiao\n");
+        var lib = new LibraryStore(Db);
+        long folder = lib.AddFolder(films, "films")!.Value;
+        lib.Seen(folder, video, 1000, Now, MediaName.Parse(video), Now);
+        long item = lib.ToProbe().Single().Id;
+        long anna = new ProfileStore(Db).Create("Anna", false, null, null, Now).Id;
+        Assert.Equal(ProgressResult.Saved, lib.Progress(anna, item, 600, 6000, Now));
+
+        var cont = Assert.Single(lib.Continue(anna));
+        Assert.Equal((item, 600), (cont.Id, cont.PositionS));
+        Assert.Empty(cont.Subtitles);                                              // la cartella non è stata letta
+        Assert.Equal("f0", lib.Item(item, anna)!.Subtitles.Single().Id);           // il player invece trova il file .srt
+        Assert.Empty(lib.Continue(new ProfileStore(Db).Create("Bimbi", true, null, null, Now).Id));
+    }
 }
 
 /// <summary>Liste personali, di famiglia e la mia serata.</summary>

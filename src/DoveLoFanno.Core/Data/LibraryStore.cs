@@ -601,8 +601,11 @@ public sealed class LibraryStore(string dbPath)
             ("$w", workId), ("$p", profileId));
     }
 
-    /// <summary>Il file per il player; null se non c'è.</summary>
-    public LibraryItemDetail? Item(long itemId, long? profileId)
+    /// <summary>
+    /// Il file per il player; null se non c'è. Con <paramref name="sidecarFiles"/> cerca anche i sottotitoli accanto al file:
+    /// è l'unico accesso al disco e su una cartella di rete irraggiungibile può aspettare secondi, quindi gli elenchi non lo fanno.
+    /// </summary>
+    public LibraryItemDetail? Item(long itemId, long? profileId, bool sidecarFiles = true)
     {
         using var c = Open();
         var r = Db.Query(c, """
@@ -651,7 +654,7 @@ public sealed class LibraryStore(string dbPath)
         var subs = r.Subs.Where(t => MediaProbe.IsTextSubtitle(t.Codec))
             .Select(t => new SubtitleTrack("s" + t.Index.ToString(System.Globalization.CultureInfo.InvariantCulture), TrackLabel(t, "Sottotitoli"), t.Language)).ToList();
         int k = 0;
-        foreach (string f in SidecarSubtitles(r.Path))
+        foreach (string f in sidecarFiles ? SidecarSubtitles(r.Path) : [])
         {
             string lang = Path.GetExtension(Path.GetFileNameWithoutExtension(f)).TrimStart('.');
             subs.Add(new SubtitleTrack("f" + k.ToString(System.Globalization.CultureInfo.InvariantCulture), lang.Length is 2 or 3 ? LanguageName(lang) : "Sottotitoli (file)", lang));
@@ -799,4 +802,11 @@ public sealed class LibraryStore(string dbPath)
             """,
             r => (r.GetInt64(0), r.GetInt32(1), Db.FromUnix(r.GetInt64(2))), ("$p", profileId), ("$max", max));
     }
+
+    /// <summary>
+    /// "Continua a guardare" per la Libreria e la pagina principale: i file di <see cref="InProgress"/> senza toccare il disco
+    /// (niente sottotitoli accanto al file: li legge il player quando apre il titolo).
+    /// </summary>
+    public List<LibraryItemDetail> Continue(long profileId, int max = 20) =>
+        InProgress(profileId, max).Select(x => Item(x.ItemId, profileId, sidecarFiles: false)).OfType<LibraryItemDetail>().ToList();
 }
