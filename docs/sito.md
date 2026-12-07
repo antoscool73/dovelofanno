@@ -60,7 +60,10 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   R2 con i comandi che stampa, poi `ready: true`, build e commit. Pubblicato il 06/12/2026 (versione v2 da Google Vids,
   1:31, volume a -14 LUFS), file caricati dalla dashboard di R2. Dal 07/12/2026 c'è la v3 (Storia v4, 1:32, file `dovelofanno-promo-v3.*`, audio normalizzato a -14 LUFS e picco -1 dBTP prima di `promo-video.py`). Sottotitoli in italiano: `public/promo-v3.it.vtt`
   (`captions` in promo.json), spenti di partenza, si accendono dal lettore. Se si cambia il video, cambiare anche i
-  nomi dei file (o aggiungere `?v=2`) perché i browser possono avere in cache quelli vecchi.
+  nomi dei file (`dovelofanno-promo-vN.*`, `promo-vN.it.vtt`): Cloudflare e i browser tengono in cache quelli vecchi.
+  **Fa parte del rilascio** (07/12/2026): a ogni versione, insieme a `site-release.py`, se c'è un video nuovo lo si
+  pubblica così (file su R2, controllo HTTP 200, `promo.json` e sottotitoli nuovi nello stesso commit); se non c'è,
+  si controlla solo che i file a cui punta la home rispondano.
 
 ## Piano: il sito con la documentazione (disegno del 25/11/2026)
 
