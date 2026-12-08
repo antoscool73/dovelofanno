@@ -20,6 +20,14 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
 - I download stanno su Cloudflare R2 (`download.dovelofanno.it/<versione>/`), non qui: Pages accetta file fino a 25 MB.
   Li carica `.github/workflows/release.yml` quando ci sono i segreti `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`,
   `R2_ENDPOINT` (`https://<account-id>.r2.cloudflarestorage.com`) e `R2_BUCKET`.
+- **R2 sempre sotto i 10 GB gratuiti** (scelta di Antonio, 08/12/2026, dopo l'aumento di prezzo di R2 del 2027).
+  `.github/workflows/r2-pulizia.yml` lancia `tools/r2-cleanup.py` dopo ogni copia di `release.yml`, ogni lunedì e a
+  mano (Actions › Pulizia R2, con «Solo prova» non cancella). Tiene le ultime due versioni (il sito punta alla
+  precedente finché non si lancia `site-release.py`) e quella di `site/src/data/release.json`; cancella le altre e i
+  file di `media/` che `promo.json` non usa, se caricati da almeno 14 giorni. Non tocca `prova-qnap/` né cartelle
+  sconosciute. Se dopo la pulizia R2 supera 8 GB il workflow fallisce (email di GitHub). Le versioni vecchie restano
+  come sorgenti nel rilascio GitHub e come immagini su ghcr.io e Docker Hub. Prova in locale senza R2:
+  `python tools/r2-cleanup.py --listing elenco.json` (uscita di `aws s3api list-objects-v2`).
 - A ogni versione nuova, finito `release.yml`: `python tools/site-release.py vX.Y.Z`. Scarica il `release.json` che
   `release.yml` allega al rilascio (nomi, byte, SHA-256) in `site/src/data/release.json`, da cui le pagine di installazione
   prendono versione, collegamenti, dimensioni (MB decimali) e impronte. Eccezione: la pagina QNAP resta sui file

@@ -1,0 +1,55 @@
+name: Pulizia R2
+
+# Tiene Cloudflare R2 (download.dovelofanno.it) sotto i 10 GB gratuiti (scelta di Antonio, 08/12/2026): cancella le
+# versioni oltre le ultime due (e quella del sito) e i video di media/ che la home non usa più. Se dopo la pulizia R2
+# supera 8 GB il workflow fallisce, e GitHub lo segnala per email. Regole e motivi in tools/r2-cleanup.py.
+# La chiama release.yml dopo la copia su R2; gira anche ogni lunedì (per i file caricati a mano dalla dashboard)
+# e a mano: Actions › Pulizia R2 › Run workflow (con «Solo prova» non cancella niente).
+
+on:
+  workflow_call:
+    inputs:
+      keep:
+        description: 'Versione da tenere comunque (quella appena rilasciata)'
+        required: false
+        type: string
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Solo prova: mostra cosa cancellerebbe'
+        required: false
+        type: boolean
+        default: true
+  schedule:
+    - cron: '17 6 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: r2-pulizia
+  cancel-in-progress: false
+
+jobs:
+  pulizia:
+    name: Pulizia R2
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Versioni vecchie e video non usati
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: ${{ secrets.R2_ENDPOINT }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          KEEP: ${{ inputs.keep }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ -n "$KEEP" ]; then args+=(--keep "$KEEP"); fi
+          if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python3 tools/r2-cleanup.py "${args[@]}"

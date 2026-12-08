@@ -231,6 +231,18 @@ jobs:
             --exclude "*" --include "*.exe" --include "*.zip" --include "*.tar.gz" --include "SHA256SUMS.txt"
           aws s3 ls "s3://${R2_BUCKET}/${VERSION}/" --endpoint-url "$R2_ENDPOINT"
 
+  # Dopo la copia: R2 deve restare sotto i 10 GB gratuiti (08/12/2026). Tiene questa versione, la precedente (il sito
+  # punta lì finché non si lancia tools/site-release.py) e quella di site/src/data/release.json.
+  pulizia-r2:
+    name: Pulizia R2
+    needs: [windows, release]
+    uses: ./.github/workflows/r2-pulizia.yml
+    with:
+      keep: ${{ needs.windows.outputs.version }}
+    permissions:
+      contents: read
+    secrets: inherit
+
   registri:
     name: Immagine sui registri
     needs: release
