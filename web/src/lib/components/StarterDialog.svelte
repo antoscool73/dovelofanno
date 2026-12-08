@@ -2,6 +2,7 @@
   // «Scegli i film che ti piacciono» (08/12/2026, profilo dei gusti): i film più votati tra quelli noti, a locandine; un
   // tocco li sceglie. Con almeno 5 titoli che piacciono «Scelti per te» comincia a proporre. Si apre dalla riga Scelti
   // per te (profilo ancora vuoto) e da Preferenze › I tuoi gusti.
+  import { untrack } from 'svelte';
   import Button from './Button.svelte';
   import PosterImg from './PosterImg.svelte';
   import { api, ApiError, type StarterFilm } from '../api/client';
@@ -15,7 +16,8 @@
   let busy = $state(false);
   let error = $state('');
 
-  api.tasteStarter(profileId)
+  // I film si leggono una volta, all'apertura della finestra (come prima: untrack dice solo a Svelte che è voluto).
+  api.tasteStarter(untrack(() => profileId))
     .then((f) => { films = f; chosen = new Set(f.filter((x) => x.liked).map((x) => x.workId)); })
     .catch((e) => { error = e instanceof ApiError ? e.message : 'Film non letti'; })
     .finally(() => { loading = false; });
