@@ -111,6 +111,49 @@ public sealed class PreferencesTests : IDisposable
     }
 
     [Fact]
+    public void PropostaDelleListeUnaVoltaPerOperaNonPerReplica()
+    {
+        var w = Setup();
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Anna, [w.Padrino], Now));                   // la prima volta si segna senza notificare
+        Assert.Equal([w.CittaAperta], w.Prefs.TakeNewWorks(w.Anna, [w.Padrino, w.CittaAperta], Now));
+        // la replica di una settimana dopo non è una proposta nuova
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Anna, [w.Padrino, w.CittaAperta], Now.AddDays(7)));
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Anna, [w.Padrino, w.CittaAperta], Now.AddDays(179)));
+        // dopo sei mesi torna, ma solo se il profilo non ci ha fatto niente (Il Padrino visto)
+        new TonightStore(Db, w.Guide).Watched(w.Anna, w.Padrino, Now.AddDays(30));
+        var later = Now.AddDays(181);
+        Assert.Equal([w.CittaAperta], w.Prefs.TakeNewWorks(w.Anna, [w.Padrino, w.CittaAperta], later));
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Anna, [w.CittaAperta], later.AddDays(7)));
+        // gli altri profili hanno le loro proposte
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Bimbo, [w.CittaAperta], Now));
+    }
+
+    [Fact]
+    public void MigrazioneDelleChiaviPerPassaggio()
+    {
+        var w = Setup();
+        using (var c = Database.Open(Db))
+        {
+            void Run(string sql)
+            {
+                using var cmd = c.CreateCommand();
+                cmd.CommandText = sql;
+                cmd.ExecuteNonQuery();
+            }
+            long week = Now.AddDays(-7).ToUnixTimeSeconds() - 30;                          // notificate una settimana fa
+            foreach (var (key, t) in new[] { ($"L:{w.Padrino}@100", 10L), ($"L:{w.Padrino}@200", 20L), ($"L:{w.CittaAperta}@300", 30L), ("Il Padrino|1972@100", 5L) })
+                Run($"INSERT INTO proposals_seen (profile_id, key, seen_at) VALUES ({w.Anna}, '{key}', {week + t})");
+            Run(Database.Migrations.Single(m => m.Version == 21).Sql);
+            using var q = c.CreateCommand();
+            q.CommandText = $"SELECT key || '=' || seen_at FROM proposals_seen WHERE profile_id = {w.Anna} ORDER BY key";
+            var rows = new List<string>();
+            using (var r = q.ExecuteReader()) while (r.Read()) rows.Add(r.GetString(0));
+            Assert.Equal(new[] { $"Il Padrino|1972@100={week + 5}", $"L:w{w.CittaAperta}={week + 30}", $"L:w{w.Padrino}={week + 20}" }.Order(StringComparer.Ordinal), rows);
+        }
+        Assert.Empty(w.Prefs.TakeNewWorks(w.Anna, [w.Padrino, w.CittaAperta], Now));      // già proposte: niente raffica
+    }
+
+    [Fact]
     public void AvvisoTvScattaUnaVoltaERegistraDaSolo()
     {
         var w = Setup();

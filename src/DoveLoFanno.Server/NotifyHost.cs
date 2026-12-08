@@ -117,22 +117,23 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
     /// in TV nei prossimi 2 giorni (la stessa ricerca della pagina Cerca, solo tra le opere note, senza «Non proporre più»).
     /// Dal 26/11/2026 (richiesta di Antonio) una notifica per titolo, con locandina e dati del film (ProposalText); oltre
     /// MaxProposals titoli nello stesso giro, gli altri in una notifica sola con i nomi.
+    /// Dall'08/12/2026 un'opera si propone una volta sola, non a ogni replica (PreferenceStore.TakeNewWorks).
     /// </summary>
     async Task RunProposalsAsync(DateTimeOffset now, CancellationToken ct)
     {
         foreach (var g in ctx.Lists.HomeDynamic().GroupBy(x => x.ProfileId))
         {
             if (ctx.Profiles.Get(g.Key) == null) continue;
-            var found = new Dictionary<string, SearchHit>();       // opera@passaggio -> risultato
+            var found = new Dictionary<long, SearchHit>();         // opera -> risultato (una proposta per opera, non per passaggio)
             foreach (var l in g)
             {
                 var r = await SearchApi.RunAsync(ctx, (l.Query.Q ?? "").Trim(), l.Query.ToFilter(), g.Key, 400, dropExcluded: true, useTmdb: false, ct);
                 foreach (var h in r.Hits.Where(h => h.WorkId != null && h.NextAiring is { } t && t > now && t < now.AddDays(2)))
-                    found.TryAdd($"{h.WorkId}@{h.NextAiring!.Value.ToUnixTimeSeconds()}", h);
+                    found.TryAdd(h.WorkId!.Value, h);
             }
-            var fresh = ctx.Preferences.TakeNewKeys(g.Key, "L:", found.Keys, now);
+            var fresh = ctx.Preferences.TakeNewWorks(g.Key, found.Keys, now);
             if (fresh.Count == 0) continue;
-            var hits = fresh.Select(k => found[k]).DistinctBy(h => h.WorkId).OrderBy(h => h.NextAiring).ToList();
+            var hits = fresh.Select(id => found[id]).OrderBy(h => h.NextAiring).ToList();
             foreach (var h in hits.Take(MaxProposals))
                 ctx.Notifications.Add(g.Key, "proposals", $"Proposta per te: «{h.Title}»", ProposalText(h, now, ctx.Clock.LocalTimeZone), $"/opera/{h.WorkId}", now, h.WorkId);
             if (hits.Count > MaxProposals)

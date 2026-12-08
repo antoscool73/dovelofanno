@@ -184,23 +184,49 @@ public sealed class PreferenceStore(string dbPath, GuideStore guide)
         return notes;
     }
 
+    /// <summary>Dopo quanto un'opera già proposta (e lasciata lì) si può proporre di nuovo.</summary>
+    public static readonly TimeSpan ProposeAgainAfter = TimeSpan.FromDays(180);
+
     /// <summary>
-    /// Chiavi non ancora notificate (per le liste: opera@passaggio) e le segna come viste. Alla prima volta per il profilo
-    /// (nessuna chiave con lo stesso prefisso) le segna senza restituirle, per non notificare tutto insieme.
+    /// Opere delle liste dinamiche da notificare come proposta, e le segna (chiave 'L:w&lt;id&gt;' con la data della notifica).
+    /// Dall'08/12/2026 la chiave è l'opera e non più il passaggio: la replica della settimana dopo non è una proposta nuova.
+    /// Un'opera già proposta torna solo dopo <see cref="ProposeAgainAfter"/>, e solo se il profilo non ci ha mai fatto niente
+    /// (visto o iniziato, avviso, in una sua lista, registrata). Alla prima volta per il profilo (nessuna chiave 'L:')
+    /// le segna senza restituirle, per non notificare tutto insieme.
     /// </summary>
-    public List<string> TakeNewKeys(long profileId, string prefix, IEnumerable<string> keys, DateTimeOffset now)
+    public List<long> TakeNewWorks(long profileId, IEnumerable<long> workIds, DateTimeOffset now)
     {
         using var c = Open();
-        bool first = (Db.ScalarLong(c, "SELECT count(*) FROM proposals_seen WHERE profile_id = $p AND substr(key, 1, length($x)) = $x",
-            ("$p", profileId), ("$x", prefix)) ?? 0) == 0;
-        var fresh = new List<string>();
+        bool first = (Db.ScalarLong(c, "SELECT count(*) FROM proposals_seen WHERE profile_id = $p AND key GLOB 'L:*'", ("$p", profileId)) ?? 0) == 0;
+        long again = Db.Unix(now - ProposeAgainAfter);
+        var fresh = new List<long>();
         using var tx = c.BeginTransaction();
-        foreach (string k in keys.Distinct())
-            if (Db.Exec(c, "INSERT OR IGNORE INTO proposals_seen (profile_id, key, seen_at) VALUES ($p, $k, $t)",
-                ("$p", profileId), ("$k", prefix + k), ("$t", Db.Unix(now))) > 0 && !first) fresh.Add(k);
+        foreach (long id in workIds.Distinct())
+        {
+            string key = "L:w" + id.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            long? seen = Db.ScalarLong(c, "SELECT seen_at FROM proposals_seen WHERE profile_id = $p AND key = $k", ("$p", profileId), ("$k", key));
+            if (seen == null)
+            {
+                Db.Exec(c, "INSERT INTO proposals_seen (profile_id, key, seen_at) VALUES ($p, $k, $t)", ("$p", profileId), ("$k", key), ("$t", Db.Unix(now)));
+                if (!first) fresh.Add(id);
+            }
+            else if (seen < again && !Touched(c, profileId, id))
+            {
+                Db.Exec(c, "UPDATE proposals_seen SET seen_at = $t WHERE profile_id = $p AND key = $k", ("$p", profileId), ("$k", key), ("$t", Db.Unix(now)));
+                fresh.Add(id);
+            }
+        }
         tx.Commit();
         return fresh;
     }
+
+    // il profilo conosce già l'opera: l'ha vista o iniziata, ha un avviso, l'ha in una sua lista (o della famiglia), è registrata
+    static bool Touched(SqliteConnection c, long profileId, long workId) => (Db.ScalarLong(c, """
+        SELECT (SELECT count(*) FROM watch_states WHERE profile_id = $p AND work_id = $w AND item_id IS NULL)
+             + (SELECT count(*) FROM alerts WHERE profile_id = $p AND work_id = $w)
+             + (SELECT count(*) FROM list_items i JOIN lists l ON l.id = i.list_id WHERE i.work_id = $w AND (l.profile_id = $p OR l.profile_id IS NULL))
+             + (SELECT count(*) FROM recordings WHERE work_id = $w)
+        """, ("$p", profileId), ("$w", workId)) ?? 0) > 0;
 
     public bool IsIgnored(long profileId, long workId)
     {
