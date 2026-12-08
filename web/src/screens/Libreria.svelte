@@ -18,6 +18,7 @@
   import Button from '../lib/components/Button.svelte';
   import Stars from '../lib/components/Stars.svelte';
   import AbbinaDialog from './AbbinaDialog.svelte';
+  import ContinueDismissDialog from '../lib/components/ContinueDismissDialog.svelte';
   import {
     api, ApiError, type LibraryEntry, type LibraryItem, type LibrarySection, type LibrarySort, type ListDetail, type ListEntry,
   } from '../lib/api/client';
@@ -67,6 +68,16 @@
     const prof = session.profile;
     if (!prof) return;
     try { cont = await api.continueWatching(prof.id); } catch { /* la sezione resta vuota */ }
+  }
+  // bidone su Continua a guardare (08/12/2026): si toglie dicendo il perché, che conta nei gusti solo con «Non mi è piaciuto»
+  let dismissing = $state<LibraryItem | null>(null);
+  async function dismissed(reason: 'dislike' | 'later' | 'seen' | null) {
+    const it = dismissing;
+    const prof = session.profile;
+    dismissing = null;
+    if (!it || !prof || !reason) return;
+    try { await api.dismissContinue(prof.id, it.id, reason); cont = cont.filter((c) => c.id !== it.id); }
+    catch { /* resta com'era */ }
   }
 
   async function loadLists() {
@@ -383,6 +394,10 @@
   </div>
 {/if}
 
+{#if dismissing}
+  <ContinueDismissDialog title={dismissing.title} onclose={dismissed} />
+{/if}
+
 {#if matching !== null}
   <AbbinaDialog itemId={matching} {hasTmdb} onclose={() => (matching = null)} ondone={() => { matching = null; message = 'Abbinato.'; loadEntries(); loadStatus(); }} />
 {/if}
@@ -429,7 +444,9 @@
       <a class="ctitle one" href="/guarda/{c.id}" onclick={navigate} title={c.title}>{c.title}</a>
       <div class="muted small one" title={c.subtitle}>{c.subtitle || ' '}</div>
       <div class="muted small one">Mancano {minutes(Math.max(0, c.durationS - c.positionS) / 60)}</div>
-      <div class="cacts"><a class="play" href="/guarda/{c.id}" onclick={navigate} aria-label="Riprendi {c.title}">▶ Riprendi</a></div>
+      <div class="cacts"><a class="play" href="/guarda/{c.id}" onclick={navigate} aria-label="Riprendi {c.title}">▶ Riprendi</a>
+        <button type="button" class="cdrop" onclick={() => (dismissing = c)} aria-label="Togli da Continua a guardare: {c.title}" title="Togli da Continua a guardare">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></button></div>
     </div>
   </article>
 {/snippet}
@@ -520,6 +537,11 @@
   .one { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
   /* spazio fisso anche quando non c'è il pulsante o un segno */
   .cacts { min-height: 36px; margin-top: 6px; display: flex; align-items: center; min-width: 0; }
+  .cdrop {
+    margin-left: auto; width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line-btn); border-radius: 50%;
+    background: none; color: var(--text-2); cursor: pointer;
+  }
+  .cdrop:hover { background: var(--raised); color: var(--text); }
   .cfoot { min-height: 22px; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow: hidden; }
   .cfoot > :global(*) { flex: 0 0 auto; }
   .play { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; background: var(--green-soft); color: var(--green-text); font-weight: 600; font-size: 14px; text-decoration: none; }

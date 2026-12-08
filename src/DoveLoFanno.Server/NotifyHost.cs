@@ -51,6 +51,11 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
                 lastProposals = now;
                 try { await RunProposalsAsync(now, ct); }
                 catch (Exception ex) { log.LogError(ex, "Errore nel calcolo delle proposte"); }
+                // profilo dei gusti (08/12/2026): consigliati TMDB dei titoli amati, poi le scelte migliori in TV
+                try { await TasteApi.RefreshRecsAsync(ctx, now, 20, ct); }
+                catch (Exception ex) when (ex is not OperationCanceledException) { log.LogWarning("Consigliati TMDB non aggiornati: {Error}", ex.Message); }
+                try { RunForYou(now); }
+                catch (Exception ex) { log.LogError(ex, "Errore nel calcolo di Scelti per te"); }
             }
             if (now - lastSeries > TimeSpan.FromMinutes(30))
             {
@@ -147,6 +152,46 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
 
     /// <summary>Proposte con la loro notifica e la loro locandina in un giro; le altre vanno in una notifica con i nomi.</summary>
     public const int MaxProposals = 5;
+
+    /// <summary>«Scelti per te» notificati al giorno per profilo, e quanto devono essere adatti (0-100).</summary>
+    public const int MaxForYouPerDay = 3, ForYouMinMatch = 75;
+    const string ForYouTitle = "Scelto per te: ";
+
+    /// <summary>
+    /// «Scelti per te» (08/12/2026, scelta di Antonio: notifiche sopra una soglia): i titoli più adatti al profilo (almeno
+    /// <see cref="ForYouMinMatch"/>, non quelli «fuori dal solito») che passano in TV nei prossimi 2 giorni, al massimo
+    /// <see cref="MaxForYouPerDay"/> al giorno e 2 dello stesso genere, una volta per opera come le proposte delle liste.
+    /// Si spengono con il tipo «Proposte» in Preferenze › Notifiche.
+    /// </summary>
+    void RunForYou(DateTimeOffset now)
+    {
+        foreach (var p in ctx.Profiles.List())
+        {
+            int left = MaxForYouPerDay - ctx.Notifications.Count(p.Id, "proposals", ForYouTitle, now.AddDays(-1));
+            if (left <= 0) continue;
+            var r = TasteApi.ForYou(ctx, p.Id, 60, now);
+            if (r == null || r.ColdStart) continue;
+            var perGenre = new Dictionary<string, int>();
+            var best = new List<ForYouItem>();
+            foreach (var x in r.Items.Where(x => !x.Explore && x.Match >= ForYouMinMatch && x.Hit.NextAiring is { } t && t > now && t < now.AddDays(2)))
+            {
+                string g = (x.Hit.Genres ?? []).FirstOrDefault() ?? x.Hit.Kind;
+                if (perGenre.GetValueOrDefault(g) >= 2) continue;
+                perGenre[g] = perGenre.GetValueOrDefault(g) + 1;
+                best.Add(x);
+            }
+            // uno alla volta: si segna come proposto solo quello che si notifica davvero
+            foreach (var x in best)
+            {
+                if (left == 0) break;
+                if (ctx.Preferences.TakeNewWorks(p.Id, [x.Hit.WorkId!.Value], now, silentFirst: false).Count == 0) continue;
+                left--;
+                ctx.Notifications.Add(p.Id, "proposals", ForYouTitle + $"«{x.Hit.Title}»", x.Reason + "\n" + ProposalText(x.Hit, now, ctx.Clock.LocalTimeZone),
+                    $"/opera/{x.Hit.WorkId}", now, x.Hit.WorkId);
+                log.LogInformation("Scelto per te ({Profile}): {Title} ({Match})", p.Name, x.Hit.Title, x.Match);
+            }
+        }
+    }
 
     static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
 

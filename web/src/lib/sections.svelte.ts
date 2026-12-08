@@ -14,6 +14,7 @@ export const sectionsCommand = new SectionsCommand();
 
 /** Sezioni predefinite di La mia lista che si possono nascondere (Preferenze › La mia lista); le chiavi del server. */
 export const HOME_OPTIONAL: { key: string; label: string }[] = [
+  { key: 'perte', label: 'Scelti per te' },
   { key: 'continua', label: 'Continua a guardare' },
   { key: 'registrazioni', label: 'In registrazione e in arrivo' },
   { key: 'stasera-miei', label: 'Stasera in TV · Nei miei abbonamenti' },

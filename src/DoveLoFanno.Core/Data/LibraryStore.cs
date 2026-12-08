@@ -791,6 +791,29 @@ public sealed class LibraryStore(string dbPath)
                 ("$p", profileId), ("$w", itemId != null ? null : workId), ("$i", itemId), ("$wd", watched == true ? 1 : 0), ("$pos", position), ("$t", Db.Unix(now)));
     }
 
+    /// <summary>L'opera di un file della libreria (null se il file non c'è o non è abbinato).</summary>
+    public long? WorkOfItem(long itemId)
+    {
+        using var c = Open();
+        return Db.ScalarLong(c, "SELECT work_id FROM library_items WHERE id = $i", ("$i", itemId));
+    }
+
+    public bool ItemExists(long itemId)
+    {
+        using var c = Open();
+        return Db.ScalarLong(c, "SELECT id FROM library_items WHERE id = $i", ("$i", itemId)) != null;
+    }
+
+    /// <summary>
+    /// Toglie un file da "Continua a guardare" (08/12/2026): il punto di ripresa torna all'inizio e, con
+    /// <paramref name="watched"/>, il file è visto.
+    /// </summary>
+    public void ResetProgress(long profileId, long itemId, bool watched, DateTimeOffset now)
+    {
+        using var c = Open();
+        UpsertState(c, profileId, null, itemId, 0, watched ? true : null, now);
+    }
+
     /// <summary>"Continua a guardare": file iniziati e non finiti dal profilo, i più recenti prima.</summary>
     public List<(long ItemId, int PositionS, DateTimeOffset At)> InProgress(long profileId, int max = 20)
     {

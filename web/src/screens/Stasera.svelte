@@ -7,6 +7,8 @@
   import Button from '../lib/components/Button.svelte';
   import RecordButton from '../lib/components/RecordButton.svelte';
   import SeenButton from '../lib/components/SeenButton.svelte';
+  import StarterDialog from '../lib/components/StarterDialog.svelte';
+  import ContinueDismissDialog from '../lib/components/ContinueDismissDialog.svelte';
   import { ask } from '../lib/confirm.svelte';
   import { seenState } from '../lib/seen.svelte';
   import Section from '../lib/components/Section.svelte';
@@ -20,7 +22,8 @@
   import { sectionsCommand } from '../lib/sections.svelte';
   import { inMySubscriptions, mySubscriptionsFor, payPlatform, streamingFor } from '../lib/pay';
   import {
-    api, ApiError, type GuideProgramme, type LibraryItem, type ListEntry, type ListSummary, type Recording, type SearchHit, type SearchQuery, type TonightItem,
+    api, ApiError, type ForYouItem, type ForYouResult, type GuideProgramme, type LibraryItem, type ListEntry, type ListSummary, type Recording, type SearchHit,
+    type SearchQuery, type TonightItem,
   } from '../lib/api/client';
   import { searchHash } from './Cerca.svelte';
   import { between, day, episodeOf, midnight, minutes, range, recordingTitle, time, vote } from '../lib/format';
@@ -134,9 +137,40 @@
   }
   loadHome();
   $effect(() => {
-    const t = setInterval(loadHome, 600_000);
+    const t = setInterval(() => { loadHome(); loadForYou(); }, 600_000);
     return () => clearInterval(t);
   });
+
+  // ---------------------------------------------------------------- Scelti per te (profilo dei gusti, 08/12/2026)
+  // i titoli in TV nei prossimi 7 giorni e nei miei abbonamenti, ordinati secondo i miei gusti, con il perché; con il
+  // profilo ancora vuoto (meno di 5 titoli che piacciono) la riga invita a sceglierne qualcuno
+  let forYou = $state<ForYouResult | null>(null);
+  let forYouError = $state('');
+  let starterOpen = $state(false);
+  async function loadForYou() {
+    const prof = session.profile;
+    if (!prof) { forYou = null; return; }
+    try { forYou = await api.forYou(prof.id, 36); forYouError = ''; }
+    catch (e) { forYouError = e instanceof ApiError ? e.message : 'Scelti per te non letti'; }
+  }
+  loadForYou();
+  async function noMoreForYou(i: ForYouItem) {
+    const prof = session.profile;
+    if (!prof || i.hit.workId == null || !forYou) return;
+    try { await api.ignore(prof.id, i.hit.workId); forYou = { ...forYou, items: forYou.items.filter((x) => x !== i) }; }
+    catch (e) { error = e instanceof ApiError ? e.message : 'Non salvato'; }
+  }
+
+  // ---------------------------------------------------------------- Togli da Continua a guardare (08/12/2026)
+  let dismissing = $state<LibraryItem | null>(null);
+  async function dismissed(reason: 'dislike' | 'later' | 'seen' | null) {
+    const it = dismissing;
+    const prof = session.profile;
+    dismissing = null;
+    if (!it || !prof || !reason) return;
+    try { await api.dismissContinue(prof.id, it.id, reason); continuing = continuing.filter((c) => c.id !== it.id); if (reason !== 'later') loadForYou(); }
+    catch (e) { error = e instanceof ApiError ? e.message : 'Non tolto'; }
+  }
 
   function dedupe(list: GuideProgramme[]) {
     const seen = new Set<string>();
@@ -358,7 +392,7 @@
   type Card = {
     key: string; poster: string; title: string; rating: number | null; scheduled: boolean; avail: Avail;
     lines: string[]; note?: string; accent?: string; warn?: string; dim?: boolean; open: () => void; rated?: boolean;
-    rec?: GuideProgramme | null; drop?: () => void; dropLabel?: string;
+    rec?: GuideProgramme | null; drop?: () => void; dropLabel?: string; trash?: boolean;
     // «Visto» (23/11/2026): l'opera della locandina; onSeen ricarica dove il visto cambia l'elenco (la mia lista)
     workId?: number | null; onSeen?: () => void;
     // Continua a guardare: quanto è già visto, in % (barra in fondo alla locandina)
@@ -427,7 +461,7 @@
       lines,
       open: () => router.go(`/opera/${i.workId}`),
       // si registra anche un passaggio di giorno (il prossimo)
-      rec: recordable(tv ?? i.next) ? (tv ?? i.next) : null, drop: () => drop(i), dropLabel: 'Togli dalla mia lista',
+      rec: recordable(tv ?? i.next) ? (tv ?? i.next) : null, drop: () => drop(i), dropLabel: 'Togli dalla mia lista', trash: true,
       // segnato come visto esce dalla mia lista (lo fa il server): si rilegge
       workId: i.workId, onSeen: () => { load(); },
     };
@@ -459,6 +493,21 @@
       lines: [it.subtitle, left > 0 ? `Mancano ${minutes(left / 60)}` : ''], accent: '▶ Riprendi',
       progress: Math.min(100, (100 * it.positionS) / Math.max(1, it.durationS)),
       open: () => router.go(`/guarda/${it.id}`),
+      // bidone: si toglie dicendo il perché (la pausa non conta nei gusti, 08/12/2026)
+      drop: () => (dismissing = it), dropLabel: 'Togli da Continua a guardare', trash: true,
+    };
+  }
+  // un titolo di Scelti per te: come un risultato della ricerca, con quanto è adatto e il perché (08/12/2026)
+  function forYouCard(i: ForYouItem): Card {
+    const h = i.hit;
+    const when = (t: string | null | undefined) => (t ? `${day(t, now).toLowerCase()} ${time(t)}` : '');
+    const avail = availOfHit(h, mySubs, when(h.nextAiring), when(h.paidAiring));
+    const meta = genreYear((h.genres ?? [])[0] ?? kindLabel[h.kind] ?? '', h.year);
+    const lines = h.nextAiring ? [`In TV ${when(h.nextAiring)}`, meta] : avail.mine.length > 0 ? [`Su ${shortNames(avail.mine)}`, meta] : [meta];
+    return {
+      key: `f${h.workId}`, poster: h.poster, title: h.title, rating: h.rating ?? null, rated: RATED_KINDS.includes(h.kind), scheduled: false, avail, lines,
+      accent: i.explore ? undefined : `Per te ${i.match}%`, note: i.reason, open: () => openHit(h),
+      drop: () => noMoreForYou(i), dropLabel: 'Non proporre più', workId: h.workId,
     };
   }
   // titolo di una lista a mano
@@ -614,6 +663,30 @@
       </Section>
     {/if}
 
+    {#if session.profile && shown('perte') && (forYou || forYouError)}
+      <!-- Scelti per te (08/12/2026): i titoli più adatti ai gusti del profilo, con il perché sotto la locandina -->
+      <Section key="perte" title="Scelti per te">
+        {#snippet aside()}<a href="/preferenze#gusti" onclick={navigate}>I tuoi gusti</a>{/snippet}
+        {#if forYouError}<p class="error small">{forYouError}</p>
+        {:else if forYou?.coldStart}
+          <div class="starter">
+            <p class="muted small">Per scegliere per te mi servono almeno {forYou.needed} titoli che ti sono piaciuti{forYou.liked > 0 ? ` (ne conosco ${forYou.liked})` : ''}: dai le stelle nelle schede o scegline qualcuno qui.</p>
+            <Button variant="soft" onclick={() => (starterOpen = true)}>Scegli i film che ti piacciono</Button>
+          </div>
+        {:else if forYou && forYou.items.length > 0}
+          {@render row(fill(forYou.items.map((i) => ({ ...i, workId: i.hit.workId }))).map(forYouCard))}
+        {:else}
+          <p class="muted small">Per ora niente in TV o nei tuoi abbonamenti che somigli ai tuoi gusti.</p>
+        {/if}
+      </Section>
+    {/if}
+    {#if starterOpen && session.profile}
+      <StarterDialog profileId={session.profile.id} need={forYou?.needed ?? 5} onclose={(saved) => { starterOpen = false; if (saved) loadForYou(); }} />
+    {/if}
+    {#if dismissing}
+      <ContinueDismissDialog title={dismissing.title} onclose={dismissed} />
+    {/if}
+
     {#if continuing.length > 0 && shown('continua')}
       <Section key="continua" title="Continua a guardare">
         {#snippet aside()}<a href="/libreria" onclick={navigate}>Libreria</a>{/snippet}
@@ -686,7 +759,7 @@
                   </button>
                 {/if}
                 <SeenButton workId={c.workId} title={c.title} onchange={c.onSeen} />
-                {#if c.drop}<button type="button" class="mini ghost" class:trash={c.dropLabel === 'Togli dalla mia lista'} onclick={c.drop} aria-label="{c.dropLabel}: {c.title}" title={c.dropLabel}>{#if c.dropLabel === 'Togli dalla mia lista'}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg>{:else}✕{/if}</button>{/if}
+                {#if c.drop}<button type="button" class="mini ghost" class:trash={c.trash} onclick={c.drop} aria-label="{c.dropLabel}: {c.title}" title={c.dropLabel}>{#if c.trash}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg>{:else}✕{/if}</button>{/if}
               </div>
             {/if}
           </li>
@@ -800,6 +873,8 @@
   .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
   .sections { display: flex; flex-direction: column; gap: 32px; padding-top: 28px; padding-bottom: 56px; }
   .mylists { display: flex; flex-direction: column; gap: 32px; }
+  .starter { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 18px; }
+  .starter p { margin: 0; max-width: 60ch; }
   .mylists:empty { display: none; }
   .warn { color: var(--orange-text); }
   /* come in Libreria: barra sottile sopra il fondo della locandina */

@@ -2928,7 +2928,7 @@ export interface paths {
                 };
             };
         };
-        /** Nasconde sezioni predefinite di La mia lista (continua, registrazioni, stasera-miei, stasera-altri, settimana) */
+        /** Nasconde sezioni predefinite di La mia lista (perte, continua, registrazioni, stasera-miei, stasera-altri, settimana) */
         put: {
             parameters: {
                 query?: never;
@@ -3964,6 +3964,303 @@ export interface paths {
             };
         };
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/for-you": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Scelti per te: film, serie e documentari in TV nei prossimi 7 giorni o nei miei abbonamenti, ordinati secondo i gusti del profilo, con il perché */
+        get: {
+            parameters: {
+                query?: {
+                    max?: number;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ForYouResult"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/taste": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** I tuoi gusti: generi, registi, attori, paesi e decenni che pesano di più, quelli «Non mi interessa» e i segnali da cui vengono */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["TasteSummary"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/taste/mute": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** «Non mi interessa» (muted true) o di nuovo ammessa (false) una caratteristica del profilo: g:<genere TMDB>, d:<regia>, a:<attore>, c:<paese>, y:<decennio> */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TasteMuteBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/taste/starter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Film tra cui scegliere quelli che piacciono (i più votati tra quelli noti), con quelli già scelti */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["StarterFilm"][];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/taste/likes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** I film scelti come «mi piace» (sostituiscono quelli di prima; al massimo 50) */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TasteLikesBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/continue/{itemId}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Toglie un file da Continua a guardare: dislike = non è piaciuto (conta nei gusti), later = lo vedrò più avanti (riparte dall'inizio, nessun effetto sui gusti), seen = già visto altrove */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    itemId: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ContinueDismissBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -5171,6 +5468,9 @@ export interface components {
             closed: boolean;
             guideShow?: null | boolean;
         };
+        ContinueDismissBody: {
+            reason: string;
+        };
         ConversionRow: {
             /** Format: int64 */
             id: number;
@@ -5198,6 +5498,21 @@ export interface components {
         FamilySubscriptions: {
             services: string[];
             known: string[];
+        };
+        ForYouItem: {
+            hit: components["schemas"]["SearchHit"];
+            /** Format: int32 */
+            match: number;
+            reason: string;
+            explore: boolean;
+        };
+        ForYouResult: {
+            coldStart: boolean;
+            /** Format: int32 */
+            liked: number;
+            /** Format: int32 */
+            needed: number;
+            items: components["schemas"]["ForYouItem"][];
         };
         FromTmdbBody: {
             /** Format: int32 */
@@ -6028,6 +6343,17 @@ export interface components {
             /** Format: int32 */
             stars: null | number;
         };
+        StarterFilm: {
+            /** Format: int64 */
+            workId: number;
+            title: string;
+            /** Format: int32 */
+            year: number;
+            poster: string;
+            /** Format: double */
+            rating: null | number;
+            liked: boolean;
+        };
         StreamRow: {
             /** Format: int64 */
             id: number;
@@ -6054,6 +6380,42 @@ export interface components {
             id: string;
             label: string;
             language: string;
+        };
+        TasteFeatureView: {
+            feature: string;
+            group: string;
+            label: string;
+            /** Format: double */
+            weight: number;
+            fromTitle: string;
+        };
+        TasteLikesBody: {
+            workIds: number[];
+        };
+        TasteMuteBody: {
+            feature: string;
+            muted: boolean;
+        };
+        TasteSignalView: {
+            /** Format: int64 */
+            workId: number;
+            title: string;
+            poster: string;
+            /** Format: double */
+            weight: number;
+            why: string;
+            /** Format: date-time */
+            at: string;
+        };
+        TasteSummary: {
+            coldStart: boolean;
+            /** Format: int32 */
+            liked: number;
+            /** Format: int32 */
+            needed: number;
+            features: components["schemas"]["TasteFeatureView"][];
+            muted: components["schemas"]["TasteFeatureView"][];
+            signals: components["schemas"]["TasteSignalView"][];
         };
         TonightItem: {
             /** Format: int64 */

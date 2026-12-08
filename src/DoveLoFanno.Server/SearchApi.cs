@@ -258,6 +258,28 @@ public static class SearchApi
             || (a.Contains("paid") && (paid.Count > 0 || streaming.Any(s => !Mine(s))));
     }
 
+    /// <summary>
+    /// Risultati della ricerca per opere già note, con i passaggi che il profilo vede (<paramref name="subs"/> = suoi
+    /// abbonamenti) e quelli a pagamento: come le opere note di <see cref="RunAsync"/> (Scelti per te, 08/12/2026).
+    /// </summary>
+    internal static List<SearchHit> KnownHits(ServerContext ctx, IReadOnlyList<WorkSearchHit> works, IReadOnlyList<string> subs, DateTimeOffset now)
+    {
+        var airings = ctx.Tonight.Airings(works.Select(w => w.Id), now, subs, ctx.Clock.LocalTimeZone);
+        return [.. works.Select(w =>
+        {
+            var a = airings.GetValueOrDefault(w.Id) ?? WorkAirings.None;
+            return FromWork(w) with
+            {
+                NextAiring = a.Visible?.Start, NextChannel = a.Visible is { } v ? ChannelOf(v) : "",
+                PaidAiring = a.Paid?.Start, PaidChannel = a.Paid is { } p ? ChannelOf(p) : "", PaidPlatform = a.Paid?.PayPlatform ?? "",
+            };
+        })];
+    }
+
+    /// <summary>Il servizio è uno degli abbonamenti (anche «Prime Video» per «Prime Video Channels»).</summary>
+    internal static bool InSubs(string service, IReadOnlyList<string> subs) =>
+        subs.Any(m => service.Equals(m, StringComparison.OrdinalIgnoreCase) || service.StartsWith(m + " ", StringComparison.OrdinalIgnoreCase));
+
     static string ChannelOf(GuideProgramme p) => p.ChannelName.Length > 0 ? p.ChannelName : p.GuideChannelName;
 
     static string KindOf(TmdbSearchHit h) => h.GenreIds.Contains(99) ? "documentary" : h.Kind == "tv" ? "series" : "film";

@@ -194,6 +194,16 @@ public sealed class TmdbClient(HttpClient http, string apiKey) : ITmdbSearch, Li
         return res.Distinct().ToList();
     }
 
+    /// <summary>
+    /// Titoli che TMDB consiglia accanto a un film o a una serie («recommendations»: chi l'ha visto ha visto anche…), prima
+    /// pagina, come "movie:123" e "tv:45" (08/12/2026, profilo dei gusti).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> RecommendationsAsync(int tmdbId, string kind, CancellationToken ct)
+    {
+        using var doc = await GetAsync((kind == "tv" ? "tv/" : "movie/") + tmdbId.ToString(CultureInfo.InvariantCulture) + "/recommendations", "language=it-IT", ct);
+        return ParseMulti(doc.RootElement, kind == "tv" ? "tv" : "movie").Select(h => h.Kind + ":" + h.Id.ToString(CultureInfo.InvariantCulture)).ToList();
+    }
+
     /// <summary>Piattaforme in Italia di un titolo (JustWatch tramite TMDB), senza gli altri dettagli.</summary>
     public async Task<IReadOnlyList<Provider>> ProvidersAsync(int tmdbId, string kind, CancellationToken ct)
     {

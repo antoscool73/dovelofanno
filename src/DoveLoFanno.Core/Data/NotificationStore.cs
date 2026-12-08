@@ -32,6 +32,15 @@ public sealed class NotificationStore(string dbPath)
         return id;
     }
 
+    /// <summary>Notifiche del profilo di un tipo, con il titolo che comincia così, da <paramref name="since"/> (limiti al giorno).</summary>
+    public int Count(long profileId, string kind, string titlePrefix, DateTimeOffset since)
+    {
+        using var c = Open();
+        return (int)(Db.ScalarLong(c, """
+            SELECT count(*) FROM notifications WHERE profile_id = $p AND kind = $k AND substr(title, 1, length($t)) = $t AND created_at >= $s
+            """, ("$p", profileId), ("$k", kind), ("$t", titlePrefix), ("$s", Db.Unix(since))) ?? 0);
+    }
+
     /// <summary>Le ultime notifiche del profilo (sue e della famiglia); null se il profilo non esiste.</summary>
     /// <param name="hidden">tipi che il profilo non vuole nella campanella (NotifyPrefs, 26/11/2026)</param>
     public NotificationList? List(long profileId, int max = 50, IReadOnlySet<string>? hidden = null)

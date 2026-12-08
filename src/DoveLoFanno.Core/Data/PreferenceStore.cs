@@ -192,12 +192,13 @@ public sealed class PreferenceStore(string dbPath, GuideStore guide)
     /// Dall'08/12/2026 la chiave è l'opera e non più il passaggio: la replica della settimana dopo non è una proposta nuova.
     /// Un'opera già proposta torna solo dopo <see cref="ProposeAgainAfter"/>, e solo se il profilo non ci ha mai fatto niente
     /// (visto o iniziato, avviso, in una sua lista, registrata). Alla prima volta per il profilo (nessuna chiave 'L:')
-    /// le segna senza restituirle, per non notificare tutto insieme.
+    /// le segna senza restituirle, per non notificare tutto insieme (<paramref name="silentFirst"/>). Anche «Scelti per te»
+    /// (08/12/2026) usa le stesse chiavi: un'opera proposta da una lista non torna come scelta per te, e viceversa.
     /// </summary>
-    public List<long> TakeNewWorks(long profileId, IEnumerable<long> workIds, DateTimeOffset now)
+    public List<long> TakeNewWorks(long profileId, IEnumerable<long> workIds, DateTimeOffset now, bool silentFirst = true)
     {
         using var c = Open();
-        bool first = (Db.ScalarLong(c, "SELECT count(*) FROM proposals_seen WHERE profile_id = $p AND key GLOB 'L:*'", ("$p", profileId)) ?? 0) == 0;
+        bool first = silentFirst && (Db.ScalarLong(c, "SELECT count(*) FROM proposals_seen WHERE profile_id = $p AND key GLOB 'L:*'", ("$p", profileId)) ?? 0) == 0;
         long again = Db.Unix(now - ProposeAgainAfter);
         var fresh = new List<long>();
         using var tx = c.BeginTransaction();

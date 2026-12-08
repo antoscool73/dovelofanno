@@ -40,6 +40,8 @@ public sealed class ServerContext : IDisposable
     /// <summary>Note sulla conversione delle preferenze in liste dinamiche fatta all'avvio (per il registro).</summary>
     public IReadOnlyList<string> ConvertedPreferences { get; }
     public AlertStore Alerts { get; }
+    /// <summary>Profilo dei gusti (08/12/2026): risposte esplicite, «Non mi interessa», consigliati TMDB.</summary>
+    public TasteStore Taste { get; }
     /// <summary>Canali doppi uniti all'avvio (per il registro).</summary>
     public int MergedChannels { get; }
     public DoveLoFanno.Ratings.PlatformCatalog Platforms { get; }
@@ -88,6 +90,7 @@ public sealed class ServerContext : IDisposable
         // le preferenze di prima («Cosa proporre») diventano liste dinamiche, una volta sola (19/11/2026)
         ConvertedPreferences = Preferences.ConvertToLists(Clock.GetUtcNow());
         Alerts = new AlertStore(DbPath, Guide, Subscriptions);
+        Taste = new TasteStore(DbPath);
         Platforms = new DoveLoFanno.Ratings.PlatformCatalog(Path.Combine(DataDir, "ratings", "platforms-IT.json"));
     }
 

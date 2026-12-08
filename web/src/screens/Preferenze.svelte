@@ -10,7 +10,7 @@
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
   import {
     api, ApiError, type IgnoredWork, type ListSummary, type ProfileSubscriptions, type FamilySubscriptions,
-    type NotificationSettings, type NotifyPref,
+    type NotificationSettings, type NotifyPref, type TasteSummary, type TasteFeatureView,
   } from '../lib/api/client';
   import { navigate, router } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
@@ -18,12 +18,16 @@
   import PreferenzeCanali from './PreferenzeCanali.svelte';
   import { introOn, setIntroOn } from '../lib/intro';
   import Intro from '../lib/components/Intro.svelte';
+  import StarterDialog from '../lib/components/StarterDialog.svelte';
+  import TasteScorecard from '../lib/components/TasteScorecard.svelte';
   let introEnabled = $state(introOn());
   let introPreview = $state(false);
 
-  type Tab = 'serata' | 'abbonamenti' | 'canali' | 'notifiche';
+  type Tab = 'serata' | 'gusti' | 'abbonamenti' | 'canali' | 'notifiche';
   const tabs: { id: Tab; label: string }[] = [
     { id: 'serata', label: 'La mia lista' },
+    // I tuoi gusti (08/12/2026): il profilo da cui nascono «Scelti per te», con «Non mi interessa»
+    { id: 'gusti', label: 'I tuoi gusti' },
     { id: 'abbonamenti', label: 'I miei abbonamenti' },
     // canali nella guida (23/11/2026: spostati da Impostazioni, «non è un'impostazione», Antonio)
     { id: 'canali', label: 'Canali nella guida' },
@@ -32,7 +36,22 @@
   // senza scheda nell'indirizzo (o con #proposte, quello di prima) si apre «La mia serata»
   // #registrazione (la scheda di prima) porta a Impostazioni › Registrazioni
   if (location.hash === '#registrazione') router.go('/impostazioni#registrazioni');
-  let tab = $state<Tab>((['serata', 'abbonamenti', 'canali', 'notifiche'] as Tab[]).find((t) => location.hash === '#' + t) ?? 'serata');
+  // scorecard nascosta di «Scelti per te» (08/12/2026): /preferenze#scorecard o cinque clic sul titolo «I tuoi gusti»
+  const scoreFromHash = location.hash === '#scorecard';
+  if (scoreFromHash) history.replaceState(history.state, '', '#gusti');
+  let scoreOpen = $state(scoreFromHash);
+  $effect(() => {
+    const onHash = () => { if (location.hash === '#scorecard') { tab = 'gusti'; scoreOpen = true; history.replaceState(history.state, '', '#gusti'); } };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  });
+  let titleClicks: number[] = [];
+  function titleClick() {
+    const t = Date.now();
+    titleClicks = [...titleClicks.filter((x) => t - x < 2500), t];
+    if (titleClicks.length >= 5) { titleClicks = []; scoreOpen = !scoreOpen; }
+  }
+  let tab = $state<Tab>((['serata', 'gusti', 'abbonamenti', 'canali', 'notifiche'] as Tab[]).find((t) => location.hash === '#' + t) ?? 'serata');
   $effect(() => { history.replaceState(history.state, '', '#' + tab); });
 
   const prof = $derived(session.profile);
@@ -129,6 +148,35 @@
     finally { busy = false; }
   }
 
+  // ---------------------------------------------------------------- I tuoi gusti (08/12/2026)
+  let taste = $state<TasteSummary | null>(null);
+  let starterOpen = $state(false);
+  async function loadTaste() {
+    const p = session.profile;
+    if (!p) return;
+    try { taste = await api.taste(p.id); } catch (e) { error = e instanceof ApiError ? e.message : 'Gusti non letti'; }
+  }
+  $effect(() => { if (tab === 'gusti' && !taste) loadTaste(); });
+  const tasteGroups: { id: string; label: string }[] = [
+    { id: 'genre', label: 'Generi' }, { id: 'director', label: 'Registi' }, { id: 'actor', label: 'Attori' },
+    { id: 'country', label: 'Paesi' }, { id: 'decade', label: 'Anni' },
+  ];
+  const groupOf = (g: string) => (taste?.features ?? []).filter((f) => f.group === g);
+  const whyLabel: Record<string, string> = {
+    stars: 'le tue stelle', seen: 'visto', recorded: 'registrato', alert: 'un tuo avviso', list: 'in una tua lista',
+    ignored: 'non proporre più', proposed: 'proposto e lasciato lì', abandoned: 'lasciato a metà da un mese', start: 'scelto tra i film che ti piacciono',
+    dislike: 'non ti è piaciuto',
+  };
+  async function mute(f: TasteFeatureView, on: boolean) {
+    const p = session.profile;
+    if (!p) return;
+    if (on && !(await ask({ title: `Non ti interessa «${f.label}»?`, text: 'Non conterà più nelle proposte e non comparirà come motivo. Si riammette da qui.', ok: 'Non mi interessa' }))) return;
+    busy = true;
+    try { await api.setTasteMute(p.id, f.feature, on); await loadTaste(); error = ''; }
+    catch (e) { error = e instanceof ApiError ? e.message : 'Non salvato'; }
+    finally { busy = false; }
+  }
+
   // ---------------------------------------------------------------- notifiche del browser
   const canNotify = typeof window !== 'undefined' && 'Notification' in window;
   let permission = $state(canNotify ? Notification.permission : 'denied');
@@ -198,6 +246,61 @@
               <Button size="s" variant="ghost" onclick={() => act(() => api.unignore(prof!.id, i.workKey), 'Tornerà nelle liste e nelle ricerche.')}>Riammetti</Button></li>
           {/each}
         </ul>
+      {/if}
+
+    {:else if tab === 'gusti'}
+      <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+      <h2 onclick={titleClick}>I tuoi gusti</h2>
+      {#if scoreOpen && prof}<TasteScorecard profileId={prof.id} />{/if}
+      <p class="f-muted">DoveLoFanno impara da quello che fai: le stelle che dai, quello che guardi, registri, metti in lista o negli avvisi, e quello che scarti. Da qui nascono i titoli di «Scelti per te» in <a href="/" onclick={navigate}>La mia lista</a>. Niente intelligenza artificiale: solo i conti qui sotto.</p>
+      {#if taste}
+        {#if taste.coldStart}
+          <div class="empty"><p>Per ora DoveLoFanno sa poco di te ({taste.liked} {taste.liked === 1 ? 'titolo che ti piace' : 'titoli che ti piacciono'} su {taste.needed}). Scegli qualche film che ti piace, oppure dai le stelle ai titoli che hai visto.</p>
+            <div><Button variant="primary" onclick={() => (starterOpen = true)}>Scegli i film che ti piacciono</Button></div></div>
+        {:else}
+          <div><Button variant="soft" size="s" onclick={() => (starterOpen = true)}>Scegli i film che ti piacciono</Button></div>
+        {/if}
+        {#each tasteGroups as g (g.id)}
+          {@const fs = groupOf(g.id)}
+          {#if fs.length > 0}
+            <h3>{g.label}</h3>
+            <ul class="f-list taste">
+              {#each fs as f (f.feature)}
+                <li>
+                  <span class="tlabel">{f.label}</span>
+                  <span class="tbar" aria-hidden="true"><span style="width: {Math.max(4, f.weight)}%"></span></span>
+                  <span class="f-muted tfrom">{f.fromTitle ? `come «${f.fromTitle}»` : ''}</span>
+                  <Button size="s" variant="ghost" disabled={busy} onclick={() => mute(f, true)}>Non mi interessa</Button>
+                </li>
+              {/each}
+            </ul>
+          {/if}
+        {/each}
+        {#if !taste.coldStart && taste.features.length === 0}<p class="f-muted">Nessuna preferenza ancora chiara.</p>{/if}
+        {#if taste.muted.length > 0}
+          <h3>Non mi interessa</h3>
+          <ul class="f-list">
+            {#each taste.muted as f (f.feature)}
+              <li><span class="grow">{f.label}</span><span class="f-muted">{tasteGroups.find((g) => g.id === f.group)?.label ?? ''}</span>
+                <Button size="s" variant="ghost" disabled={busy} onclick={() => mute(f, false)}>Riammetti</Button></li>
+            {/each}
+          </ul>
+        {/if}
+        {#if taste.signals.length > 0}
+          <h3>Da cosa ho imparato</h3>
+          <ul class="f-list signals">
+            {#each taste.signals as s (s.workId + s.why)}
+              <li>
+                <a class="grow" href="/opera/{s.workId}" onclick={navigate}>{s.title}</a>
+                <span class="f-muted">{whyLabel[s.why] ?? s.why}</span>
+                <span class="sw" class:neg={s.weight < 0}>{s.weight > 0 ? '+' : ''}{s.weight.toLocaleString('it-IT')}</span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      {/if}
+      {#if starterOpen && prof}
+        <StarterDialog profileId={prof.id} need={taste?.needed ?? 5} onclose={(saved) => { starterOpen = false; if (saved) loadTaste(); }} />
       {/if}
 
     {:else if tab === 'abbonamenti'}
@@ -287,6 +390,16 @@
 </div>
 
 <style>
+  .taste li { flex-wrap: nowrap; }
+  .tlabel { flex: 0 0 180px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tbar { flex: 0 0 140px; height: 8px; border-radius: 4px; background: var(--raised); overflow: hidden; }
+  .tbar span { display: block; height: 100%; background: var(--blue); border-radius: 4px; }
+  .tfrom { flex: 1 1 0; min-width: 0; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 720px) { .taste li { flex-wrap: wrap; } .tlabel { flex-basis: 100%; } .tfrom { flex-basis: 100%; order: 3; } }
+  .signals a { color: var(--text); text-decoration: none; }
+  .signals a:hover { text-decoration: underline; }
+  .sw { min-width: 40px; text-align: right; font-variant-numeric: tabular-nums; color: var(--green-text); }
+  .sw.neg { color: var(--orange-text); }
   .trash { display: contents; }
   .trash :global(.btn) { padding-inline: 10px; color: var(--muted); }
   .trash :global(.btn:hover:not(:disabled)) { color: var(--orange-text); border-color: var(--orange); }

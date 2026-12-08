@@ -23,7 +23,7 @@ public sealed record GeneralSettingsPatch(int? BeforeMin, int? AfterMin, string?
 public sealed record NotificationSettings(bool TelegramConfigured, string TelegramChat, string QuietFrom, string QuietTo, string TelegramBot = "", int TelegramQueued = 0,
     string TelegramLinks = "");
 /// <summary>
-/// Sezioni predefinite di La mia lista nascoste dal profilo (20/11/2026, richiesta di Antonio): continua, registrazioni,
+/// Sezioni predefinite di La mia lista nascoste dal profilo (20/11/2026, richiesta di Antonio): perte (Scelti per te, 08/12/2026), continua, registrazioni,
 /// stasera-miei, stasera-altri, settimana. «Da vedere stasera» e «I miei titoli» ci sono sempre.
 /// </summary>
 public sealed record HomeSections(IReadOnlyList<string> Hidden);
@@ -36,7 +36,7 @@ public sealed record NotificationSettingsPatch(string? TelegramToken, string? Te
 public static class PreferencesApi
 {
     /// <summary>Sezioni predefinite di La mia lista che si possono nascondere.</summary>
-    public static readonly string[] HomeOptional = ["continua", "registrazioni", "stasera-miei", "stasera-altri", "settimana"];
+    public static readonly string[] HomeOptional = ["perte", "continua", "registrazioni", "stasera-miei", "stasera-altri", "settimana"];
 
     static List<string> HomeHidden(ServerContext ctx, long profileId) =>
         [.. ctx.Settings.Get($"HomeHidden.{profileId}").Split(',', StringSplitOptions.RemoveEmptyEntries).Where(HomeOptional.Contains)];
@@ -60,7 +60,7 @@ public static class PreferencesApi
             ctx.Settings.Set($"HomeHidden.{id}", string.Join(",", hidden));
             return Results.Ok(new HomeSections(hidden));
         })
-            .WithSummary("Nasconde sezioni predefinite di La mia lista (continua, registrazioni, stasera-miei, stasera-altri, settimana)")
+            .WithSummary("Nasconde sezioni predefinite di La mia lista (perte, continua, registrazioni, stasera-miei, stasera-altri, settimana)")
             .Produces<HomeSections>().Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status400BadRequest);
 
         // ---------------------------------------------------------------- preferenze e proposte

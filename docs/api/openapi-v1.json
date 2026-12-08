@@ -2720,7 +2720,7 @@
         "tags": [
           "Preferenze"
         ],
-        "summary": "Nasconde sezioni predefinite di La mia lista (continua, registrazioni, stasera-miei, stasera-altri, settimana)",
+        "summary": "Nasconde sezioni predefinite di La mia lista (perte, continua, registrazioni, stasera-miei, stasera-altri, settimana)",
         "parameters": [
           {
             "name": "id",
@@ -3706,6 +3706,259 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/for-you": {
+      "get": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "Scelti per te: film, serie e documentari in TV nei prossimi 7 giorni o nei miei abbonamenti, ordinati secondo i gusti del profilo, con il perché",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "max",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ForYouResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/taste": {
+      "get": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "I tuoi gusti: generi, registi, attori, paesi e decenni che pesano di più, quelli «Non mi interessa» e i segnali da cui vengono",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TasteSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/taste/mute": {
+      "put": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "«Non mi interessa» (muted true) o di nuovo ammessa (false) una caratteristica del profilo: g:<genere TMDB>, d:<regia>, a:<attore>, c:<paese>, y:<decennio>",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TasteMuteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/taste/starter": {
+      "get": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "Film tra cui scegliere quelli che piacciono (i più votati tra quelli noti), con quelli già scelti",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StarterFilm"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/taste/likes": {
+      "put": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "I film scelti come «mi piace» (sostituiscono quelli di prima; al massimo 50)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TasteLikesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/continue/{itemId}/dismiss": {
+      "post": {
+        "tags": [
+          "Gusti"
+        ],
+        "summary": "Toglie un file da Continua a guardare: dislike = non è piaciuto (conta nei gusti), later = lo vedrò più avanti (riparte dall'inizio, nessun effetto sui gusti), seen = già visto altrove",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContinueDismissBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
           },
           "400": {
             "description": "Bad Request",
@@ -4987,6 +5240,17 @@
           }
         }
       },
+      "ContinueDismissBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "ConversionRow": {
         "required": [
           "id",
@@ -5089,6 +5353,58 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "ForYouItem": {
+        "required": [
+          "hit",
+          "match",
+          "reason",
+          "explore"
+        ],
+        "type": "object",
+        "properties": {
+          "hit": {
+            "$ref": "#/components/schemas/SearchHit"
+          },
+          "match": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "explore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ForYouResult": {
+        "required": [
+          "coldStart",
+          "liked",
+          "needed",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "coldStart": {
+            "type": "boolean"
+          },
+          "liked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "needed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ForYouItem"
             }
           }
         }
@@ -8121,6 +8437,43 @@
           }
         }
       },
+      "StarterFilm": {
+        "required": [
+          "workId",
+          "title",
+          "year",
+          "poster",
+          "rating",
+          "liked"
+        ],
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "poster": {
+            "type": "string"
+          },
+          "rating": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "liked": {
+            "type": "boolean"
+          }
+        }
+      },
       "StreamRow": {
         "required": [
           "id",
@@ -8212,6 +8565,140 @@
           },
           "language": {
             "type": "string"
+          }
+        }
+      },
+      "TasteFeatureView": {
+        "required": [
+          "feature",
+          "group",
+          "label",
+          "weight",
+          "fromTitle"
+        ],
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "group": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "fromTitle": {
+            "type": "string"
+          }
+        }
+      },
+      "TasteLikesBody": {
+        "required": [
+          "workIds"
+        ],
+        "type": "object",
+        "properties": {
+          "workIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        }
+      },
+      "TasteMuteBody": {
+        "required": [
+          "feature",
+          "muted"
+        ],
+        "type": "object",
+        "properties": {
+          "feature": {
+            "type": "string"
+          },
+          "muted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "TasteSignalView": {
+        "required": [
+          "workId",
+          "title",
+          "poster",
+          "weight",
+          "why",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "workId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "poster": {
+            "type": "string"
+          },
+          "weight": {
+            "type": "number",
+            "format": "double"
+          },
+          "why": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TasteSummary": {
+        "required": [
+          "coldStart",
+          "liked",
+          "needed",
+          "features",
+          "muted",
+          "signals"
+        ],
+        "type": "object",
+        "properties": {
+          "coldStart": {
+            "type": "boolean"
+          },
+          "liked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "needed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "features": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TasteFeatureView"
+            }
+          },
+          "muted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TasteFeatureView"
+            }
+          },
+          "signals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TasteSignalView"
+            }
           }
         }
       },
@@ -8722,6 +9209,9 @@
     },
     {
       "name": "Impostazioni"
+    },
+    {
+      "name": "Gusti"
     },
     {
       "name": "Accesso"

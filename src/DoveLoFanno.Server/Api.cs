@@ -339,8 +339,12 @@ public static class Api
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
 
         prof.MapPut("/{id:long}/works/{workId:long}/stars", IResult (long id, long workId, StarsBody body, ServerContext ctx) =>
-            ctx.Works.SetStars(id, workId, body.Stars, ctx.Clock.GetUtcNow()) ? Results.NoContent()
-            : body.Stars is < 1 or > 5 ? Results.BadRequest(new ApiError("voto da 1 a 5 stelle")) : Results.NotFound())
+        {
+            if (!ctx.Works.SetStars(id, workId, body.Stars, ctx.Clock.GetUtcNow()))
+                return body.Stars is < 1 or > 5 ? Results.BadRequest(new ApiError("voto da 1 a 5 stelle")) : Results.NotFound();
+            TasteApi.Invalidate(id);      // le stelle pesano nei gusti: «Scelti per te» si ricalcola
+            return Results.NoContent();
+        })
             .WithSummary("Voto personale del profilo, da 1 a 5 stelle (null lo toglie)")
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status400BadRequest);
 
@@ -368,6 +372,9 @@ public static class Api
 
         // ---------------------------------------------------------------- preferenze, proposte, avvisi, notifiche (aggiunta del 18/11/2026)
         PreferencesApi.Map(api);
+
+        // ---------------------------------------------------------------- profilo dei gusti (aggiunta dell'08/12/2026)
+        TasteApi.Map(api);
 
         // ---------------------------------------------------------------- ricerca dalla lente (aggiunta del 18/11/2026)
         SearchApi.Map(api);

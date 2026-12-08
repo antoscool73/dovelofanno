@@ -58,6 +58,20 @@ export type SearchHit = S['SearchHit'];
 export type SearchResult = S['SearchResult'];
 export type FromTmdbBody = S['FromTmdbBody'];
 export type SearchOptions = S['SearchOptions'];
+export type ForYouResult = S['ForYouResult'];
+export type ForYouItem = S['ForYouItem'];
+export type TasteSummary = S['TasteSummary'];
+export type TasteFeatureView = S['TasteFeatureView'];
+export type TasteSignalView = S['TasteSignalView'];
+export type StarterFilm = S['StarterFilm'];
+/** Scorecard di «Scelti per te» (08/12/2026): vista nascosta, fuori dal contratto v1, quindi tipi scritti qui. */
+export type ScoreContribution = { feature: string; group: string; label: string; profileWeight: number; idf: number; typeWeight: number; value: number };
+export type ScoreRow = {
+  workId: number; title: string; year: number; kind: string; rating: number | null; when: string;
+  status: 'picked' | 'explore' | 'below' | 'muted' | 'negative' | 'beyond'; position: number; match: number;
+  raw: number; taste: number; quality: number; recommendedBy: string; mutedBy: string; reason: string; contributions: ScoreContribution[];
+};
+export type Scorecard = { coldStart: boolean; liked: number; loved: number; pool: number; candidates: number; counts: Partial<Record<ScoreRow['status'], number>>; profile: ScoreContribution[]; rows: ScoreRow[] };
 /**
  * Filtri della ricerca avanzata: tutti facoltativi (vuoto o 0 = filtro spento). genres: uno qualsiasi; hideSeen e
  * hideHome tolgono i titoli già visti e quelli in casa. È anche la ricerca salvata di una lista dinamica (SavedQuery).
@@ -221,6 +235,17 @@ export const api = {
     }).then((r) => (r.ok ? (r.json() as Promise<{ watched: boolean }>) : { watched: false })).catch(() => ({ watched: false })),
   itemWatched: (profileId: number, itemId: number) => call<void>('POST', `/profiles/${profileId}/items/${itemId}/watched`),
   continueWatching: (profileId: number) => call<LibraryItem[]>('GET', `/profiles/${profileId}/continue`),
+  /** Toglie un file da Continua a guardare: dislike conta nei gusti, later riparte dall'inizio, seen è già visto (08/12/2026). */
+  dismissContinue: (profileId: number, itemId: number, reason: 'dislike' | 'later' | 'seen') =>
+    call<void>('POST', `/profiles/${profileId}/continue/${itemId}/dismiss`, { reason }),
+
+  // profilo dei gusti (08/12/2026)
+  forYou: (profileId: number, max = 36) => call<ForYouResult>('GET', `/profiles/${profileId}/for-you?max=${max}`),
+  taste: (profileId: number) => call<TasteSummary>('GET', `/profiles/${profileId}/taste`),
+  scorecard: (profileId: number) => call<Scorecard>('GET', `/profiles/${profileId}/for-you/scorecard`),
+  setTasteMute: (profileId: number, feature: string, muted: boolean) => call<void>('PUT', `/profiles/${profileId}/taste/mute`, { feature, muted }),
+  tasteStarter: (profileId: number) => call<StarterFilm[]>('GET', `/profiles/${profileId}/taste/starter`),
+  setTasteLikes: (profileId: number, workIds: number[]) => call<void>('PUT', `/profiles/${profileId}/taste/likes`, { workIds }),
 
   lists: (profileId: number) => call<ListSummary[]>('GET', `/profiles/${profileId}/lists`),
   list: (profileId: number, listId: number, sort: LibrarySort = 'added') => call<ListDetail>('GET', `/profiles/${profileId}/lists/${listId}?sort=${sort}`),
