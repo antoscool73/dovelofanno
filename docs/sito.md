@@ -51,10 +51,11 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   (barra in alto e, sul telefono, in fondo al menu, dove si apre verso l'alto); `tema.js` lì è caricato due volte e
   prepara ogni menu una volta sola (`data-ready`).
 - **Schema degli apparecchi** (09/12/2026, Antonio): `src/components/ArchitetturaHw.astro`, nella pagina Installa e in
-  Introduzione › Cos'è DoveLoFanno, sempre subito prima dello schema client-server, con le stesse tre parti (Da
-  internet / A casa tua / Dove lo usi): internet; router, server sempre acceso e disco (interno, esterno USB o di rete);
-  computer e telefoni di casa e il telefono fuori casa con Telegram. Icone grandi al posto dei riquadri, stili
-  `.arch-hw` in `public/architettura.css`.
+  Introduzione › Cos'è DoveLoFanno, sempre subito prima dello schema client-server. Griglia di icone senza riquadri
+  (disposizione della bozza approvata): a sinistra internet e sotto il telefono fuori casa (avvisi Telegram, via
+  internet); nel tratteggio «A casa tua» il router con sotto computer e telefoni, e il server con sotto il disco
+  (interno, esterno USB o di rete), in verde. Stili `.hw` in `public/architettura.css`; aree della griglia per classe
+  (`g-*`) perché la CSP di Installa vieta `style=""`. Resta su tre colonne anche sul telefono, più piccola.
 - **Schema client-server** (08/12/2026): `src/components/Architettura.astro` (HTML, non un'immagine: si legge sul
   telefono e segue il tema), stili in `public/architettura.css` collegati dal componente, così vanno bene con la CSP
   rigida della home e in Starlight. È nella home («Come funziona», sotto il riquadro della beta) e nella Guida

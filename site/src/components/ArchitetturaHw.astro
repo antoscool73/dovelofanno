@@ -1,55 +1,44 @@
 ---
-// Schema degli apparecchi (09/12/2026, richiesta di Antonio): viene prima dello schema logico (Architettura.astro) e ne
-// riprende le tre colonne, Da internet / A casa tua / Dove lo usi, così i due si leggono insieme. Icone al posto dei
-// riquadri. Stili in public/architettura.css (.arch-hw), come lo schema logico.
+// Schema degli apparecchi (09/12/2026, richiesta di Antonio): viene prima dello schema logico (Architettura.astro).
+// Disposizione della bozza approvata: a sinistra internet e, sotto, il telefono fuori casa (raggiunto via internet da
+// Telegram); nel riquadro tratteggiato «A casa tua» il router con sotto computer e telefoni, e il server (verde) con
+// sotto il disco. Icone al posto dei riquadri. Stili in public/architettura.css (.hw).
 ---
-<link rel="stylesheet" href="/architettura.css?v=4">
-<figure class="arch arch-hwfig not-content" role="group" aria-label="Gli apparecchi: la connessione a internet arriva al router di casa; al router sono collegati il server DoveLoFanno, con un disco interno, esterno o di rete, e i computer e telefoni di casa; fuori casa il telefono riceve gli avvisi con Telegram.">
-  <div class="arch-cols">
-    <div class="arch-col">
-      <p class="arch-head"><span class="arch-step">1</span>Da internet</p>
-      <ul class="arch-hw">
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z"/></svg>
-          <span><strong>Internet</strong>La connessione di casa, che già hai.</span>
-        </li>
-      </ul>
+<link rel="stylesheet" href="/architettura.css?v=5">
+<figure class="arch hw not-content" role="group" aria-label="Gli apparecchi: internet arriva al router di casa; al router sono collegati il server DoveLoFanno, con un disco interno, esterno o di rete, e i computer e telefoni di casa; fuori casa il telefono riceve gli avvisi con Telegram, via internet.">
+  <div class="hw-grid">
+    <div class="hw-home" aria-hidden="true"><span>A casa tua</span></div>
+
+    <div class="hw-it g-net">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.5 3.9 5.5 3.9 9s-1.3 6.5-3.9 9c-2.6-2.5-3.9-5.5-3.9-9S9.4 5.5 12 3z"/></svg>
+      <strong>Internet</strong><span>Guida TV, TMDB, Telegram</span>
+    </div>
+    <span class="hw-ar h g-a1" aria-hidden="true"></span>
+    <div class="hw-it g-router">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 13V9M17 13V9M9.5 6.5a3.5 3.5 0 0 1 5 0M7.5 4.5a6.4 6.4 0 0 1 9 0"/><path d="M7 16.5h.01M10.5 16.5h.01"/></svg>
+      <strong>Router Wi-Fi</strong><span>La rete di casa</span>
+    </div>
+    <span class="hw-ar h g-a2" aria-hidden="true"></span>
+    <div class="hw-it hw-green g-server">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.5"/><rect x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/></svg>
+      <strong>Server DoveLoFanno</strong><span>NAS o PC sempre acceso</span>
     </div>
 
-    <div class="arch-link" aria-hidden="true"><span class="arch-arrow both"></span><small>fibra, ADSL o 5G</small></div>
+    <span class="hw-ar v one g-a3" aria-hidden="true"></span>
+    <span class="hw-ar v g-a4" aria-hidden="true"></span>
+    <span class="hw-ar v g-a5" aria-hidden="true"></span>
 
-    <div class="arch-col arch-home">
-      <p class="arch-head"><span class="arch-step">2</span>A casa tua</p>
-      <ul class="arch-hw arch-chain">
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 13V9M17 13V9M9.5 6.5a3.5 3.5 0 0 1 5 0M7.5 4.5a6.4 6.4 0 0 1 9 0"/><path d="M7 16.5h.01M10.5 16.5h.01"/></svg>
-          <span><strong>Router Wi-Fi</strong>Quello che già hai: collega tutto.</span>
-        </li>
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3.5" width="16" height="7" rx="1.5"/><rect x="4" y="13.5" width="16" height="7" rx="1.5"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/></svg>
-          <span><strong>Il server DoveLoFanno</strong>Un NAS, un mini-PC o un PC <b>sempre acceso</b>.</span>
-        </li>
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="2.8"/><path d="M4 6v12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8V6"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>
-          <span><strong>Un disco</strong>Interno, esterno (USB) o di rete (un NAS), per registrazioni e film.</span>
-        </li>
-      </ul>
+    <div class="hw-it g-phone">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4.5 3 11.5l6 2 2 6.5 3.5-4.5 5 3.5z"/><path d="m9 13.5 8-6"/></svg>
+      <strong>Telefono fuori casa</strong><span>Avvisi su Telegram</span>
     </div>
-
-    <div class="arch-link" aria-hidden="true"><span class="arch-arrow both"></span><small>Wi-Fi di casa</small></div>
-
-    <div class="arch-col">
-      <p class="arch-head"><span class="arch-step">3</span>Dove lo usi</p>
-      <ul class="arch-hw">
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13" height="9" rx="1.5"/><path d="M1 17.5h16"/><rect x="17" y="8" width="5.5" height="11" rx="1.3"/></svg>
-          <span><strong>Computer e telefoni</strong>Quelli di casa, dal browser.</span>
-        </li>
-        <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
-          <span><strong>Il telefono fuori casa</strong>Riceve gli avvisi con Telegram, via internet.</span>
-        </li>
-      </ul>
+    <div class="hw-it g-devices">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="13" height="9" rx="1.5"/><path d="M1 17.5h16"/><rect x="17" y="8" width="5.5" height="11" rx="1.3"/></svg>
+      <strong>Computer e telefoni</strong><span>Dal browser</span>
+    </div>
+    <div class="hw-it hw-green g-disk">
+      <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="2.8"/><path d="M4 6v12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8V6"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>
+      <strong>Disco</strong><span>Interno, esterno (USB) o di rete (NAS)</span>
     </div>
   </div>
 </figure>
