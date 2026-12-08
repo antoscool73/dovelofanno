@@ -91,3 +91,20 @@
   .arch-disk { margin-top: 0; }
 }
 @media (max-width: 560px) { .arch { padding: 14px; } }
+
+/* Schema degli apparecchi (src/components/ArchitetturaHw.astro, 09/12/2026): stesse colonne dello schema logico, ma
+   icone grandi senza riquadri; nella colonna di casa le icone sono verdi e unite da un filo (router → server → disco). */
+.arch .arch-hw { display: flex; flex-direction: column; justify-content: space-around; gap: 18px; flex: 1; padding: 6px 0; }
+.arch .arch-hw li { position: relative; display: flex; gap: 14px; align-items: center; margin: 0; }
+.arch-hw .arch-ico { width: 42px; height: 42px; stroke-width: 1.4; margin: 0; }
+.arch-hw li > span { flex: 1; min-width: 0; font-size: 14px; }
+.arch-hw strong { display: block; color: var(--a-text); font-size: 15px; }
+.arch-hw b { color: var(--a-text); }
+.arch-home .arch-hw .arch-ico { stroke: var(--a-green); }
+.arch .arch-chain li:not(:last-child)::after {
+  content: ''; position: absolute; left: 20px; top: calc(50% + 26px); width: 2px; height: calc(100% - 34px);
+  background: var(--a-green); opacity: 0.45;
+}
+@container (max-width: 820px) {
+  .arch .arch-hw { gap: 14px; }
+}

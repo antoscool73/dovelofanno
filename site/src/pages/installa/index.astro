@@ -1,6 +1,8 @@
 ---
 import Installa from '../../layouts/Installa.astro';
 import Email from '../../components/Email.astro';
+import Architettura from '../../components/Architettura.astro';
+import ArchitetturaHw from '../../components/ArchitetturaHw.astro';
 import { version, file } from '../../lib/release';
 const src = file('src');
 ---
@@ -11,6 +13,12 @@ const src = file('src');
   <p>Come funziona, in due parole: DoveLoFanno si installa <strong>una volta sola</strong> su un apparecchio di casa
     che resta sempre acceso (un NAS o un PC). Poi lo usi come un sito, dal browser di qualunque computer, telefono o
     tablet collegato al Wi-Fi di casa. Non c'è niente da installare sul telefono.</p>
+
+  <!-- i due schemi (09/12/2026): prima gli apparecchi, poi cosa fa ognuno, nelle stesse tre colonne -->
+  <p>Gli apparecchi sono pochi, e quasi tutti li hai già:</p>
+  <ArchitetturaHw />
+  <p>E questo è quello che fa ognuno, nelle stesse tre parti:</p>
+  <Architettura />
 
   <h2 class="pick">Dove lo installi?</h2>
   <p>Scegli il tuo caso: ogni pagina ti accompagna dal download fino alla prima apertura, passo per passo.</p>
