@@ -441,3 +441,23 @@ section.h-why { padding: 0; border: 0; }
     }
   }
 }
+
+/* Pulsante «torna all'inizio» della home (09/12/2026). Fisso in basso a destra; dove c'è animation-timeline compare
+   solo dopo i primi 500 px di scorrimento, altrimenti resta sempre visibile. Niente script (CSP della home). */
+.h-totop {
+  position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 40; display: inline-flex; align-items: center; justify-content: center; width: 46px; height: 46px;
+  border-radius: 50%; background: var(--green); color: #0b1a12; border: 2px solid var(--green);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); text-decoration: none; transition: transform .15s ease, filter .15s ease;
+}
+.h-totop:hover { transform: translateY(-2px); filter: brightness(1.08); }
+.h-totop:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.h-totop svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+@supports (animation-timeline: scroll()) {
+  @keyframes h-totop-show {
+    from { opacity: 0; visibility: hidden; transform: translateY(12px); }
+    to { opacity: 1; visibility: visible; transform: none; }
+  }
+  .h-totop { animation: h-totop-show linear both; animation-timeline: scroll(root); animation-range: 400px 560px; }
+}
+@media (prefers-reduced-motion: reduce) { .h-totop { transition: none; } }

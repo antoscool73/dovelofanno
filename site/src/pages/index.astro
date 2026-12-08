@@ -45,13 +45,13 @@ const ld = {
 <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script is:inline src="/tema.js?v=1"></script>
-<link rel="stylesheet" href="/style.css?v=13">
+<link rel="stylesheet" href="/style.css?v=14">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
 <script is:inline src="/promo.js?v=1" defer></script>
 <Beacon />
 </head>
-<body class="home-page">
+<body class="home-page" id="top">
 <!-- icone a linea, generiche: <svg class="ico"><use href="#i-..."/></svg> -->
 <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></symbol>
@@ -204,5 +204,10 @@ const ld = {
     usa l'API di TMDB ma non è approvato né certificato da TMDB.</p>
   <p>DoveLoFanno è un progetto open source indipendente e non è affiliato, approvato o sponsorizzato da Netflix, Amazon, Disney, Apple, Rai, Mediaset, Sky, TMDB, IMDb o dalle altre emittenti e piattaforme citate. Tutti i marchi, i loghi e le locandine appartengono ai rispettivi proprietari e sono mostrati solo per indicare dove si vede un titolo.</p>
 </footer>
+
+<!-- torna all'inizio (09/12/2026, richiesta di Antonio): solo CSS, compare dopo un po' di scorrimento (.h-totop) -->
+<a class="h-totop" href="#top" aria-label="Torna all'inizio" title="Torna all'inizio">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg>
+</a>
 </body>
 </html>
