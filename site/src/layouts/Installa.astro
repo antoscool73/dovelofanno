@@ -2,6 +2,7 @@
 // Pagine di installazione (pubbliche dal 27/11/2026, prima /beta/ dietro Cloudflare Access): barra fissa con le quattro installazioni, una sola volta qui.
 import { version } from '../lib/release';
 import Beacon from '../components/Beacon.astro';
+import TemaSelect from '../components/TemaSelect.astro';
 
 interface Props {
   title: string;
@@ -27,7 +28,8 @@ const links = [
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=8">
+<script is:inline src="/tema.js?v=1"></script>
+<link rel="stylesheet" href="/style.css?v=12">
 <Beacon />
 </head>
 <body>
@@ -42,6 +44,7 @@ const links = [
         ))}
       </nav>
     )}
+    <TemaSelect />
   </div>
 </header>
 
@@ -52,7 +55,7 @@ const links = [
 <footer class="wrap small">
   DoveLoFanno è software libero (GPL-3.0 o successive) e non fornisce canali né contenuti. ·
   {footBack === 'home' ? <a href="/">dovelofanno.it</a> : <a href="/installa/">Installa</a>} ·
-  <a href="/manuale/">Manuale</a> ·
+  <a href="/manuale/">Guida Operativa</a> ·
   <a href="https://github.com/antoscool73/dovelofanno">Codice su GitHub</a> ·
   <a href="https://github.com/antoscool73/dovelofanno/blob/main/CODE_SIGNING.md">Code signing policy</a> ·
   <a href="https://github.com/antoscool73/dovelofanno/blob/main/TRADEMARKS.md">DoveLoFanno™ e uso del marchio</a> ·

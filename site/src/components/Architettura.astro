@@ -1,0 +1,75 @@
+---
+// Schema client-server (08/12/2026, richiesta di Antonio): nella home («Come funziona») e nell'introduzione della
+// Guida Operativa. È HTML, non un'immagine: si legge anche sul telefono (in colonna) e segue il tema chiaro/scuro.
+// Stili in public/architettura.css, collegato qui: vale sia con la CSP rigida della home sia nella Guida Operativa.
+---
+<link rel="stylesheet" href="/architettura.css?v=2">
+<figure class="arch not-content" role="group" aria-label="Schema di DoveLoFanno: da internet arrivano guida TV, dati dei film, playlist e avvisi; a casa tua il server li mette insieme; tu lo usi dal browser di computer, telefono e tablet.">
+  <div class="arch-cols">
+    <div class="arch-col">
+      <p class="arch-head"><span class="arch-step">1</span>Da internet</p>
+      <ul class="arch-list">
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8M12 17v3"/></svg>
+          <span><strong>Guida TV</strong>I programmi dei canali, ogni giorno.</span>
+          <em class="arch-tag auto">Da sola</em>
+        </li>
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.9z"/></svg>
+          <span><strong>TMDB</strong>Voti, locandine e su quale servizio di streaming si vede un titolo.</span>
+          <em class="arch-tag adv">Chiave gratis</em>
+        </li>
+        <li>
+          <svg class="arch-ico rec" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.2"/></svg>
+          <span><strong>La tua playlist M3U</strong>Solo per registrare e per l'anteprima dei canali.</span>
+          <em class="arch-tag opt">Facoltativa</em>
+        </li>
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4.5 3 11.5l6 2 2 6.5 3.5-4.5 5 3.5z"/><path d="m9 13.5 8-6"/></svg>
+          <span><strong>Telegram</strong>Gli avvisi sul telefono anche fuori casa.</span>
+          <em class="arch-tag opt">Facoltativo</em>
+        </li>
+      </ul>
+    </div>
+
+    <div class="arch-link" aria-hidden="true"><span class="arch-arrow"></span><small>il server li scarica</small></div>
+
+    <div class="arch-col arch-home">
+      <p class="arch-head"><span class="arch-step">2</span>A casa tua</p>
+      <div class="arch-server">
+        <img src="/favicon.svg" alt="" width="44" height="44">
+        <div>
+          <strong>Il server DoveLoFanno</strong>
+          <span>Su un NAS, un mini-PC o un PC che resta <b>sempre acceso</b>. Si installa una volta sola.</span>
+        </div>
+      </div>
+      <ul class="arch-chips">
+        <li>Guida e liste</li><li>Registrazioni</li><li>I tuoi film</li><li>Profili e avvisi</li>
+      </ul>
+      <div class="arch-disk">
+        <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="2.8"/><path d="M4 6v12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8V6"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>
+        <span>Una cartella per registrazioni e film. Tutti i dati restano qui: niente account, niente cloud.</span>
+      </div>
+    </div>
+
+    <div class="arch-link" aria-hidden="true"><span class="arch-arrow both"></span><small>Wi-Fi di casa</small></div>
+
+    <div class="arch-col">
+      <p class="arch-head"><span class="arch-step">3</span>Dove lo usi</p>
+      <ul class="arch-list">
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="11" rx="1.5"/><path d="M2 19.5h20"/></svg>
+          <span><strong>Computer</strong>Dal browser, come un sito.</span>
+        </li>
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg>
+          <span><strong>Telefono e tablet</strong>Dal divano, con la barra in basso come nelle app.</span>
+        </li>
+        <li>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></svg>
+          <span><strong>Tutta la famiglia</strong>Ognuno col suo profilo. Niente app da installare.</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+</figure>

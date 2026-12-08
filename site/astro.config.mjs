@@ -1,5 +1,5 @@
-// Sito dovelofanno.it (docs/sito.md): home e pagine di installazione come pagine Astro scritte a mano, manuale con Starlight in
-// /manuale/. Pubblicato con Cloudflare Pages (cartella principale site, comando npm ci && npm run build, uscita dist).
+// Sito dovelofanno.it (docs/sito.md): home e pagine di installazione come pagine Astro scritte a mano, Guida Operativa
+// (il manuale) con Starlight in /manuale/: l'indirizzo resta quello, cambia solo il nome (08/12/2026). Pubblicato con Cloudflare Pages (cartella principale site, comando npm ci && npm run build, uscita dist).
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import sitemap from '@astrojs/sitemap';
@@ -17,7 +17,7 @@ export default defineConfig({
     sitemap(),
     starlight({
       title: 'DoveLoFanno',
-      description: 'Manuale di DoveLoFanno: cosa guardare stasera tra guida TV, streaming e registrazioni.',
+      description: 'Guida Operativa di DoveLoFanno: cosa guardare stasera tra guida TV, streaming e registrazioni.',
       // logo come nella home e nella beta: icona 36 px e «Dove<span>Lo</span>Fanno» (src/components/SiteTitle.astro)
       components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro' },
       favicon: '/favicon.svg',
@@ -39,7 +39,7 @@ export default defineConfig({
       tableOfContents: { minHeadingLevel: 2, maxHeadingLevel: 3 },
       expressiveCode: { themes: ['github-dark', 'github-light'] },
       sidebar: [
-        { label: 'Manuale', link: '/manuale/' },
+        { label: 'Guida Operativa', link: '/manuale/' },
         { label: 'Introduzione', items: [{ autogenerate: { directory: 'manuale/introduzione' } }] },
         { label: 'Primi passi', items: [{ autogenerate: { directory: 'manuale/primi-passi' } }] },
         { label: 'Come si fa', items: [{ autogenerate: { directory: 'manuale/come-si-fa' } }] },

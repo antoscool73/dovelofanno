@@ -12,7 +12,8 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   problemi, sorgenti), una pagina per area (`synology`, `qnap`, `linux`, `windows`) scritta per chi non è pratico, con
   download, passi e «Cosa vedrai», e `novita.astro`, che legge `CHANGELOG.md` mentre il sito si compila. Barra in alto
   e piede una volta sola in `src/layouts/Installa.astro`; le icone stanno in `public/installa/icone.svg`.
-- `src/content/docs/manuale/`: il manuale pubblico (`/manuale/`), pagine MDX con il menu laterale di Starlight
+- `src/content/docs/manuale/`: la **Guida Operativa** (il manuale pubblico, `/manuale/`; si chiama così dall'08/12/2026,
+  scelta di Antonio al posto di «Manuale»: l'indirizzo `/manuale/` resta per non rompere i collegamenti), pagine MDX con il menu laterale di Starlight
   (gruppi in `astro.config.mjs`), ricerca Pagefind e `<CosaVedrai>` (`src/components/`). Playlist, chiave TMDB,
   Telegram e telefono sono passati qui dalla pagina di installazione, che ora rimanda al manuale (le ancore restano).
 - `public/`: copiato così com'è (`_headers`, `version.json`, `robots.txt`, `llms.txt`, `style.css` di home e installazione, `_redirects`,
@@ -36,6 +37,25 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   Aggiornamenti). Lo scrive `python tools/changelog.py` da `CHANGELOG.md` nel commit del tag: `release.yml` si ferma se
   non coincide con il tag. Pages lo pubblica appena il commit arriva su `main`, quindi qualche minuto prima che i file
   siano su R2.
+- **Barra in alto ferma** (08/12/2026): nella home `.h-top` è `position: fixed`, trasparente sopra la testata e con lo
+  sfondo appena si scorre (animazione legata allo scorrimento, `animation-timeline: scroll()`; dove non c'è, come in
+  Firefox, ha sempre lo sfondo). Installazione e 404 avevano già la barra `sticky`, la Guida Operativa quella di Starlight.
+- **Tema chiaro, scuro o sistema** (08/12/2026): `public/tema.js`, caricato nel `<head>` senza `defer` (niente lampo
+  del tema sbagliato), mette `data-theme` sull'`<html>` e fa funzionare `src/components/TemaSelect.astro` (pulsante
+  tondo con l'icona; il menu vero è un `<select>` invisibile sopra). Usa la stessa chiave di Starlight
+  (`starlight-theme` in localStorage: `dark`, `light` o vuoto = sistema), quindi la scelta vale in tutto il sito.
+  Predefinito: sistema. Senza script il sito resta scuro. Colori chiari in `public/style.css`
+  (`:root[data-theme='light']`); la testata con le schermate resta sempre scura perché l'app è scura. Nella Guida
+  Operativa c'è il selettore di Starlight, con «Sistema» al posto di «Automatico» (`src/content/i18n/it.json`).
+- **Schema client-server** (08/12/2026): `src/components/Architettura.astro` (HTML, non un'immagine: si legge sul
+  telefono e segue il tema), stili in `public/architettura.css` collegati dal componente, così vanno bene con la CSP
+  rigida della home e in Starlight. È nella home («Come funziona», sotto il riquadro della beta) e nella Guida
+  Operativa in Introduzione › Cos'è DoveLoFanno. Tre colonne (da internet, a casa tua, dove lo usi) che vanno una
+  sotto l'altra quando lo schema è stretto (container query, non la larghezza dello schermo).
+- **«Perché usarlo» con il titolo fermo** (09/12/2026, Antonio dopo aver visto accenture.com): il titolo grande resta
+  al centro (sticky) e le sei schede gli scorrono sopra alternate a sinistra e a destra, ognuna con uno spostamento
+  diverso (`--spd`) per dare profondità. Solo CSS (`.h-why` in `public/style.css`); senza `animation-timeline` o con
+  «riduci le animazioni» resta la griglia a due colonne.
 - Nessuna risorsa esterna (caratteri di sistema). Content-Security-Policy in `public/_headers`: rigida per home, installazione e
   404 (niente in linea). Il manuale ne ha una sua, che `tools/csp-headers.mjs` calcola dopo la compilazione dalle
   pagine vere e scrive nell'intestazione di `/manuale/*`: gli script e i blocchi `<style>` in linea di Starlight (tema,
@@ -60,6 +80,12 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   sono le schermate del video promozionale. Locandine e loghi sono veri: scelta di Antonio del 04/12, uso
   descrittivo come negli altri progetti open source, con la nota di indipendenza (non affiliato, marchi e locandine
   dei rispettivi proprietari) nel piede di home, installazione e manuale (`src/components/Footer.astro`) e nel README.
+  **Rifatte l'08/12/2026** (0.6.3-dev) con lo stesso metodo e le stesse inquadrature: profilo Marco, nomi e percorsi
+  sostituiti nelle risposte JSON, anteprima della guida spenta (niente fotogrammi di canali veri), primo avvio su un
+  secondo server vuoto sulla porta 8766 (cartella dati in /tmp), ritagliato sul riquadro della procedura. Prese a
+  mezzanotte: «La mia lista» mostra «Ancora stasera» e il film di stanotte. `scheda-inprogramma.webp` è rimasta quella
+  del 04/12 perché sul server di prova non c'erano registrazioni in programma. Le immagini della home hanno `?v=2`
+  nell'indirizzo (cache di Cloudflare e dei browser): a ogni rifacimento aumentare il numero.
 - **Video promozionale (04/12/2026).** Nella home, sopra «Come si presenta», compare solo con `ready: true` in
   `src/data/promo.json`. I file stanno su R2 in `download.dovelofanno.it/media/` (Pages accetta file fino a 25 MB);
   `media-src` in `public/_headers` permette quel dominio. Lettore HTML5 con copertina (`public/img/promo.jpg`),
@@ -78,7 +104,7 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
 **Stato al 27/11/2026.** Fatto: impianto Starlight, home e beta portate in Astro, `release.json`, controllo dei
 collegamenti e della CSP, `llms.txt`, prime pagine del manuale (introduzione e primi passi). Decisi con Antonio:
 Starlight (la prova sulla CSP è sopra), sezione **«Manuale»** (`/manuale/`, non «Guida», che si confonde con la Guida
-TV), installazione pubblica in `/installa/` (27/11/2026, prima `/beta` dietro Access). Da fare: le altre pagine del
+TV; dall'08/12/2026 si chiama «Guida Operativa», scelta di Antonio), installazione pubblica in `/installa/` (27/11/2026, prima `/beta` dietro Access). Da fare: le altre pagine del
 manuale a gruppi, i moduli (Pages Functions), le schermate con Playwright e dati finti (oggi la home mostra locandine
 vere), `_redirects` quando un indirizzo cambia, `/novita/` pubblica e le pagine fuori dal manuale.
 

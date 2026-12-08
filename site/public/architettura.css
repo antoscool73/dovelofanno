@@ -1,0 +1,88 @@
+/* Schema client-server (src/components/Architettura.astro), nella home e nella Guida Operativa. Colori propri, scuri
+   o chiari secondo data-theme sull'<html> (lo mettono /tema.js e Starlight). Tre colonne sui computer, una sotto
+   l'altra quando lo spazio è poco (telefono, Guida Operativa), con le frecce che girano. */
+.arch {
+  --a-bg: #11151c; --a-card: #161a21; --a-line: #2a313d; --a-text: #f2f4f7; --a-text-2: #c9d0db; --a-muted: #a7b0be;
+  --a-blue: #6e9bff; --a-green: #34c77b; --a-green-text: #8fe3b5; --a-green-soft: rgba(52, 199, 123, 0.14);
+  --a-blue-soft: rgba(110, 155, 255, 0.16); --a-orange-text: #ffb27a; --a-orange-soft: rgba(245, 162, 93, 0.16);
+  --a-home: linear-gradient(160deg, #1d2640 0%, #161a21 80%); --a-rec: #ff5a5f;
+  margin: 0; padding: 22px; border-radius: 16px; background: var(--a-bg); border: 1px solid var(--a-line);
+  color: var(--a-text-2); font-size: 15px; line-height: 1.45;
+}
+:root[data-theme='light'] .arch {
+  --a-bg: #f3f5f9; --a-card: #ffffff; --a-line: #d5dbe4; --a-text: #141821; --a-text-2: #3a4250; --a-muted: #5f6877;
+  --a-blue: #2c5bd1; --a-green: #1f8a52; --a-green-text: #17693e; --a-green-soft: rgba(31, 138, 82, 0.12);
+  --a-blue-soft: rgba(44, 91, 209, 0.1); --a-orange-text: #a24e0c; --a-orange-soft: rgba(245, 162, 93, 0.2);
+  --a-home: linear-gradient(160deg, #e4ebfb 0%, #ffffff 80%); --a-rec: #d63c41;
+}
+.arch * { box-sizing: border-box; }
+.arch-cols { display: grid; grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1.15fr) 64px minmax(0, 1fr); align-items: stretch; }
+.arch-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.arch .arch-head { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; color: var(--a-text); font-weight: 700; font-size: 16px; }
+.arch-step {
+  display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--a-blue-soft); color: var(--a-blue); font-size: 13px; font-weight: 700;
+}
+.arch ul { list-style: none; margin: 0; padding: 0; }
+.arch .arch-list { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.arch .arch-list li {
+  position: relative; display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px;
+  border-radius: 10px; background: var(--a-card); border: 1px solid var(--a-line); flex: 1;
+}
+.arch-list li > span { flex: 1; min-width: 0; color: var(--a-text-2); font-size: 14px; }
+.arch-list strong { display: block; color: var(--a-text); font-size: 15px; }
+.arch-ico {
+  width: 24px; height: 24px; flex: 0 0 auto; fill: none; stroke: var(--a-blue); stroke-width: 1.7;
+  stroke-linecap: round; stroke-linejoin: round; margin-top: 1px;
+}
+.arch-ico.rec { stroke: var(--a-rec); }
+.arch-tag {
+  position: absolute; top: 8px; right: 8px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 1;
+  padding: 4px 7px; border-radius: 999px; white-space: nowrap;
+}
+.arch-tag.auto { background: var(--a-blue-soft); color: var(--a-blue); }
+.arch-tag.adv { background: var(--a-green-soft); color: var(--a-green-text); }
+.arch-tag.opt { background: transparent; color: var(--a-muted); border: 1px dashed var(--a-line); }
+.arch-list li:has(.arch-tag) > span { padding-right: 78px; }
+
+.arch-home {
+  padding: 14px; border-radius: 14px; background: var(--a-home); border: 2px solid var(--a-green);
+}
+.arch-server { display: flex; gap: 12px; align-items: flex-start; }
+.arch-server img { border-radius: 10px; flex: 0 0 auto; }
+.arch-server strong { display: block; color: var(--a-text); font-size: 17px; }
+.arch-server span { font-size: 14px; }
+.arch-server b { color: var(--a-text); }
+.arch .arch-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.arch .arch-chips li {
+  margin: 0; padding: 5px 10px; border-radius: 999px; background: var(--a-card); border: 1px solid var(--a-line);
+  color: var(--a-text); font-size: 13px; font-weight: 600;
+}
+.arch-disk {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: auto; padding: 10px 12px; border-radius: 10px;
+  background: var(--a-card); border: 1px dashed var(--a-line); font-size: 14px;
+}
+
+/* collegamenti tra le colonne: una freccia (da internet verso casa) e una doppia (casa ↔ dispositivi) */
+.arch-link { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
+.arch-link small { color: var(--a-muted); font-size: 11.5px; text-align: center; line-height: 1.2; }
+.arch-arrow { position: relative; display: block; width: 100%; height: 2px; background: var(--a-blue); }
+.arch-arrow::after, .arch-arrow.both::before {
+  content: ''; position: absolute; top: 50%; width: 9px; height: 9px; border: solid var(--a-blue); border-width: 2px 2px 0 0;
+}
+.arch-arrow::after { right: 0; transform: translateY(-50%) rotate(45deg); }
+.arch-arrow.both::before { left: 0; transform: translateY(-50%) rotate(-135deg); }
+
+/* la disposizione la decide la larghezza dello schema (nella Guida Operativa la colonna del testo è stretta) */
+.arch { container-type: inline-size; }
+@container (max-width: 820px) {
+  .arch-cols { grid-template-columns: minmax(0, 1fr); }
+  .arch .arch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+  .arch-link { flex-direction: row; padding: 8px 0; height: 56px; }
+  .arch-arrow { width: 2px; height: 100%; }
+  .arch-arrow::after { right: auto; left: 50%; top: auto; bottom: 0; transform: translateX(-50%) rotate(135deg); }
+  .arch-arrow.both::before { left: 50%; top: 0; transform: translateX(-50%) rotate(-45deg); }
+  .arch-link small { text-align: left; }
+  .arch-disk { margin-top: 0; }
+}
+@media (max-width: 560px) { .arch { padding: 14px; } }

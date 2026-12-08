@@ -5,6 +5,8 @@ sidebar:
   order: 1
 ---
 
+import Architettura from '../../../../components/Architettura.astro';
+
 DoveLoFanno mette insieme guida TV, servizi di streaming e i film che hai in casa, e ti dice cosa guardare e dove.
 
 ## Come è fatto
@@ -12,6 +14,12 @@ DoveLoFanno mette insieme guida TV, servizi di streaming e i film che hai in cas
 DoveLoFanno si installa **una volta sola** su un apparecchio di casa che resta sempre acceso: un NAS (Synology,
 QNAP e simili, con Docker), un mini-PC, un Raspberry Pi o un PC Windows. Poi lo usi come un sito, dal browser di
 qualunque computer, telefono o tablet collegato al Wi-Fi di casa. Non c'è niente da installare sul telefono.
+
+<Architettura />
+
+È un'architettura **client-server**: il server lavora a casa tua anche quando nessuno lo guarda (scarica la guida,
+registra, controlla gli avvisi); computer, telefono e tablet sono solo finestre sul server, e vedono tutti le stesse
+liste e le stesse registrazioni.
 
 ## Cosa ti serve
 

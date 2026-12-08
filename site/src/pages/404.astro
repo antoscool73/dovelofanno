@@ -1,5 +1,6 @@
 ---
 // Pagina non trovata, per tutto il sito (Starlight ha la sua disattivata: disable404Route in astro.config.mjs).
+import TemaSelect from '../components/TemaSelect.astro';
 ---
 <!doctype html>
 <html lang="it">
@@ -9,18 +10,20 @@
 <meta name="robots" content="noindex">
 <title>Pagina non trovata · DoveLoFanno</title>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=8">
+<script is:inline src="/tema.js?v=1"></script>
+<link rel="stylesheet" href="/style.css?v=12">
 </head>
 <body>
 <header class="bar">
   <div class="wrap bar-in">
     <a class="home" href="/" aria-label="DoveLoFanno, torna al sito"><img src="/favicon.svg" alt="" width="36" height="36"><b>Dove<span>Lo</span>Fanno</b></a>
+    <TemaSelect />
   </div>
 </header>
 <main class="wrap">
   <h1>Questa pagina non c'è</h1>
   <p class="lead">Forse l'indirizzo è sbagliato, o la pagina è stata spostata.</p>
-  <p><a href="/">Torna alla pagina iniziale</a> · <a href="/manuale/">Apri il manuale</a></p>
+  <p><a href="/">Torna alla pagina iniziale</a> · <a href="/manuale/">Apri la Guida Operativa</a></p>
 </main>
 </body>
 </html>

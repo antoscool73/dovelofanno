@@ -2,6 +2,8 @@
 // Home di dovelofanno.it (CSP rigida: solo file del sito, niente in linea). Lo script JSON-LD non viene eseguito.
 import Email from '../components/Email.astro';
 import Beacon from '../components/Beacon.astro';
+import TemaSelect from '../components/TemaSelect.astro';
+import Architettura from '../components/Architettura.astro';
 import promo from '../data/promo.json';
 const ld = {
   "@context": "https://schema.org",
@@ -25,7 +27,8 @@ const ld = {
 <title>DoveLoFanno: cosa guardare stasera tra guida TV, streaming e registrazioni</title>
 <meta name="description" content="Cosa guardare stasera e dove vederlo: guida TV, Netflix, Prime Video, Disney+ e i film che hai in casa in un posto solo. Registra la TV su NAS o PC. Gratis e libero.">
 <link rel="canonical" href="https://dovelofanno.it/">
-<meta name="theme-color" content="#0d1015">
+<meta name="theme-color" content="#0d1015" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f6f7f9" media="(prefers-color-scheme: light)">
 <!-- anteprima dei link (WhatsApp, Telegram, Facebook, X) -->
 <meta property="og:type" content="website">
 <meta property="og:locale" content="it_IT">
@@ -41,7 +44,8 @@ const ld = {
 <!-- dati strutturati per i motori di ricerca: non è uno script eseguito, la CSP non lo blocca -->
 <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/style.css?v=10">
+<script is:inline src="/tema.js?v=1"></script>
+<link rel="stylesheet" href="/style.css?v=13">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
 <script is:inline src="/promo.js?v=1" defer></script>
@@ -62,17 +66,18 @@ const ld = {
   <div class="h-wrap">
     <a class="h-logo" href="/"><img src="/favicon.svg" alt="" width="36" height="36"><b>Dove<span>Lo</span>Fanno</b></a>
     <nav class="h-nav" aria-label="Sito">
-      <a href="/manuale/">Manuale</a>
+      <a href="/manuale/">Guida Operativa</a>
       <a class="h-btn small" href="/installa/">Installa</a>
+      <TemaSelect />
     </nav>
   </div>
 </header>
 
 <section class="h-hero" aria-labelledby="titolo">
   <div class="h-collage" aria-hidden="true">
-    <img src="/img/lista.webp" alt=""><img src="/img/guida.webp" alt=""><img src="/img/opera.webp" alt="">
-    <img src="/img/cerca.webp" alt=""><img src="/img/lista.webp" alt=""><img src="/img/guida.webp" alt="">
-    <img src="/img/opera.webp" alt=""><img src="/img/cerca.webp" alt=""><img src="/img/lista.webp" alt="">
+    <img src="/img/lista.webp?v=2" alt=""><img src="/img/guida.webp?v=2" alt=""><img src="/img/opera.webp?v=2" alt="">
+    <img src="/img/cerca.webp?v=2" alt=""><img src="/img/lista.webp?v=2" alt=""><img src="/img/guida.webp?v=2" alt="">
+    <img src="/img/opera.webp?v=2" alt=""><img src="/img/cerca.webp?v=2" alt=""><img src="/img/lista.webp?v=2" alt="">
   </div>
   <div class="h-hero-in">
     <h1 id="titolo">La risposta a<br><em>stasera che si guarda?</em></h1>
@@ -80,7 +85,7 @@ const ld = {
     <p class="h-sub2">Gratis, senza account e senza pubblicità. Gira a casa tua.</p>
     <div class="h-cta">
       <a class="h-btn" href="/installa/">Installalo <span aria-hidden="true">›</span></a>
-      <a class="h-btn ghost" href="/manuale/">Leggi il manuale</a>
+      <a class="h-btn ghost" href="/manuale/">Leggi la Guida Operativa</a>
     </div>
   </div>
 </section>
@@ -97,6 +102,12 @@ const ld = {
     <div><strong>Gratis, libero e ancora in beta.</strong>
       <span>È un server che installi una volta su un NAS o su un PC sempre acceso. Poi lo usi dal browser, anche dal divano col telefono.</span></div>
   </aside>
+
+  <!-- schema client-server (08/12/2026): cosa sta a casa, cosa arriva da internet, da dove lo usi -->
+  <section class="h-arch" aria-labelledby="arch-t">
+    <h2 class="h-h2" id="arch-t">Come funziona</h2>
+    <Architettura />
+  </section>
 
   <!-- video promozionale (04/12/2026): compare solo con ready=true in src/data/promo.json; i file sono su R2 (media-src in _headers) -->
   {promo.ready && (
@@ -115,33 +126,36 @@ const ld = {
   <div class="h-row" role="list">
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">1</span>
-      <img src="/img/lista.webp" alt="La mia lista: il top per la serata in TV, su Netflix, Prime Video e Disney Plus, e sotto il film di stasera." width="1440" height="900" loading="lazy">
+      <img src="/img/lista.webp?v=2" alt="La mia lista: il top per la serata in TV, su Netflix, Prime Video e Disney Plus, e sotto il film di stasera." width="1440" height="900" loading="lazy">
       <figcaption><strong>La mia lista</strong>Il meglio di stasera in TV e nei tuoi abbonamenti, e i tuoi titoli.</figcaption>
     </figure>
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">2</span>
-      <img src="/img/guida.webp" alt="Guida TV a griglia: i canali in colonna e i programmi della serata, con generi e voti." width="1440" height="712" loading="lazy">
+      <img src="/img/guida.webp?v=2" alt="Guida TV a griglia: i canali in colonna e i programmi della serata, con generi e voti." width="1440" height="712" loading="lazy">
       <figcaption><strong>Guida TV</strong>Cinque giorni di programmi, con generi, voti, stagione ed episodio.</figcaption>
     </figure>
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">3</span>
-      <img src="/img/cerca.webp" alt="Ricerca dei film con Clint Eastwood ordinati per voto, ognuno con dove si vede: Prime Video, a pagamento o da farsi avvisare." width="1440" height="900" loading="lazy">
+      <img src="/img/cerca.webp?v=2" alt="Ricerca dei film con Clint Eastwood ordinati per voto, ognuno con dove si vede: in streaming, a pagamento o da farsi avvisare." width="1440" height="900" loading="lazy">
       <figcaption><strong>Cerca</strong>Un attore, un regista, un titolo: e per ognuno dove si vede adesso.</figcaption>
     </figure>
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">4</span>
-      <img src="/img/opera.webp" alt="Scheda di un film: locandina, trama, cast, voto e i pulsanti Registra, Trailer, Aggiungi alla mia lista, Avvisami." width="1440" height="900" loading="lazy">
+      <img src="/img/opera.webp?v=2" alt="Scheda di un film: locandina, trama, cast, voto e i pulsanti Registra, Trailer, Aggiungi alla mia lista, Avvisami." width="1440" height="900" loading="lazy">
       <figcaption><strong>Scheda</strong>Tutto su un titolo, e un clic per registrarlo o farti avvisare.</figcaption>
     </figure>
     <figure class="h-shot tall" role="listitem">
       <span class="h-num" aria-hidden="true">5</span>
-      <img src="/img/telefono.webp" alt="La mia lista sullo schermo di un telefono, con la barra delle pagine in basso." width="780" height="1560" loading="lazy">
+      <img src="/img/telefono.webp?v=2" alt="La mia lista sullo schermo di un telefono, con la barra delle pagine in basso." width="780" height="1560" loading="lazy">
       <figcaption><strong>Sul telefono</strong>Stessa app, dal divano, con la barra in basso come nelle app di streaming.</figcaption>
     </figure>
   </div>
   <p class="h-hint">Scorri di lato per vederle tutte.</p>
 
-  <h2 class="h-h2">Perché usarlo</h2>
+  <!-- «Perché usarlo» (09/12/2026, ispirato ad accenture.com): il titolo resta fermo al centro e le schede gli passano
+       sopra a velocità diverse. Solo CSS (public/style.css, .h-why); senza supporto resta la griglia di prima. -->
+  <section class="h-why" aria-labelledby="why-t">
+  <div class="h-why-stage"><h2 class="h-h2 h-why-t" id="why-t">Perché usarlo</h2></div>
   <div class="h-cards">
     <div class="h-card"><h3>Stasera, senza girare canali</h3><p>I film e i programmi della serata scelti secondo i tuoi gusti, con il voto IMDb accanto.</p><svg class="ico h-ico" aria-hidden="true"><use href="#i-moon"/></svg></div>
     <div class="h-card"><h3>TV, streaming e casa insieme</h3><p>Ti dice se un titolo passa in TV, se è su Netflix, Prime o Disney+, o se ce l'hai già sul NAS.</p><svg class="ico h-ico" aria-hidden="true"><use href="#i-stack"/></svg></div>
@@ -150,6 +164,7 @@ const ld = {
     <div class="h-card"><h3>Dal telefono, dal PC, dal tablet</h3><p>Si apre nel browser di qualunque dispositivo di casa. Niente app da installare.</p><svg class="ico h-ico" aria-hidden="true"><use href="#i-phone"/></svg></div>
     <div class="h-card"><h3>I tuoi dati restano a casa</h3><p>Niente account e niente cloud: il programma non manda nulla a nessuno, nemmeno a noi.</p><svg class="ico h-ico" aria-hidden="true"><use href="#i-home"/></svg></div>
   </div>
+  </section>
 
   <h2 class="h-h2">Domande frequenti</h2>
   <div class="h-faq">
@@ -182,7 +197,7 @@ const ld = {
 
 <footer class="h-wrap h-foot">
   <p>DoveLoFanno è software libero (GPL-3.0 o successive) e non fornisce canali né contenuti. ·
-    <Email to="info@dovelofanno.it" /> · <a href="/manuale/">Manuale</a> · <a href="/installa/">Installa</a> ·
+    <Email to="info@dovelofanno.it" /> · <a href="/manuale/">Guida Operativa</a> · <a href="/installa/">Installa</a> ·
     <a href="https://github.com/antoscool73/dovelofanno">Codice su GitHub</a> · <a href="https://github.com/antoscool73/dovelofanno/blob/main/CODE_SIGNING.md">Code signing policy</a> ·
     <a href="https://github.com/antoscool73/dovelofanno/blob/main/TRADEMARKS.md">DoveLoFanno™ e uso del marchio</a></p>
   <p>Le immagini mostrano l'app con la guida TV vera. Locandine, voti e dati dei film vengono da TMDB: questo prodotto
