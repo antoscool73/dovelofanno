@@ -58,6 +58,11 @@
   margin: 0; padding: 5px 10px; border-radius: 999px; background: var(--a-card); border: 1px solid var(--a-line);
   color: var(--a-text); font-size: 13px; font-weight: 600;
 }
+.arch-family {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 10px;
+  background: var(--a-card); border: 1px solid var(--a-line); font-size: 14px;
+}
+.arch-family strong { display: block; color: var(--a-text); font-size: 15px; }
 .arch-disk {
   display: flex; gap: 10px; align-items: flex-start; margin-top: auto; padding: 10px 12px; border-radius: 10px;
   background: var(--a-card); border: 1px dashed var(--a-line); font-size: 14px;

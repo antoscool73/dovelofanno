@@ -3,8 +3,8 @@
 // Guida Operativa. È HTML, non un'immagine: si legge anche sul telefono (in colonna) e segue il tema chiaro/scuro.
 // Stili in public/architettura.css, collegato qui: vale sia con la CSP rigida della home sia nella Guida Operativa.
 ---
-<link rel="stylesheet" href="/architettura.css?v=2">
-<figure class="arch not-content" role="group" aria-label="Schema di DoveLoFanno: da internet arrivano guida TV, dati dei film, playlist e avvisi; a casa tua il server li mette insieme; tu lo usi dal browser di computer, telefono e tablet.">
+<link rel="stylesheet" href="/architettura.css?v=3">
+<figure class="arch not-content" role="group" aria-label="Schema di DoveLoFanno: da internet arrivano guida TV, dati dei film e playlist, e il bot Telegram si collega nelle impostazioni; a casa tua il server li mette insieme per tutta la famiglia, ognuno col suo profilo; tu lo usi dal browser di computer, telefono e tablet e ricevi gli avvisi su Telegram anche fuori casa.">
   <div class="arch-cols">
     <div class="arch-col">
       <p class="arch-head"><span class="arch-step">1</span>Da internet</p>
@@ -26,7 +26,7 @@
         </li>
         <li>
           <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4.5 3 11.5l6 2 2 6.5 3.5-4.5 5 3.5z"/><path d="m9 13.5 8-6"/></svg>
-          <span><strong>Telegram</strong>Gli avvisi sul telefono anche fuori casa.</span>
+          <span><strong>Bot Telegram</strong>Lo crei tu e lo colleghi una volta nelle impostazioni.</span>
           <em class="arch-tag opt">Facoltativo</em>
         </li>
       </ul>
@@ -44,8 +44,12 @@
         </div>
       </div>
       <ul class="arch-chips">
-        <li>Guida e liste</li><li>Registrazioni</li><li>I tuoi film</li><li>Profili e avvisi</li>
+        <li>Guida e liste</li><li>Registrazioni</li><li>I tuoi film</li><li>Avvisi</li>
       </ul>
+      <div class="arch-family">
+        <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></svg>
+        <span><strong>Tutta la famiglia</strong>Ognuno col suo profilo, le sue liste e i suoi avvisi. Niente app da installare.</span>
+      </div>
       <div class="arch-disk">
         <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="6" rx="8" ry="2.8"/><path d="M4 6v12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8V6"/><path d="M4 12c0 1.5 3.6 2.8 8 2.8s8-1.3 8-2.8"/></svg>
         <span>Una cartella per registrazioni e film. Tutti i dati restano qui: niente account, niente cloud.</span>
@@ -66,8 +70,8 @@
           <span><strong>Telefono e tablet</strong>Dal divano, con la barra in basso come nelle app.</span>
         </li>
         <li>
-          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.5 14.2A4.5 4.5 0 0 1 21 18.5"/></svg>
-          <span><strong>Tutta la famiglia</strong>Ognuno col suo profilo. Niente app da installare.</span>
+          <svg class="arch-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4.5 3 11.5l6 2 2 6.5 3.5-4.5 5 3.5z"/><path d="m9 13.5 8-6"/></svg>
+          <span><strong>Telegram</strong>Gli avvisi sul telefono anche fuori casa.</span>
         </li>
       </ul>
     </div>
