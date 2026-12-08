@@ -45,7 +45,7 @@ const ld = {
 <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script is:inline src="/tema.js?v=1"></script>
-<link rel="stylesheet" href="/style.css?v=15">
+<link rel="stylesheet" href="/style.css?v=16">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
 <script is:inline src="/promo.js?v=1" defer></script>
@@ -92,24 +92,7 @@ const ld = {
 <div class="h-arc" aria-hidden="true"></div>
 
 <main class="h-wrap">
-  <!-- intro col jingle (23/11/2026, musica d'archi dal 24/11): parte muta da sola, col pulsante si rivede con l'audio -->
-  <figure class="h-intro">
-    <video id="intro" src="/intro.mp4?v=3" poster="/intro.jpg" muted playsinline preload="metadata" aria-label="Il logo di DoveLoFanno animato, con il jingle"></video>
-    <button type="button" id="intro-audio" class="h-intro-btn" aria-label="Guarda l'intro con l'audio"><span aria-hidden="true">🔊</span> Con l'audio</button>
-  </figure>
-  <aside class="h-banner">
-    <img src="/favicon.svg" alt="" width="52" height="52">
-    <div><strong>Gratis, libero e ancora in beta.</strong>
-      <span>È un server che installi una volta su un NAS o su un PC sempre acceso. Poi lo usi dal browser, anche dal divano col telefono.</span></div>
-  </aside>
-
-  <!-- schema client-server (08/12/2026): cosa sta a casa, cosa arriva da internet, da dove lo usi -->
-  <section class="h-arch" aria-labelledby="arch-t">
-    <h2 class="h-h2" id="arch-t">Come funziona</h2>
-    <Architettura />
-  </section>
-
-  <!-- video promozionale (04/12/2026): compare solo con ready=true in src/data/promo.json; i file sono su R2 (media-src in _headers) -->
+  <!-- video promozionale (04/12/2026; in cima dal 09/12 al posto del jingle): compare solo con ready=true in src/data/promo.json; i file sono su R2 (media-src in _headers) -->
   {promo.ready && (
     <section class="h-promo" aria-labelledby="promo-t">
       <h2 class="h-h2" id="promo-t">DoveLoFanno in {promo.durata}</h2>
@@ -121,6 +104,18 @@ const ld = {
       </video>
     </section>
   )}
+
+  <aside class="h-banner">
+    <img src="/favicon.svg" alt="" width="52" height="52">
+    <div><strong>Gratis, libero e ancora in beta.</strong>
+      <span>È un server che installi una volta su un NAS o su un PC sempre acceso. Poi lo usi dal browser, anche dal divano col telefono.</span></div>
+  </aside>
+
+  <!-- schema client-server (08/12/2026): cosa sta a casa, cosa arriva da internet, da dove lo usi -->
+  <section class="h-arch" aria-labelledby="arch-t">
+    <h2 class="h-h2" id="arch-t">Come funziona</h2>
+    <Architettura />
+  </section>
 
   <!-- «Come si presenta» (09/12/2026, richiesta di Antonio): scendendo, le schermate scorrono tutte di lato mentre la
        sezione resta ferma, poi la pagina riprende in verticale. Solo CSS (public/style.css, .h-show); senza supporto o con
@@ -172,6 +167,12 @@ const ld = {
     <div class="h-card"><h3>I tuoi dati restano a casa</h3><p>Niente account e niente cloud: il programma non manda nulla a nessuno, nemmeno a noi.</p><svg class="ico h-ico" aria-hidden="true"><use href="#i-home"/></svg></div>
   </div>
   </section>
+
+  <!-- intro col jingle (23/11/2026, musica d'archi dal 24/11; dal 09/12 in fondo, prima delle domande): parte muta da sola, col pulsante si rivede con l'audio -->
+  <figure class="h-intro">
+    <video id="intro" src="/intro.mp4?v=3" poster="/intro.jpg" muted playsinline preload="metadata" aria-label="Il logo di DoveLoFanno animato, con il jingle"></video>
+    <button type="button" id="intro-audio" class="h-intro-btn" aria-label="Guarda l'intro con l'audio"><span aria-hidden="true">🔊</span> Con l'audio</button>
+  </figure>
 
   <h2 class="h-h2">Domande frequenti</h2>
   <div class="h-faq">
