@@ -1,0 +1,8 @@
+---
+// Al posto del ThemeSelect di Starlight nella Guida Operativa (09/12/2026): lo stesso menu del tema del resto del sito.
+// Starlight lo mette nella barra in alto e in fondo al menu del telefono. Il tema al primo disegno lo mette già
+// Starlight (stessa chiave «starlight-theme»); /tema.js qui serve a far funzionare il menu.
+import TemaSelect from './TemaSelect.astro';
+---
+<TemaSelect />
+<script is:inline src="/tema.js?v=3" defer></script>

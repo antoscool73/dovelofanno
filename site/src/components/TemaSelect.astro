@@ -1,9 +1,10 @@
 ---
 // Scelta del tema (scuro, chiaro, sistema) nella barra di home, installazione e 404. Un pulsante tondo con l'icona della
 // scelta che apre un menu disegnato qui (09/12/2026: la tendina del sistema era brutta). Lo fa funzionare /tema.js, che
-// lo mostra togliendo «hidden»: senza script non compare. Stili in public/style.css (.tema). Nella Guida Operativa c'è
-// quello di Starlight, che usa la stessa memoria del browser.
+// lo mostra togliendo «hidden»: senza script non compare. Stili in public/tema.css, collegato qui. Nella Guida Operativa sostituisce il
+// selettore di Starlight (src/components/StarlightTema.astro) e usa la stessa memoria del browser.
 ---
+<link rel="stylesheet" href="/tema.css?v=1">
 <div class="tema" hidden data-choice="auto">
   <button type="button" class="tema-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Tema del sito" title="Tema del sito">
     <svg class="ico t-dark" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>

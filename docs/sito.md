@@ -42,11 +42,14 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   Firefox, ha sempre lo sfondo). Installazione e 404 avevano già la barra `sticky`, la Guida Operativa quella di Starlight.
 - **Tema chiaro, scuro o sistema** (08/12/2026): `public/tema.js`, caricato nel `<head>` senza `defer` (niente lampo
   del tema sbagliato), mette `data-theme` sull'`<html>` e fa funzionare `src/components/TemaSelect.astro` (pulsante
-  tondo con l'icona; il menu vero è un `<select>` invisibile sopra). Usa la stessa chiave di Starlight
+  tondo con l'icona che apre un menu disegnato, Scuro / Chiaro / Come il sistema, dal 09/12 al posto della tendina
+  del sistema; stili in `public/tema.css`). Usa la stessa chiave di Starlight
   (`starlight-theme` in localStorage: `dark`, `light` o vuoto = sistema), quindi la scelta vale in tutto il sito.
   Predefinito: sistema. Senza script il sito resta scuro. Colori chiari in `public/style.css`
-  (`:root[data-theme='light']`); la testata con le schermate resta sempre scura perché l'app è scura. Nella Guida
-  Operativa c'è il selettore di Starlight, con «Sistema» al posto di «Automatico» (`src/content/i18n/it.json`).
+  (`:root[data-theme='light']`); la testata con le schermate resta sempre scura perché l'app è scura. Dal 09/12 anche la
+  Guida Operativa usa lo stesso menu: `ThemeSelect` di Starlight sostituito da `src/components/StarlightTema.astro`
+  (barra in alto e, sul telefono, in fondo al menu, dove si apre verso l'alto); `tema.js` lì è caricato due volte e
+  prepara ogni menu una volta sola (`data-ready`).
 - **Schema client-server** (08/12/2026): `src/components/Architettura.astro` (HTML, non un'immagine: si legge sul
   telefono e segue il tema), stili in `public/architettura.css` collegati dal componente, così vanno bene con la CSP
   rigida della home e in Starlight. È nella home («Come funziona», sotto il riquadro della beta) e nella Guida

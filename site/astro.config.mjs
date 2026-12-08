@@ -19,7 +19,11 @@ export default defineConfig({
       title: 'DoveLoFanno',
       description: 'Guida Operativa di DoveLoFanno: cosa guardare stasera tra guida TV, streaming e registrazioni.',
       // logo come nella home e nella beta: icona 36 px e «Dove<span>Lo</span>Fanno» (src/components/SiteTitle.astro)
-      components: { SiteTitle: './src/components/SiteTitle.astro', Footer: './src/components/Footer.astro' },
+      components: {
+        SiteTitle: './src/components/SiteTitle.astro',
+        Footer: './src/components/Footer.astro',
+        ThemeSelect: './src/components/StarlightTema.astro', // stesso menu del tema del resto del sito (09/12/2026)
+      },
       favicon: '/favicon.svg',
       defaultLocale: 'root',
       locales: { root: { label: 'Italiano', lang: 'it' } },

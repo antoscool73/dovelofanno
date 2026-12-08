@@ -31,7 +31,8 @@
     Array.prototype.forEach.call(boxes, function (box) {
       var btn = box.querySelector('.tema-btn');
       var menu = box.querySelector('.tema-menu');
-      if (!btn || !menu) return;
+      if (!btn || !menu || box.getAttribute('data-ready')) return; // lo script può essere caricato due volte (Guida Operativa)
+      box.setAttribute('data-ready', '1');
       var items = menu.querySelectorAll('[data-value]');
 
       function mark(v) {
