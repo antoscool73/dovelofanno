@@ -1,6 +1,10 @@
 ---
 import Installa from '../../layouts/Installa.astro';
 import Email from '../../components/Email.astro';
+import DownloadRow from '../../components/DownloadRow.astro';
+import { version } from '../../lib/release';
+// Dal 09/12/2026 (scelta di Antonio) anche QNAP usa i .tar.gz del rilascio, come Synology: la guida di Container
+// Station 3 dà come formati importabili .tar, .tar.gz e .tgz. Prima restava sui .tar «classici» della 0.2.2.
 ---
 <Installa title="DoveLoFanno su QNAP" area="qnap">
   <h1>DoveLoFanno su un NAS QNAP</h1>
@@ -12,11 +16,9 @@ import Email from '../../components/Email.astro';
     <li><strong>Serve</strong>: l'accesso da amministratore al NAS (QTS o QuTS hero)</li>
   </ul>
   <div class="note warn">
-    <p><strong>Istruzioni provate da poco su un QNAP vero</strong> (TS-253A, Container Station 3.1.2). Se una voce ha
-      un nome diverso o qualcosa non torna, scrivimi cosa vedi (anche con uno screenshot) e le correggo.</p>
-    <p><strong>Su QNAP per ora c'è la versione 0.2.2</strong>, quella provata sul NAS: le versioni nuove arrivano su
-      questa pagina appena è sicuro che Container Station le importa. Fino ad allora DoveLoFanno ti avviserà di
-      aggiornamenti che qui non ci sono ancora: puoi ignorarli.</p>
+    <p><strong>Istruzioni provate su un QNAP vero</strong> (TS-253A, Container Station 3.1.2). Se una voce ha un nome
+      diverso o qualcosa non torna, scrivimi cosa vedi (anche con uno screenshot) e le correggo. In particolare, se
+      Container Station non accetta il file <code>.tar.gz</code>, fammelo sapere.</p>
   </div>
 
   <section id="prima">
@@ -37,25 +39,12 @@ import Email from '../../components/Email.astro';
   <section id="scarica">
     <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-down"/></svg>Scarica</h2>
     <p>Scarica sul computer da cui stai lavorando <strong>uno</strong> dei due file, quello del tuo processore. È grande:
-      ci vuole qualche minuto. Non aprirlo e non decomprimerlo. Per QNAP serve proprio questo file: quello della pagina
-      Linux non va bene (Container Station non lo riconosce).</p>
+      ci vuole qualche minuto. Non aprirlo e non decomprimerlo: Container Station lo legge così com'è.</p>
     <table class="dl">
       <thead><tr><th></th><th>File</th><th>Processore</th><th>Dimensione</th></tr></thead>
       <tbody>
-        <tr>
-          <td class="ic"><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-nas4"/></svg></td>
-          <td><a href="https://download.dovelofanno.it/prova-qnap/0.2.2/dovelofanno-0.2.2-docker-amd64-classico.tar">dovelofanno-0.2.2-docker-amd64-classico.tar</a>
-            <div class="hash" data-hash="docker-amd64">SHA-256 b78d3cb9e2523fb2765ef16c55bb822c5205de7dfa81dc68058a3c9fe717b4f8</div></td>
-          <td>Intel o AMD (la maggior parte dei QNAP)</td>
-          <td class="size" data-size="docker-amd64">673 MB</td>
-        </tr>
-        <tr>
-          <td class="ic"><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-nas4"/></svg></td>
-          <td><a href="https://download.dovelofanno.it/prova-qnap/0.2.2/dovelofanno-0.2.2-docker-arm64-classico.tar">dovelofanno-0.2.2-docker-arm64-classico.tar</a>
-            <div class="hash" data-hash="docker-arm64">SHA-256 edace57a3488b0bfec5064edb9fb7162698db79475bd27555aa56c35ba2fbd49</div></td>
-          <td>ARM a 64 bit (alcuni modelli economici)</td>
-          <td class="size" data-size="docker-arm64">687 MB</td>
-        </tr>
+        <DownloadRow k="docker-amd64" icon="i-nas4" cpu="Intel o AMD (la maggior parte dei QNAP)" />
+        <DownloadRow k="docker-arm64" icon="i-nas4" cpu="ARM a 64 bit (alcuni modelli economici)" />
       </tbody>
     </table>
   </section>
@@ -69,10 +58,10 @@ import Email from '../../components/Email.astro';
         <span class="expect"><code>Container › dovelofanno</code> con dentro <code>data</code> e
         <code>registrazioni</code>, vuote.</span></li>
       <li><strong>L'immagine.</strong> Apri <strong>Container Station</strong> e, nel menu a sinistra,
-        <strong>Immagine</strong> › <strong>Importa</strong>; scegli il file scaricato. Attenzione: anche la sezione
+        <strong>Immagine</strong> › <strong>Importa</strong>; scegli il file <code>.tar.gz</code> scaricato. Attenzione: anche la sezione
         <strong>Container</strong> ha un pulsante «Importa», ma serve ad altro e dà «Invalid File Format».
         <span class="expect">il caricamento richiede qualche minuto; poi nell'elenco compare <code>dovelofanno</code>
-        con la versione <code>0.2.2</code>.</span>
+        con la versione <code>{version}</code>.</span>
         <strong>Non avviarla</strong> con il pulsante ▶ accanto all'immagine: il container lo crea da solo
         l'applicazione del passo successivo, con le cartelle e la porta giuste.</li>
       <li><strong>L'applicazione.</strong> Container Station › <strong>Applicazioni</strong> › <strong>Crea</strong>.
@@ -80,7 +69,7 @@ import Email from '../../components/Email.astro';
         esattamente questo (gli spazi all'inizio delle righe contano):
 <pre><code>services:
   dovelofanno:
-    image: dovelofanno:0.2.2
+    image: dovelofanno:{version}
     container_name: dovelofanno
     restart: unless-stopped
     ports:
@@ -130,7 +119,7 @@ import Email from '../../components/Email.astro';
     <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-sync"/></svg>Aggiornare e togliere</h2>
     <p><strong>Aggiornare</strong>: quando DoveLoFanno avvisa che c'è una versione nuova, torna su questa pagina e scarica
       il nuovo file. Poi importalo in Container Station › Immagine › Importa, apri l'applicazione <code>dovelofanno</code>, cambia
-      il numero nella riga <code>image</code> (per esempio da <code>dovelofanno:0.2.2</code> al numero nuovo) e salva:
+      il numero nella riga <code>image</code> (per esempio da <code>dovelofanno:{version}</code> al numero nuovo) e salva:
       l'applicazione riparte con la versione nuova. Dati, liste e registrazioni restano.</p>
     <p><strong>Togliere</strong>: Container Station › Applicazioni › <code>dovelofanno</code> › Elimina, poi in Immagine
       elimina <code>dovelofanno</code>. La cartella <code>Container/dovelofanno</code> con dati e registrazioni resta:

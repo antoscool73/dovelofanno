@@ -31,8 +31,10 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   `python tools/r2-cleanup.py --listing elenco.json` (uscita di `aws s3api list-objects-v2`).
 - A ogni versione nuova, finito `release.yml`: `python tools/site-release.py vX.Y.Z`. Scarica il `release.json` che
   `release.yml` allega al rilascio (nomi, byte, SHA-256) in `site/src/data/release.json`, da cui le pagine di installazione
-  prendono versione, collegamenti, dimensioni (MB decimali) e impronte. Eccezione: la pagina QNAP resta sui file
-  «classici» della 0.2.2 (`prova-qnap/`) finché non è provato che Container Station importa i `.tar.gz` del rilascio.
+  prendono versione, collegamenti, dimensioni (MB decimali) e impronte. Anche la pagina QNAP: fino al 09/12/2026
+  restava sui `.tar` «classici» della 0.2.2 (`prova-qnap/`, ancora su R2 e protetta da `tools/r2-cleanup.py`); poi
+  Antonio ha scelto di fidarsi della guida di Container Station 3, che importa `.tar`, `.tar.gz` e `.tgz` (da
+  Immagine › Importa). L'importazione di un `.tar.gz` su un QNAP vero non è ancora stata provata.
 - `public/version.json`: l'ultima versione pubblicata, letta una volta al giorno da ogni server (Impostazioni ›
   Aggiornamenti). Lo scrive `python tools/changelog.py` da `CHANGELOG.md` nel commit del tag: `release.yml` si ferma se
   non coincide con il tag. Pages lo pubblica appena il commit arriva su `main`, quindi qualche minuto prima che i file
