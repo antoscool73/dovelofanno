@@ -111,19 +111,38 @@ p code, li code { overflow-wrap: anywhere; }
   .h-nav { gap: 12px; }
 }
 
-/* Scelta del tema (src/components/TemaSelect.astro): un pulsante tondo con l'icona della scelta; il menu vero è sopra,
-   invisibile, così si apre quello del sistema e si usa anche da tastiera. */
-.tema { position: relative; display: inline-flex; width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; border: 1px solid currentColor; color: inherit; opacity: 0.85; }
+/* Scelta del tema (src/components/TemaSelect.astro): un pulsante tondo con l'icona della scelta che apre un menu
+   (09/12/2026, al posto della tendina del sistema). */
+.tema { position: relative; display: inline-flex; flex: 0 0 auto; color: inherit; }
 .tema[hidden] { display: none; }
-.tema:hover, .tema:focus-within { opacity: 1; }
-.tema:focus-within { outline: 3px solid rgba(110, 155, 255, 0.6); outline-offset: 2px; }
-.tema .ico { display: none; margin: auto; width: 20px; height: 20px; vertical-align: 0; }
-.tema[data-choice='dark'] .t-dark, .tema[data-choice='light'] .t-light, .tema[data-choice='auto'] .t-auto { display: block; }
-.tema select {
-  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
-  font: inherit; font-size: 16px; border: 0; margin: 0; -webkit-appearance: none; appearance: none;
+.tema-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0;
+  border-radius: 50%; border: 1px solid currentColor; background: transparent; color: inherit; opacity: 0.85; cursor: pointer;
 }
-.tema option { color: var(--text); background: var(--card); }
+.tema-btn:hover, .tema-btn[aria-expanded='true'] { opacity: 1; background: rgba(127, 127, 127, 0.14); }
+.tema-btn:focus-visible { outline: 3px solid rgba(110, 155, 255, 0.6); outline-offset: 2px; }
+.tema-btn .ico { display: none; width: 20px; height: 20px; }
+.tema[data-choice='dark'] .t-dark, .tema[data-choice='light'] .t-light, .tema[data-choice='auto'] .t-auto { display: block; }
+.tema-menu {
+  position: absolute; top: calc(100% + 10px); right: 0; z-index: 60; min-width: 210px; padding: 6px;
+  border-radius: 14px; background: var(--card); border: 1px solid var(--line-strong); color: var(--text);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+}
+.tema-menu[hidden] { display: none; }
+.tema-menu .tema-title {
+  margin: 4px 10px 6px; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+}
+.tema-menu button {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 42px; padding: 0 12px; border: 0;
+  border-radius: 9px; background: transparent; color: var(--text); font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+.tema-menu button span { flex: 1; }
+.tema-menu button .ico { width: 19px; height: 19px; color: var(--text-2); }
+.tema-menu button:hover, .tema-menu button:focus-visible { background: var(--hover); outline: none; }
+.tema-menu button[aria-checked='true'] { color: var(--green-text); font-weight: 600; }
+.tema-menu button[aria-checked='true'] .ico { color: var(--green-text); }
+.tema-menu .tema-ok { visibility: hidden; }
+.tema-menu button[aria-checked='true'] .tema-ok { visibility: visible; }
 
 .h-btn {
   display: inline-flex; align-items: center; gap: 8px; background: var(--green); color: #0b1a12;
@@ -386,7 +405,7 @@ section.h-arch { padding: 0; border: 0; }
 /* barra delle pagine di installazione e 404: il tema in fondo a destra */
 header.bar .tema { margin-left: auto; color: var(--text-2); }
 header.bar nav.areas + .tema { margin-left: 4px; }
-@media (max-width: 720px) { header.bar .tema { width: 34px; height: 34px; } }
+@media (max-width: 720px) { header.bar .tema-btn { width: 34px; height: 34px; } }
 @media (max-width: 480px) { header.bar .tag { display: none; } }
 
 /* «Perché usarlo» (09/12/2026, richiesta di Antonio dopo aver visto accenture.com): il titolo grande resta fermo al

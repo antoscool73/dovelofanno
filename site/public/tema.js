@@ -25,20 +25,57 @@
     else if (light.addListener) light.addListener(onSystem);
   }
 
-  // il selettore nella barra (class="tema", nascosto finché lo script non c'è)
+  // il selettore nella barra (class="tema", nascosto finché lo script non c'è): pulsante + menu
   document.addEventListener('DOMContentLoaded', function () {
     var boxes = document.querySelectorAll('.tema');
     Array.prototype.forEach.call(boxes, function (box) {
-      var sel = box.querySelector('select');
-      if (!sel) return;
-      sel.value = stored();
-      box.setAttribute('data-choice', sel.value);
-      box.hidden = false;
-      sel.addEventListener('change', function () {
-        var v = sel.value === 'light' || sel.value === 'dark' ? sel.value : 'auto';
-        try { localStorage.setItem(KEY, v === 'auto' ? '' : v); } catch (e) { /* navigazione privata: vale solo qui */ }
+      var btn = box.querySelector('.tema-btn');
+      var menu = box.querySelector('.tema-menu');
+      if (!btn || !menu) return;
+      var items = menu.querySelectorAll('[data-value]');
+
+      function mark(v) {
         box.setAttribute('data-choice', v);
-        apply(v);
+        Array.prototype.forEach.call(items, function (it) {
+          it.setAttribute('aria-checked', it.getAttribute('data-value') === v ? 'true' : 'false');
+        });
+      }
+      function open() {
+        menu.hidden = false;
+        btn.setAttribute('aria-expanded', 'true');
+        var cur = menu.querySelector('[aria-checked="true"]') || items[0];
+        cur.focus();
+        document.addEventListener('pointerdown', outside, true);
+      }
+      function close(focusBtn) {
+        menu.hidden = true;
+        btn.setAttribute('aria-expanded', 'false');
+        document.removeEventListener('pointerdown', outside, true);
+        if (focusBtn) btn.focus();
+      }
+      function outside(e) { if (!box.contains(e.target)) close(false); }
+
+      mark(stored());
+      box.hidden = false;
+
+      btn.addEventListener('click', function () { if (menu.hidden) open(); else close(true); });
+      Array.prototype.forEach.call(items, function (it) {
+        it.addEventListener('click', function () {
+          var v = it.getAttribute('data-value');
+          try { localStorage.setItem(KEY, v === 'auto' ? '' : v); } catch (e) { /* navigazione privata: vale solo qui */ }
+          mark(v);
+          apply(v);
+          close(true);
+        });
+      });
+      box.addEventListener('keydown', function (e) {
+        if (menu.hidden) return;
+        var list = Array.prototype.slice.call(items);
+        var i = list.indexOf(document.activeElement);
+        if (e.key === 'Escape') { e.preventDefault(); close(true); }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); list[(i + 1) % list.length].focus(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); list[(i - 1 + list.length) % list.length].focus(); }
+        else if (e.key === 'Tab') { close(false); }
       });
     });
   });
