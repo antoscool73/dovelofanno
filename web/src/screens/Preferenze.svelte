@@ -137,7 +137,9 @@
     try { prefs = await api.notifyPrefs(p.id); } catch (e) { error = e instanceof ApiError ? e.message : 'Preferenze delle notifiche non lette'; }
   }
   loadPrefs();
-  const shownPrefs = $derived(prefs.filter((x) => kindLabels[x.kind] && !(x.kind === 'system' && session.profile?.isChild)));
+  // quelle sempre nella campanella (non modificabili nel sito) in fondo (08/12/2026, Antonio)
+  const shownPrefs = $derived(prefs.filter((x) => kindLabels[x.kind] && !(x.kind === 'system' && session.profile?.isChild))
+    .sort((a, b) => Number(a.webLocked) - Number(b.webLocked)));
   async function setPref(kind: string, channel: 'web' | 'telegram', on: boolean) {
     const p = session.profile;
     if (!p) return;
