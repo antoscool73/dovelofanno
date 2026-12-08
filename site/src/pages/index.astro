@@ -45,7 +45,7 @@ const ld = {
 <script type="application/ld+json" is:inline set:html={JSON.stringify(ld)}></script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <script is:inline src="/tema.js?v=1"></script>
-<link rel="stylesheet" href="/style.css?v=14">
+<link rel="stylesheet" href="/style.css?v=15">
 <script is:inline src="/carosello.js?v=1" defer></script>
 <script is:inline src="/intro.js?v=2" defer></script>
 <script is:inline src="/promo.js?v=1" defer></script>
@@ -122,7 +122,12 @@ const ld = {
     </section>
   )}
 
-  <h2 class="h-h2">Come si presenta</h2>
+  <!-- «Come si presenta» (09/12/2026, richiesta di Antonio): scendendo, le schermate scorrono tutte di lato mentre la
+       sezione resta ferma, poi la pagina riprende in verticale. Solo CSS (public/style.css, .h-show); senza supporto o con
+       «riduci le animazioni» resta la fila che si scorre a mano. -->
+  <section class="h-show" aria-labelledby="show-t">
+  <div class="h-show-stage">
+  <h2 class="h-h2" id="show-t">Come si presenta</h2>
   <div class="h-row" role="list">
     <figure class="h-shot" role="listitem">
       <span class="h-num" aria-hidden="true">1</span>
@@ -151,6 +156,8 @@ const ld = {
     </figure>
   </div>
   <p class="h-hint">Scorri di lato per vederle tutte.</p>
+  </div>
+  </section>
 
   <!-- «Perché usarlo» (09/12/2026, ispirato ad accenture.com): il titolo resta fermo al centro e le schede gli passano
        sopra a velocità diverse. Solo CSS (public/style.css, .h-why); senza supporto resta la griglia di prima. -->

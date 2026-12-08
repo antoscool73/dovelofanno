@@ -56,6 +56,11 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   al centro (sticky) e le sei schede gli scorrono sopra alternate a sinistra e a destra, ognuna con uno spostamento
   diverso (`--spd`) per dare profondità. Solo CSS (`.h-why` in `public/style.css`); senza `animation-timeline` o con
   «riduci le animazioni» resta la griglia a due colonne.
+- **«Come si presenta» in orizzontale** (09/12/2026, Antonio): la sezione è alta 260svh, il palco resta fermo sotto la
+  barra e scendendo la fila delle schermate scorre tutta di lato (`translateX(calc(-100% + 100cqw))` legato alla
+  `view-timeline` della sezione); finita la fila la pagina riprende in verticale. La fila arriva ai bordi della finestra
+  (`overflow-x: clip` su html e body della home). Senza supporto o con «riduci le animazioni» resta la fila a scorrimento
+  manuale. In basso a destra c'è il pulsante «torna all'inizio» (`.h-totop`), che compare dopo 400-560 px.
 - Nessuna risorsa esterna (caratteri di sistema). Content-Security-Policy in `public/_headers`: rigida per home, installazione e
   404 (niente in linea). Il manuale ne ha una sua, che `tools/csp-headers.mjs` calcola dopo la compilazione dalle
   pagine vere e scrive nell'intestazione di `/manuale/*`: gli script e i blocchi `<style>` in linea di Starlight (tema,

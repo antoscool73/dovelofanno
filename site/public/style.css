@@ -461,3 +461,35 @@ section.h-why { padding: 0; border: 0; }
   .h-totop { animation: h-totop-show linear both; animation-timeline: scroll(root); animation-range: 400px 560px; }
 }
 @media (prefers-reduced-motion: reduce) { .h-totop { transition: none; } }
+
+/* «Come si presenta» con scorrimento orizzontale (09/12/2026). La sezione è alta 260svh; dentro, il palco resta fermo
+   sotto la barra e la fila delle schermate si sposta a sinistra quanto serve per mostrarle tutte (100% = la fila,
+   100cqw = il palco), legata allo scorrimento della sezione. Finita la fila la pagina riprende a scendere. */
+@supports (animation-timeline: view()) and (width: 1cqw) {
+  @media (prefers-reduced-motion: no-preference) {
+    .h-show { height: 260svh; view-timeline: --show block; }
+    /* la fila esce dai margini fino ai bordi della finestra: il taglio lo fa la pagina (overflow-x: clip, che non rompe
+       sticky), non il palco */
+    html:has(body.home-page), .home-page { overflow-x: clip; }
+    .h-show-stage {
+      --sh: min(46svh, 420px);
+      position: sticky; top: 68px; height: calc(100svh - 68px); display: flex; flex-direction: column;
+      justify-content: center; container-type: inline-size;
+    }
+    .h-show .h-shot { flex-basis: min(82vw, calc(var(--sh) * 1.6 + 46px)); }
+    .h-show .h-shot.tall { flex-basis: max(calc(var(--sh) * 0.5 + 46px), 230px); }
+    .h-show .h-shot img { height: var(--sh); }
+    .h-show .h-shot.tall img { width: calc(var(--sh) * 0.5); }
+    .h-show .h-num { top: calc(var(--sh) / 2 - 20px); }
+    .h-show .h-row {
+      overflow: visible; scroll-snap-type: none; width: max-content; padding-right: 8px;
+      animation: h-show-x linear both; animation-timeline: --show; animation-range: contain 0% contain 100%;
+    }
+    @keyframes h-show-x { from { transform: none; } to { transform: translateX(calc(-100% + 100cqw)); } }
+    .h-show .h-hint { display: none; }
+  }
+  @media (prefers-reduced-motion: no-preference) and (max-width: 700px) {
+    .h-show-stage { --sh: min(40svh, 46vw); }
+    .h-show .h-shot.tall { flex-basis: max(calc(var(--sh) * 0.5 + 36px), 200px); }
+  }
+}
