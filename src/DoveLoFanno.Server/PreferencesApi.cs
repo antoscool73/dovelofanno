@@ -239,22 +239,24 @@ public static class PreferencesApi
             .WithSummary("Cambia margini, formato, limiti, regione della famiglia o segna fatto il primo avvio")
             .Produces<GeneralSettings>().Produces<ApiError>(StatusCodes.Status400BadRequest);
 
-        set.MapGet("/notifications", async (ServerContext ctx, CancellationToken ct) =>
+        set.MapGet("/notifications", async (ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
         {
             // collegamenti fatti prima del 24/11/2026: il nome del bot si legge una volta da Telegram
             string token = ctx.Settings.Get("TelegramToken");
             if (token.Length > 0 && ctx.Settings.Get("TelegramBot").Length == 0)
                 try { ctx.Settings.Set("TelegramBot", await Telegram.BotNameAsync(ctx.Http, token, ct)); }
                 catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
+            // e quelli fatti prima del 09/12/2026 prendono logo e descrizioni del bot
+            if (token.Length > 0 && ctx.Settings.Get("TelegramDressed") != "1") Telegram.DressInBackground(ctx, token, log);
             return NotificationInfo(ctx);
         })
             .WithSummary("Telegram (solo se è configurato, mai il token) e orari di silenzio");
-        set.MapPut("/notifications", async Task<IResult> (NotificationSettingsPatch b, ServerContext ctx, CancellationToken ct) =>
+        set.MapPut("/notifications", async Task<IResult> (NotificationSettingsPatch b, ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
         {
             foreach (string? t in new[] { b.QuietFrom, b.QuietTo })
                 if (t is { Length: > 0 } && !TimeOnly.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out _))
                     return Results.BadRequest(new ApiError("orari di silenzio nel formato 23:00"));
-            if (b.ClearTelegram == true) { ctx.Settings.Set("TelegramToken", ""); ctx.Settings.Set("TelegramChat", ""); ctx.Settings.Set("TelegramBot", ""); TelegramQueue.Clear(ctx.Settings); }
+            if (b.ClearTelegram == true) { ctx.Settings.Set("TelegramToken", ""); ctx.Settings.Set("TelegramChat", ""); ctx.Settings.Set("TelegramBot", ""); ctx.Settings.Set("TelegramDressed", ""); TelegramQueue.Clear(ctx.Settings); }
             else if (!string.IsNullOrWhiteSpace(b.TelegramToken) || !string.IsNullOrWhiteSpace(b.TelegramChat))
             {
                 string token = string.IsNullOrWhiteSpace(b.TelegramToken) ? ctx.Settings.Get("TelegramToken") : b.TelegramToken.Trim();
@@ -271,6 +273,8 @@ public static class PreferencesApi
                 ctx.Settings.Set("TelegramToken", token);
                 ctx.Settings.Set("TelegramChat", chat);
                 ctx.Settings.Set("TelegramBot", bot);
+                ctx.Settings.Set("TelegramDressed", "");
+                Telegram.DressInBackground(ctx, token, log);   // logo e descrizioni del bot (09/12/2026)
             }
             if (b.QuietFrom != null) ctx.Settings.Set("QuietFrom", b.QuietFrom.Trim());
             if (b.QuietTo != null) ctx.Settings.Set("QuietTo", b.QuietTo.Trim());

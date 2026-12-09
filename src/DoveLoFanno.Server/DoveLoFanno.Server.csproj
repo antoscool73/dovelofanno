@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="DoveLoFanno.Core.Tests" />
+    <EmbeddedResource Include="Resources/telegram-bot.jpg" LogicalName="telegram-bot.jpg" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DoveLoFanno.Core\DoveLoFanno.Core.csproj" />

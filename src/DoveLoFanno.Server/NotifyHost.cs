@@ -371,6 +371,94 @@ static class Telegram
         using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync(cts.Token));
         return doc.RootElement.TryGetProperty("result", out var r) && r.TryGetProperty("username", out var u) ? u.GetString() ?? "" : "";
     }
+
+    public const string ShortDescription = "Gli avvisi del tuo DoveLoFanno: film in arrivo, promemoria e registrazioni finite.";
+    public const string Description =
+        "Questo bot manda solo a te gli avvisi del DoveLoFanno di casa: i film e le serie che aspetti, i promemoria prima " +
+        "che inizino e le registrazioni finite, con il link per aprirle. Non risponde ai messaggi: si configura " +
+        "dall'app, in Impostazioni › Notifiche.";
+
+    static int dressing;
+
+    /// <summary>
+    /// Veste il bot in sottofondo, una volta per token (impostazione TelegramDressed): al collegamento e, per i bot
+    /// collegati prima del 09/12/2026, alla prima apertura delle Notifiche. Se Telegram rifiuta (4xx) non si riprova;
+    /// con la rete giù sì, alla prossima apertura.
+    /// </summary>
+    public static void DressInBackground(ServerContext ctx, string token, ILogger log)
+    {
+        if (Interlocked.Exchange(ref dressing, 1) == 1) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                string done = await DressBotAsync(ctx.Http, token, CancellationToken.None);
+                MarkDressed();
+                log.LogInformation("Bot Telegram: {Done}", done.Length > 0 ? "messi " + done : "foto e descrizioni già presenti, lasciate");
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode is { } s && (int)s is >= 400 and < 500)
+            {
+                MarkDressed();
+                log.LogWarning("Bot Telegram: logo e descrizioni non messi, Telegram li rifiuta: {Error}", ex.Message);
+            }
+            catch (Exception ex) { log.LogWarning("Bot Telegram: logo e descrizioni non messi, si riprova: {Error}", ex.Message); }
+            finally { Interlocked.Exchange(ref dressing, 0); }
+        });
+
+        void MarkDressed()
+        {
+            if (ctx.Settings.Get("TelegramToken") == token) ctx.Settings.Set("TelegramDressed", "1");
+        }
+    }
+
+    /// <summary>
+    /// Veste il bot dell'utente con il logo di DoveLoFanno e le descrizioni (09/12/2026, Bot API 9.4 setMyProfilePhoto),
+    /// solo dove non c'è già qualcosa: una foto o un testo messi dall'utente in BotFather restano. Ogni utente ha il suo
+    /// bot, quindi lo fa il server. Restituisce cosa ha messo; gli errori risalgono a chi chiama.
+    /// </summary>
+    public static async Task<string> DressBotAsync(HttpClient http, string token, CancellationToken ct)
+    {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(60));
+        string api = $"https://api.telegram.org/bot{token}/";
+        async Task<System.Text.Json.JsonElement> Call(string method, object? body = null, HttpContent? content = null)
+        {
+            using var resp = content != null ? await http.PostAsync(api + method, content, cts.Token)
+                : body != null ? await http.PostAsJsonAsync(api + method, body, cts.Token)
+                : await http.GetAsync(api + method, cts.Token);
+            string json = await resp.Content.ReadAsStringAsync(cts.Token);
+            if (!resp.IsSuccessStatusCode)
+                throw new HttpRequestException($"{method}: Telegram ha risposto {(int)resp.StatusCode} {json}", null, resp.StatusCode);
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return doc.RootElement.GetProperty("result").Clone();
+        }
+
+        var done = new List<string>();
+        long id = (await Call("getMe")).GetProperty("id").GetInt64();
+        if ((await Call("getUserProfilePhotos", new { user_id = id, limit = 1 })).GetProperty("total_count").GetInt32() == 0)
+        {
+            using var form = new MultipartFormDataContent();
+            form.Add(new StringContent("""{"type":"static","photo":"attach://logo"}"""), "photo");
+            var logo = typeof(Telegram).Assembly.GetManifestResourceStream("telegram-bot.jpg")
+                ?? throw new InvalidOperationException("logo del bot mancante nel server");
+            var file = new StreamContent(logo);
+            file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+            form.Add(file, "logo", "dovelofanno.jpg");
+            await Call("setMyProfilePhoto", content: form);
+            done.Add("foto");
+        }
+        if ((await Call("getMyShortDescription")).GetProperty("short_description").GetString() is null or "")
+        {
+            await Call("setMyShortDescription", new { short_description = ShortDescription });
+            done.Add("descrizione breve");
+        }
+        if ((await Call("getMyDescription")).GetProperty("description").GetString() is null or "")
+        {
+            await Call("setMyDescription", new { description = Description });
+            done.Add("descrizione");
+        }
+        return string.Join(", ", done);
+    }
 }
 
 /// <summary>
