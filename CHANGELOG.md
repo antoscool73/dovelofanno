@@ -12,6 +12,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 ## Prossima versione
 
 - Il bot Telegram prende il logo di DoveLoFanno e una descrizione quando lo colleghi (anche quelli già collegati, alla prossima apertura di Impostazioni › Notifiche); se gli hai già messo una foto o una descrizione tue in BotFather, restano quelle
+- In Impostazioni › Notifiche il pulsante «Metti il logo sul bot» rimette il logo di DoveLoFanno come foto del bot, anche al posto di una foto scelta in BotFather
 
 ## 0.6.2 · 07/12/2026
 

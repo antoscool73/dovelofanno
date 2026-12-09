@@ -310,6 +310,8 @@ export const api = {
   notificationSettings: () => call<NotificationSettings>('GET', '/settings/notifications'),
   updateNotificationSettings: (p: Partial<NotificationSettingsPatch>) =>
     call<NotificationSettings>('PUT', '/settings/notifications', { telegramToken: null, telegramChat: null, clearTelegram: null, quietFrom: null, quietTo: null, ...p }),
+  /** Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di quella che c'è (09/12/2026). */
+  setBotPhoto: () => call<void>('POST', '/settings/notifications/bot-photo'),
   previewUrl: (channelId: number) => `/api/v1/channels/${channelId}/preview?t=${Date.now()}`,
 
   backups: () => call<BackupInfo[]>('GET', '/backups'),

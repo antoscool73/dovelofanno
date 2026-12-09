@@ -282,6 +282,28 @@ public static class PreferencesApi
         })
             .WithSummary("Collega Telegram (manda un messaggio di prova prima di salvare) o lo scollega; orari di silenzio")
             .Produces<NotificationSettings>().Produces<ApiError>(StatusCodes.Status400BadRequest);
+        // pulsante «Metti il logo sul bot» (09/12/2026, Antonio): sostituisce anche una foto già messa in BotFather
+        set.MapPost("/notifications/bot-photo", async Task<IResult> (ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
+        {
+            string token = ctx.Settings.Get("TelegramToken");
+            if (token.Length == 0) return Results.Conflict(new ApiError("Telegram non è collegato"));
+            try
+            {
+                await Telegram.SetLogoAsync(ctx.Http, token, ct);
+                return Results.NoContent();
+            }
+            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+            {
+                log.LogWarning("Bot Telegram: logo non messo: {Error}", ex.Message);
+                string why = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                    ? "Telegram non riconosce il token del bot: ricollegalo con il token giusto"
+                    : ex is TaskCanceledException ? "Telegram non risponde: riprova tra poco"
+                    : "Telegram non ha accettato il logo (" + ex.Message + ")";
+                return Results.Json(new ApiError(why), statusCode: StatusCodes.Status502BadGateway);
+            }
+        })
+            .WithSummary("Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di una foto già presente")
+            .Produces(StatusCodes.Status204NoContent).Produces<ApiError>(StatusCodes.Status409Conflict).Produces<ApiError>(StatusCodes.Status502BadGateway);
 
         // ---------------------------------------------------------------- anteprima live
         api.MapGet("/channels/{id:long}/preview", async Task<IResult> (long id, ServerContext ctx, PreviewService preview, HttpContext http, CancellationToken ct) =>

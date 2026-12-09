@@ -3720,6 +3720,39 @@
         }
       }
     },
+    "/api/v1/settings/notifications/bot-photo": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di una foto già presente",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profiles/{id}/for-you": {
       "get": {
         "tags": [
