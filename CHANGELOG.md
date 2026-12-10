@@ -9,7 +9,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.6.4 · 10/12/2026
 
 - In Impostazioni › Cartelle della libreria e in Profili e abbonamenti, «Togli» ed «Elimina» sono diventati il bidone, come nel resto dell'app (la conferma resta)
 - In Impostazioni la scheda «Notifiche» si chiama «Telegram», perché lì si collega il bot; quali avvisi ricevere resta in Preferenze › Notifiche

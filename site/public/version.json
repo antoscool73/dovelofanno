@@ -1,6 +1,6 @@
 {
-  "version": "0.6.3",
+  "version": "0.6.4",
   "date": "2026-12-10",
-  "notes": "• Plex e Jellyfin vengono avvisati quando una registrazione finisce, così il file compare subito nella loro libreria. Si collegano in Impostazioni › Plex e Jellyfin: Plex con il tuo account su plex.tv, Jellyfin con un codice Quick Connect, senza copiare nessuna chiave\n…e altre novità su dovelofanno.it/installa/novita/",
+  "notes": "• In Impostazioni › Cartelle della libreria e in Profili e abbonamenti, «Togli» ed «Elimina» sono diventati il bidone, come nel resto dell'app (la conferma resta)\n• In Impostazioni la scheda «Notifiche» si chiama «Telegram», perché lì si collega il bot; quali avvisi ricevere resta in Preferenze › Notifiche",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }
