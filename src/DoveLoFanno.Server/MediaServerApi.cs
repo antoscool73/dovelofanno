@@ -85,7 +85,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
                 var plex = Plex();
                 var targets = Targets(await plex.LibrariesAsync(url, token, ct), folders, root);
                 foreach (var t in targets) await plex.RefreshAsync(url, token, t.Library, t.Path, ct);
-                if (targets.Count > 0) done.Add("Plex (" + string.Join(", ", targets.Select(t => t.Library.Title)) + ")");
+                if (targets.Count > 0) done.Add("Plex (" + string.Join(", ", targets.Select(t => t.Library.Title).Distinct()) + ")");
                 else errors.Add("Plex: nessuna libreria di film o serie");
             }
             catch (Exception ex) when (ex is MediaServerException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
@@ -101,7 +101,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
                 string token = Setting("JellyfinToken");
                 var targets = Targets(await jf.LibrariesAsync(token, ct), folders, root);
                 foreach (var t in targets) await jf.RefreshAsync(token, t.Library, t.Path, ct);
-                if (targets.Count > 0) done.Add("Jellyfin (" + string.Join(", ", targets.Select(t => t.Library.Title)) + ")");
+                if (targets.Count > 0) done.Add("Jellyfin (" + string.Join(", ", targets.Select(t => t.Library.Title).Distinct()) + ")");
                 else errors.Add("Jellyfin: nessuna libreria di film o serie");
             }
             catch (Exception ex) when (ex is MediaServerException or HttpRequestException or TaskCanceledException or System.Text.Json.JsonException && !ct.IsCancellationRequested)
@@ -119,8 +119,17 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
         return msg;
     }
 
-    List<MediaRefresh> Targets(List<MediaLibrary> libs, IReadOnlyList<string> folders, string root) =>
-        [.. folders.SelectMany(f => MediaPaths.For(libs, ctx.RecordingsDir, f, root)).DistinctBy(t => (t.Library.Id, t.Path))];
+    /// <summary>
+    /// Le richieste per più cartelle insieme, senza doppioni: una libreria già avvisata per una cartella precisa non si
+    /// rilegge anche tutta (10/12/2026, «Avvisa adesso» sull'UN62: Programmi, che non è in nessuna libreria, faceva
+    /// rileggere per intero «Serie TV Registrazioni» già avvisata per Serie TV).
+    /// </summary>
+    List<MediaRefresh> Targets(List<MediaLibrary> libs, IReadOnlyList<string> folders, string root)
+    {
+        var all = folders.SelectMany(f => MediaPaths.For(libs, ctx.RecordingsDir, f, root)).DistinctBy(t => (t.Library.Id, t.Path)).ToList();
+        var precise = all.Where(t => t.Path != null).Select(t => t.Library.Id).ToHashSet();
+        return [.. all.Where(t => t.Path != null || !precise.Contains(t.Library.Id))];
+    }
 
     /// <summary>
     /// Le cartelle di tutte le registrazioni («Avvisa adesso»): Film, Serie TV e Programmi una per una, così si avvisano
