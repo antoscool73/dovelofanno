@@ -53,6 +53,42 @@ public sealed class GuideAliasTests : IDisposable
     }
 
     /// <summary>
+    /// Titoli diversi allo stesso orario (10/12/2026): "Rai 4  5021" scrive la stagione e l'episodio nel titolo, "Rai4" no,
+    /// e alle 23:51 uno dà "Appuntamento al cinema" e l'altro il film. Il doppione si toglie quando il canale collegato ne
+    /// copre almeno metà; dove il canale collegato ha un buco resta.
+    /// </summary>
+    [Fact]
+    public void DoppioneConTitoliDiversiAlloStessoOrario()
+    {
+        string T(int min) => Now.AddMinutes(min).UtcDateTime.ToString("yyyyMMddHHmmss") + " +0000";
+        string xml = $"""
+            <tv>
+              <channel id="Rai4.it"><display-name>Rai4</display-name></channel>
+              <channel id="Rai.4..5021.it"><display-name>Rai 4  5021</display-name></channel>
+              <programme channel="Rai4.it" start="{T(1)}" stop="{T(45)}"><title>Senza traccia</title></programme>
+              <programme channel="Rai.4..5021.it" start="{T(0)}" stop="{T(45)}"><title>Senza traccia - Stag. 7 Ep. 23</title></programme>
+              <programme channel="Rai4.it" start="{T(45)}" stop="{T(50)}"><title>70 x 70 Vol. 2</title></programme>
+              <programme channel="Rai.4..5021.it" start="{T(46)}" stop="{T(51)}"><title>70 x 70 Vol. 2 - Stag. 2025 Ep. 14 - Rischiatutto</title></programme>
+              <programme channel="Rai.4..5021.it" start="{T(51)}" stop="{T(100)}"><title>Elementary</title></programme>
+              <programme channel="Rai4.it" start="{T(104)}" stop="{T(200)}"><title>Wash Me in the River</title><category>Film</category></programme>
+              <programme channel="Rai.4..5021.it" start="{T(100)}" stop="{T(203)}"><title>Stag. 2026 - Appuntamento al cinema</title></programme>
+            </tv>
+            """;
+        var src = new SourceStore(Db);
+        long s = src.AddSource("Prova", "https://example.org/x.m3u", Now);
+        src.Import(s, M3uParser.Parse("#EXTM3U x-tvg-url=\"https://example.org/g.xml\"\n#EXTINF:-1 tvg-id=\"Rai4.it\",Rai 4\nhttp://x/rai4.m3u8\n"), Now);
+        var guide = new GuideStore(Db);
+        guide.SyncFromPlaylists();
+        guide.Save(guide.Sources().Single().Id, XmltvReader.Load(new MemoryStream(Encoding.UTF8.GetBytes(xml)), Now.LocalDateTime), Now);
+
+        // uno per fascia oraria (quale dei due canali vince lo decide il collegamento), Elementary riempie il buco
+        var all = guide.Query(new GuideQuery(Now, Now.AddHours(6)));
+        Assert.Equal(4, all.Count);
+        Assert.Contains(all, p => p.Title == "Elementary");
+        Assert.All(all.Zip(all.Skip(1)), x => Assert.True(x.Second.Start >= x.First.Stop.AddMinutes(-5), $"{x.First.Title} / {x.Second.Title}"));
+    }
+
+    /// <summary>
     /// Nomi diversi, stesso numero del digitale terrestre (19/11/2026): la playlist porta a "LA7D" con il tvg-id la7d.it,
     /// la guida ha anche "LA7 CINEMA" con gli stessi programmi, che nella scheda comparivano due volte.
     /// </summary>

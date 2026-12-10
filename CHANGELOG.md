@@ -13,6 +13,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 
 - Il bot Telegram prende il logo di DoveLoFanno e una descrizione quando lo colleghi (anche quelli già collegati, alla prossima apertura di Impostazioni › Notifiche); se gli hai già messo una foto o una descrizione tue in BotFather, restano quelle
 - In Impostazioni › Notifiche il pulsante «Metti il logo sul bot» rimette il logo di DoveLoFanno come foto del bot, anche al posto di una foto scelta in BotFather
+- Nella Guida tv Rai 1 e Rai 4 non mostrano più i programmi due volte (per esempio «Storie italiane» e «Stag. 2026 - Storie italiane» alla stessa ora): la guida ha questi canali due volte, con titoli scritti in modo diverso
 
 ## 0.6.2 · 07/12/2026
 

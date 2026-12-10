@@ -300,15 +300,18 @@ public sealed class GuideStore(string dbPath)
             ("$wids", q.WorkIds == null ? null : JsonSerializer.Serialize(q.WorkIds)));
 
         // canale e "solo registrabili" dopo il collegamento (anche tramite doppione); un programma del doppione che c'è
-        // anche sul canale collegato (stesso titolo, inizio entro 10 minuti) si mostra una volta sola
+        // anche sul canale collegato si mostra una volta sola. Il doppione serve solo a riempire i buchi: si toglie se un
+        // programma del canale collegato ne copre almeno metà, qualunque sia il titolo. Con il solo confronto dei titoli
+        // (stesso titolo, inizio entro 10 minuti) Rai 1 e Rai 4 restavano doppi (10/12/2026): "Rai 4  5021" scrive
+        // "Senza traccia - Stag. 7 Ep. 23" dove "Rai4" scrive "Senza traccia", "Stag. 2026 - Storie italiane" dove l'altro
+        // scrive "Storie italiane", "Appuntamento al cinema" dove l'altro dà il film.
         rows = [.. rows.Where(p => (q.ChannelId == null || p.ChannelId == q.ChannelId) && (!q.OnlyRecordable || p.ChannelId != null))];
         if (aliased.Count > 0)
         {
             var originals = rows.Where(p => p.ChannelId != null && !aliased.Contains(p.Id))
-                .GroupBy(p => (p.ChannelId, Titles.TitleKey(p.Title))).ToDictionary(g => g.Key, g => g.Select(p => p.Start).ToList());
-            rows = [.. rows.Where(p => !aliased.Contains(p.Id)
-                || !originals.TryGetValue((p.ChannelId, Titles.TitleKey(p.Title)), out var starts)
-                || !starts.Any(s => Math.Abs((s - p.Start).TotalMinutes) <= 10))];
+                .GroupBy(p => p.ChannelId!.Value).ToDictionary(g => g.Key, g => g.ToList());
+            rows = [.. rows.Where(p => !aliased.Contains(p.Id) || p.ChannelId is not long ch
+                || !originals.TryGetValue(ch, out var same) || !same.Any(o => CoveredBy(p, o)))];
         }
 
         // a parità di inizio, i canali nell'ordine della playlist (ChannelOrder, come RegistraTV); quelli della sola
@@ -324,6 +327,19 @@ public sealed class GuideStore(string dbPath)
         }
         if (q.Max > 0 && rows.Count > q.Max) rows.RemoveRange(q.Max, rows.Count - q.Max);
         return rows;
+    }
+
+    /// <summary>
+    /// Il programma del doppione <paramref name="a"/> c'è già sul canale collegato: <paramref name="o"/> ne copre almeno
+    /// metà, oppure ha lo stesso titolo e comincia entro 10 minuti.
+    /// </summary>
+    static bool CoveredBy(GuideProgramme a, GuideProgramme o)
+    {
+        var from = a.Start > o.Start ? a.Start : o.Start;
+        var to = a.Stop < o.Stop ? a.Stop : o.Stop;
+        double overlap = (to - from).TotalMinutes;
+        if (overlap > 0 && overlap >= (a.Stop - a.Start).TotalMinutes / 2) return true;
+        return Math.Abs((o.Start - a.Start).TotalMinutes) <= 10 && Titles.TitleKey(o.Title) == Titles.TitleKey(a.Title);
     }
 
     static int CompareChannels(GuideProgramme x, GuideProgramme y)
