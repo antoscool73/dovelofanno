@@ -1,6 +1,6 @@
 ---
 title: Le impostazioni del server
-description: "Playlist, registrazioni, cartelle, profili e abbonamenti, voti, notifiche, accesso, registro, backup e aggiornamenti."
+description: "Playlist, registrazioni, cartelle, Plex e Jellyfin, profili e abbonamenti, voti, Telegram, accesso, registro, backup e aggiornamenti."
 sidebar:
   order: 11
 ---
@@ -32,6 +32,30 @@ Le cartelle con i tuoi film e serie (per esempio sul NAS). Per ognuna scegli il 
 o «Misto») e premi **Aggiungi e scansiona**. **Scansiona ora** rilegge subito tutte le cartelle.
 
 ![Impostazioni › Cartelle della libreria: una cartella di film e il modulo per aggiungerne un'altra.](../../../../assets/manuale/imp-cartelle.webp)
+
+## Plex e Jellyfin
+
+Se guardi le registrazioni con Plex o Jellyfin, DoveLoFanno li avvisa quando una registrazione finisce: il file
+compare subito nella loro libreria, senza aspettare la loro scansione. Non è obbligatorio: la Libreria di DoveLoFanno
+funziona anche senza.
+
+<Steps>
+
+1. **Plex:** premi **Collega Plex**. Si apre plex.tv: entra con il tuo account Plex e approva DoveLoFanno, poi torna
+   nella pagina, che si completa da sola («Collegamento in corso» con la rotellina finché aspetta).
+2. **Jellyfin:** scrivi l'indirizzo del server (per esempio `http://192.168.1.10:8096`) e premi **Collega Jellyfin**.
+   In Jellyfin, con un utente amministratore, apri il menu del tuo utente › **Quick Connect** e scrivi il codice di 6
+   cifre che vedi in DoveLoFanno.
+3. Sotto ogni server compaiono le sue librerie: quelle segnate **«qui arrivano le registrazioni»** sono quelle che
+   verranno avvisate. Se nessuna è segnata, scrivi in **Cartella vista da Plex e Jellyfin** dove vedono la cartella
+   delle registrazioni (con Docker è diversa, per esempio `/media/registrazioni`).
+
+</Steps>
+
+**Avvisa adesso** fa rileggere subito le cartelle delle registrazioni; sotto trovi l'esito dell'ultimo avviso. Il
+bidone scollega il server: le registrazioni e la sua libreria restano come sono.
+
+![Impostazioni › Plex e Jellyfin: Plex collegato con le sue librerie e il modulo per collegare Jellyfin.](../../../../assets/manuale/imp-plex.webp)
 
 ## Le altre sezioni
 
