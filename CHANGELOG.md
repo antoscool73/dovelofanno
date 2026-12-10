@@ -9,6 +9,10 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
+## Prossima versione
+
+- In Impostazioni la scheda «Notifiche» si chiama «Telegram», perché lì si collega il bot; quali avvisi ricevere resta in Preferenze › Notifiche
+
 ## 0.6.3 · 10/12/2026
 
 - Plex e Jellyfin vengono avvisati quando una registrazione finisce, così il file compare subito nella loro libreria. Si collegano in Impostazioni › Plex e Jellyfin: Plex con il tuo account su plex.tv, Jellyfin con un codice Quick Connect, senza copiare nessuna chiave

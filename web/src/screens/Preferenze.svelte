@@ -105,7 +105,7 @@
   }
 
   // ---------------------------------------------------------------- Telegram e orari di silenzio (24/11/2026: gli orari
-  // sono qui, il collegamento del bot resta in Impostazioni › Notifiche; valgono per tutta la famiglia)
+  // sono qui, il collegamento del bot resta in Impostazioni › Telegram; valgono per tutta la famiglia)
   let notif = $state<NotificationSettings | null>(null);
   let quietFrom = $state(''), quietTo = $state('');
   async function loadNotif() {
@@ -342,7 +342,7 @@
             </div>
           {/each}
         </div>
-        <p class="f-muted small">Avvisi e problemi delle registrazioni restano sempre nella campanella: per non ricevere più un avviso, toglilo in <a href="/avvisi" onclick={navigate}>I miei avvisi</a>. Telegram è una chat sola per la famiglia: un messaggio parte se lo vuole il profilo a cui è destinato; per le registrazioni, che sono di tutti, basta un profilo.{notif && !notif.telegramConfigured ? ' Telegram non è collegato: si collega in Impostazioni › Notifiche.' : ''}</p>
+        <p class="f-muted small">Avvisi e problemi delle registrazioni restano sempre nella campanella: per non ricevere più un avviso, toglilo in <a href="/avvisi" onclick={navigate}>I miei avvisi</a>. Telegram è una chat sola per la famiglia: un messaggio parte se lo vuole il profilo a cui è destinato; per le registrazioni, che sono di tutti, basta un profilo.{notif && !notif.telegramConfigured ? ' Telegram non è collegato: si collega in Impostazioni › Telegram.' : ''}</p>
       {/if}
       <h3>Su questo dispositivo</h3>
       {#if !canNotify}
@@ -350,7 +350,7 @@
       {:else if permission === 'granted'}
         <p class="f-ok">Attive: quando la pagina di DoveLoFanno è aperta in un'altra scheda le notifiche compaiono anche fuori dal browser.</p>
       {:else if !window.isSecureContext}
-        <p class="f-muted">I browser permettono le notifiche di sistema solo su https o su questo stesso computer (localhost). Dalla rete di casa resta la campanella; per avere gli avvisi sul telefono collega Telegram in Impostazioni › Notifiche.</p>
+        <p class="f-muted">I browser permettono le notifiche di sistema solo su https o su questo stesso computer (localhost). Dalla rete di casa resta la campanella; per avere gli avvisi sul telefono collega Telegram in Impostazioni › Telegram.</p>
       {:else if permission === 'denied'}
         <p class="f-muted">Il browser le ha bloccate: si riattivano dalle impostazioni del sito nel browser.</p>
       {:else}
@@ -365,7 +365,7 @@
         {#if notif.telegramConfigured}
           <p class="tg on">● Collegato{notif.telegramBot ? ` al bot @${notif.telegramBot}` : ''}: avvisi e registrazioni arrivano anche lì, a tutta la famiglia.</p>
         {:else}
-          <p class="tg">○ Non collegato. Il bot si collega in <a href="/impostazioni#notifiche" onclick={navigate}>Impostazioni › Notifiche</a>.</p>
+          <p class="tg">○ Non collegato. Il bot si collega in <a href="/impostazioni#notifiche" onclick={navigate}>Impostazioni › Telegram</a>.</p>
         {/if}
         <form class="card" onsubmit={(e) => { e.preventDefault(); saveQuiet(quietFrom, quietTo, 'Orari di silenzio salvati.'); }}>
           <h3>Orari di silenzio</h3>

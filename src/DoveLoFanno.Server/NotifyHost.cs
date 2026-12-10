@@ -376,7 +376,7 @@ static class Telegram
     public const string Description =
         "Questo bot manda solo a te gli avvisi del DoveLoFanno di casa: i film e le serie che aspetti, i promemoria prima " +
         "che inizino e le registrazioni finite, con il link per aprirle. Non risponde ai messaggi: si configura " +
-        "dall'app, in Impostazioni › Notifiche.";
+        "dall'app, in Impostazioni › Telegram.";
 
     static int dressing;
 
@@ -427,7 +427,7 @@ static class Telegram
 
     /// <summary>
     /// Mette il logo di DoveLoFanno come foto del bot (setMyProfilePhoto, Bot API 9.4: «Changes the profile photo of the
-    /// bot»), anche sopra una foto già presente. Lo usa il pulsante di Impostazioni › Notifiche (09/12/2026).
+    /// bot»), anche sopra una foto già presente. Lo usa il pulsante di Impostazioni › Telegram (09/12/2026).
     /// </summary>
     public static async Task SetLogoAsync(HttpClient http, string token, CancellationToken ct)
     {

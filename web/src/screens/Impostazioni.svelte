@@ -26,7 +26,7 @@
     { id: 'plex', label: 'Plex e Jellyfin' },
     { id: 'profili', label: 'Profili e abbonamenti' },
     { id: 'voti', label: 'Voti dei film' },
-    { id: 'notifiche', label: 'Notifiche' },
+    { id: 'notifiche', label: 'Telegram' },
     // password del server (24/11/2026)
     { id: 'accesso', label: 'Accesso' },
     // registro delle azioni sul server (02/12/2026): solo per gli adulti

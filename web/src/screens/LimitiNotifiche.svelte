@@ -1,6 +1,6 @@
 <script lang="ts">
   import NoticeDialog from '../lib/components/NoticeDialog.svelte';
-  // Impostazioni › Limiti e Impostazioni › Notifiche (collegamento del bot Telegram): valgono per tutta la famiglia.
+  // Impostazioni › Limiti e Impostazioni › Telegram (collegamento del bot Telegram): valgono per tutta la famiglia.
   // Gli orari di silenzio dal 24/11/2026 sono in Preferenze › Notifiche (Antonio).
   import { ask } from '../lib/confirm.svelte';
   import Button from '../lib/components/Button.svelte';
@@ -55,13 +55,13 @@
     </form>
   {/if}
 {:else}
-  <div class="head"><h2>Notifiche</h2></div>
-  <p class="f-muted">Ogni profilo vede le sue notifiche nella campanella in alto. Qui si collega il bot Telegram, che vale per tutta la famiglia; gli orari di silenzio sono in Preferenze › Notifiche.</p>
+  <div class="head"><h2>Telegram</h2></div>
+  <p class="f-muted">Qui si collega il bot Telegram, che manda gli avvisi anche sul telefono e vale per tutta la famiglia. Quali avvisi ricevere e gli orari di silenzio sono in Preferenze › Notifiche.</p>
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
   {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
   {#if notif}
     <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateNotificationSettings({ telegramToken: token || null, telegramChat: chat || null }), 'Telegram collegato: è arrivato un messaggio di prova.'); token = ''; }}>
-      <h3>Telegram</h3>
+      <h3>Il tuo bot</h3>
       {#if notif.telegramConfigured}
         <p class="state on">● Collegato{notif.telegramBot ? ` al bot @${notif.telegramBot}` : ''}, chat {notif.telegramChat}</p>
         {#if notif.telegramLinks}
