@@ -1,0 +1,77 @@
+---
+// Informativa su privacy e cookie del sito (10/12/2026, chiesta da Antonio l'08/12). Il sito non mette cookie (controllato
+// con le intestazioni di home, installazione, Guida Operativa e download), quindi niente banner. Se cambia qualcosa
+// (moduli del sito, Turnstile, Bot Fight Mode, un altro servizio di statistiche) va aggiornata anche questa pagina.
+// La parte sull'app riassume la «Privacy policy» di CODE_SIGNING.md: tenerle uguali.
+import Installa from '../layouts/Installa.astro';
+import Email from '../components/Email.astro';
+---
+<Installa title="Privacy e cookie · DoveLoFanno" areas={false} footBack="home">
+  <h1>Privacy e cookie</h1>
+  <p class="lead">Il sito dovelofanno.it non usa cookie e non chiede dati personali. Le statistiche delle visite sono
+    anonime e il tema chiaro o scuro resta nel tuo browser. L'app DoveLoFanno tiene tutto sul tuo server di casa.</p>
+  <p class="small">Aggiornata il 10/12/2026.</p>
+
+  <section id="titolare">
+    <h2>Chi è il titolare</h2>
+    <p>Il titolare del trattamento è Antonio Scaglione, autore di DoveLoFanno. Per qualunque domanda sui tuoi dati
+      scrivi a <Email to="info@dovelofanno.it" />.</p>
+  </section>
+
+  <section id="cookie">
+    <h2>Cookie</h2>
+    <p>Il sito non imposta cookie: né tecnici, né di statistica, né di profilazione. Per questo non trovi un banner
+      dei cookie.</p>
+    <p>L'unica cosa che il sito salva sul tuo dispositivo è il tema che scegli (chiaro, scuro o come il sistema), nella
+      memoria locale del browser (localStorage, chiave <code>starlight-theme</code>). Non lascia il tuo browser e puoi
+      cancellarla dalle impostazioni del browser.</p>
+  </section>
+
+  <section id="statistiche">
+    <h2>Statistiche delle visite</h2>
+    <p>Per sapere quante persone visitano le pagine il sito usa
+      <a href="https://www.cloudflare.com/web-analytics/">Cloudflare Web Analytics</a>, che non usa cookie e non
+      segue le persone da un sito all'altro. Conta le visite in forma aggregata: pagine viste, paese, browser e sistema
+      operativo.</p>
+  </section>
+
+  <section id="hosting">
+    <h2>Dove sta il sito</h2>
+    <p>Pagine e file da scaricare sono serviti da Cloudflare (Pages e R2). Come ogni servizio web, per consegnarti le
+      pagine e proteggere il sito dagli attacchi Cloudflare tratta il tuo indirizzo IP e i dati tecnici della richiesta.
+      Il sito non usa altri servizi esterni: niente caratteri, video o pulsanti di altre aziende. Il video della home
+      sta anch'esso su Cloudflare. I dettagli sono nell'<a href="https://www.cloudflare.com/it-it/privacypolicy/">informativa
+      di Cloudflare</a>.</p>
+  </section>
+
+  <section id="email">
+    <h2>Se ci scrivi</h2>
+    <p>Le email a <Email to="info@dovelofanno.it" /> passano per l'inoltro della posta di Cloudflare e arrivano in una
+      casella Gmail del titolare. Usiamo il tuo indirizzo e quello che scrivi solo per risponderti, senza darli a
+      nessun altro.</p>
+  </section>
+
+  <section id="app">
+    <h2>L'app DoveLoFanno</h2>
+    <p>L'app non ha account, non manda statistiche d'uso e non ha un servizio nel cloud: profili, liste, registrazioni
+      e libreria restano nella cartella dei dati del tuo server. Si collega solo ai servizi che configuri tu:</p>
+    <ul>
+      <li>le playlist M3U, i flussi e le guide XMLTV che aggiungi;</li>
+      <li>TMDB, solo dopo che hai inserito la tua chiave, per cercare i titoli;</li>
+      <li>il file dei voti di IMDb, solo se attivi i voti IMDb;</li>
+      <li>Telegram, solo se colleghi il tuo bot per le notifiche;</li>
+      <li>YouTube e i siti dei servizi di streaming, solo quando apri un trailer o un link;</li>
+      <li>dovelofanno.it, una volta al giorno, per leggere qual è l'ultima versione. Non manda nessun dato e si spegne in
+        Impostazioni › Aggiornamenti.</li>
+    </ul>
+    <p>Il testo completo, in inglese, è nella <a href="https://github.com/antoscool73/dovelofanno/blob/main/CODE_SIGNING.md#privacy-policy">privacy
+      policy del progetto</a>.</p>
+  </section>
+
+  <section id="diritti">
+    <h2>I tuoi diritti</h2>
+    <p>Puoi chiedere di vedere, correggere o cancellare i dati che ti riguardano scrivendo a
+      <Email to="info@dovelofanno.it" />. Se pensi che i tuoi dati siano trattati in modo scorretto puoi rivolgerti al
+      <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>.</p>
+  </section>
+</Installa>
