@@ -11,6 +11,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
 ## Prossima versione
 
+- In Impostazioni › Cartelle della libreria e in Profili e abbonamenti, «Togli» ed «Elimina» sono diventati il bidone, come nel resto dell'app (la conferma resta)
 - In Impostazioni la scheda «Notifiche» si chiama «Telegram», perché lì si collega il bot; quali avvisi ricevere resta in Preferenze › Notifiche
 
 ## 0.6.3 · 10/12/2026
