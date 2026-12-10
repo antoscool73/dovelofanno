@@ -1,26 +1,26 @@
 {
-  "version": "0.6.2",
-  "base": "https://download.dovelofanno.it/0.6.2/",
+  "version": "0.6.3",
+  "base": "https://download.dovelofanno.it/0.6.3/",
   "files": {
     "win-x64": {
-      "name": "DoveLoFanno-0.6.2-setup.exe",
-      "size": 5057700,
-      "sha256": "637a944c621956b2186e252c1b45d9eda760108585e1b974a505f14a6914104a"
+      "name": "DoveLoFanno-0.6.3-setup.exe",
+      "size": 5149221,
+      "sha256": "569900f2018e74a5c87548276e775629133298347982cc3b244f862422bbaf50"
     },
     "src": {
-      "name": "DoveLoFanno-0.6.2-sorgenti.zip",
-      "size": 5324862,
-      "sha256": "6aa61c9d907968776d16db96e26920e0ebf0dd7318e7e5a1746e65483f8b8af8"
+      "name": "DoveLoFanno-0.6.3-sorgenti.zip",
+      "size": 6020232,
+      "sha256": "a95ad3d77e2733d5d6527d16e84f69d13ad90a28a736eb4552c1e491da325d50"
     },
     "docker-amd64": {
-      "name": "dovelofanno-0.6.2-docker-amd64.tar.gz",
-      "size": 248176171,
-      "sha256": "b42aec3393e9163afbe41ff78af67bb4a20ca53c091fb4f49daf67b1c8e4378e"
+      "name": "dovelofanno-0.6.3-docker-amd64.tar.gz",
+      "size": 248337962,
+      "sha256": "858b95ca4fbc68e3acf0a0085d6e405f6df7bd0cd3a5e3a0f67cc597a86f84a2"
     },
     "docker-arm64": {
-      "name": "dovelofanno-0.6.2-docker-arm64.tar.gz",
-      "size": 237745556,
-      "sha256": "9f3c3ef1434f23dca96dce5062eb50db39a600480db5c7863e32f28e5d8f721b"
+      "name": "dovelofanno-0.6.3-docker-arm64.tar.gz",
+      "size": 237924113,
+      "sha256": "16ef2dd99701772df7032e7775377c80c036285b98409f25745868d0477fa2e0"
     }
   }
 }
