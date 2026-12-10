@@ -8,8 +8,8 @@ sidebar:
 import { Steps } from '@astrojs/starlight/components';
 import CosaVedrai from '../../../../components/CosaVedrai.astro';
 
-La pagina **Registrazioni** le raccoglie tutte. In alto c'è lo spazio libero per le registrazioni e quante ore ci
-stanno ancora.
+La pagina **Registrazioni** le raccoglie tutte. In alto c'è lo spazio libero per le registrazioni, quante ore ci
+stanno ancora e il link a **Spazio su disco**.
 
 ![Registrazioni: i filtri per stato e le registrazioni completate con Guarda e Converti.](../../../../assets/manuale/registrazioni.webp)
 
@@ -37,4 +37,28 @@ Le registrazioni finite entrano anche nella [Libreria](/manuale/come-si-fa/libre
 Jellyfin: i nomi dei file e le cartelle sono quelli che si aspettano. Se li [colleghi](/manuale/come-si-fa/impostazioni/#plex-e-jellyfin),
 vengono avvisati a fine registrazione e il file compare subito.
 
-Quando una registrazione finisce, o non riesce, arriva una notifica nella campanella (e su Telegram, se lo hai collegato).
+Quando una registrazione finisce, o non riesce, arriva una notifica nella campanella (e su Telegram, a chi ha collegato il suo bot).
+
+## Spazio su disco
+
+Ogni volta che programmi una registrazione, DoveLoFanno stima quanto spazio occuperà e lo somma a quello delle
+registrazioni già in programma. La stima viene dalle registrazioni già fatte sullo stesso canale (senza, 2,5 GB
+all'ora). Se lo spazio non basta, un avviso dice a che ora finirà: da lì la registrazione si interrompe. La
+registrazione viene programmata lo stesso, e il pulsante **Libera spazio** porta alla pagina per fare posto.
+
+Quando lo spazio libero scende sotto i 10 GB, o le registrazioni in programma non ci stanno, accanto alla campanella
+compare un **triangolo giallo**. Arriva anche una notifica, al massimo una al giorno: si spegne in
+[Preferenze › Notifiche](/manuale/come-si-fa/preferenze/#notifiche). La soglia si cambia in Impostazioni ›
+Registrazioni.
+
+Toccando il triangolo si apre **Spazio su disco**:
+
+- una barra con lo spazio occupato dalle registrazioni, quello degli altri file e quello libero;
+- quanto occuperanno le registrazioni in programma e lo spazio che resterà nel momento più stretto;
+- le registrazioni finite, dalle più grandi, con la dimensione e chi le ha già viste. Ne scegli una o più (anche
+  tutte le già viste) e le cancelli con il bidone, dopo una conferma che dice quanti GB si liberano.
+
+Se il disco si riempie durante una registrazione, la registrazione si ferma lasciando 1 GB libero, tiene quello che ha
+registrato e diventa **Incompleta**. La notifica porta a Spazio su disco.
+
+Triangolo, pagina e notifica ci sono solo nei profili adulti.

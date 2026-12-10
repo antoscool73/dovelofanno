@@ -129,7 +129,7 @@
       </div>
     {/if}
   </div>
-  <p class="f-muted small foot">Gli avvisi arrivano nella campanella in alto (e su Telegram, se l'hai collegato in Impostazioni).{#if any('subscription') || any('rent_buy')}{' '}Piattaforme da JustWatch tramite TMDB, ricontrollate una volta al giorno.{/if}</p>
+  <p class="f-muted small foot">Gli avvisi arrivano nella campanella in alto (e su Telegram, se hai collegato il tuo bot in Preferenze › Notifiche).{#if any('subscription') || any('rent_buy')}{' '}Piattaforme da JustWatch tramite TMDB, ricontrollate una volta al giorno.{/if}</p>
 </section>
 
 <style>

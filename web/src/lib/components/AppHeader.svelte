@@ -7,11 +7,22 @@
   import AboutDialog from './AboutDialog.svelte';
   import { headerExtra } from '../headerExtra.svelte';
   import { recActive } from '../recActive.svelte';
+  import ServiceBadges from './ServiceBadges.svelte';
+  import { services } from '../services.svelte';
+  import { space, spaceTitle } from '../space.svelte';
+  import WarnTriangle from './WarnTriangle.svelte';
 
   // pallino rosso accanto a «Registrazioni» quando una registrazione è in corso (01/12/2026)
   $effect(() => (session.profile ? recActive.watch() : undefined));
+  // triangolo giallo dello spazio su disco (10/12/2026): solo per gli adulti, che possono cancellare le registrazioni
+  const adult = $derived(!!session.profile && !session.profile.isChild);
+  $effect(() => (adult ? space.watch() : undefined));
 
   let about = $state(false);
+
+  // badge dei servizi del profilo (10/12/2026): si rilegge quando cambia il profilo
+  $effect(() => { if (session.profile?.id != null) services.load(); });
+  const mine = $derived(services.of(session.profile?.id));
 
   const items: { route: Route; path: string; label: string }[] = [
     { route: 'stasera', path: '/', label: 'La mia lista' },
@@ -70,6 +81,11 @@
     <a href="/impostazioni" onclick={navigate} class="icon settings" aria-label="Impostazioni" title="Impostazioni" aria-current={router.route === 'impostazioni' ? 'page' : undefined}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
     </a>
+    <!-- Telegram del profilo: un aeroplanino con il pallino verde (o arancione se c'è da fare), apre Preferenze › Notifiche -->
+    {#if session.profile && mine.length > 0}<a href="/impostazioni#notifiche" onclick={navigate} class="icon svc"><ServiceBadges items={mine} compact /></a>{/if}
+    {#if adult && space.status?.alert}
+      <a href="/spazio" onclick={navigate} class="icon warn" aria-label={spaceTitle(space.status)} title={spaceTitle(space.status)} aria-current={router.route === 'spazio' ? 'page' : undefined}><WarnTriangle size={22} /></a>
+    {/if}
     {#if session.profile}<NotificationBell />{/if}
     <!-- il logo apre «Informazioni su DoveLoFanno»; a La mia lista si va con la casa (Antonio, 24/11/2026) -->
     <button type="button" class="home" onclick={() => (about = true)} aria-label="Informazioni su DoveLoFanno" title="Informazioni"><Logo size={26} /></button>
@@ -149,7 +165,10 @@
   .icon.search { color: var(--bg); background: var(--text); border-radius: 999px; }
   .icon.search:hover { color: var(--bg); background: var(--text-2); }
   .icon.search[aria-current='page'] { color: var(--bg); background: var(--text); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--blue); }
+  .icon.svc :global(.badge) { color: inherit; }
   .tabs { display: none; }
+  /* telefono stretto con il triangolo dello spazio: il logo resta senza scritta, altrimenti la barra esce dallo schermo */
+  @media (max-width: 440px) { .bar:has(.icon.warn) .home :global(.word) { display: none; } }
   @media (max-width: 720px) {
     /* telefono: una sola riga in alto (profilo … campanella, ingranaggio, logo), le pagine nella barra in basso */
     .bar { flex-wrap: nowrap; gap: 4px; padding: 4px 12px 4px 8px; min-height: 52px; }

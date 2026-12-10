@@ -21,7 +21,7 @@ public abstract class RecorderTestBase(ITestOutputHelper output) : IAsyncLifetim
     protected HlsSimulator? sim;
     protected MediaTools? tools;
 
-    static readonly RecorderOptions Fast = new()
+    protected static readonly RecorderOptions Fast = new()
     {
         Poll = TimeSpan.FromSeconds(1),
         Stall = TimeSpan.FromSeconds(6),
@@ -162,6 +162,30 @@ public sealed class RecorderFallbackTests(ITestOutputHelper output) : RecorderTe
         Assert.Equal("stopped", o.State);
         Assert.True(File.Exists(o.Output));
         Assert.InRange((await HlsSimulator.ProbeFileAsync(tools!, o.Output)).Duration, 4, 30);
+    }
+}
+
+/// <summary>Disco pieno durante la registrazione (10/12/2026): si ferma, unisce quello che c'è ed è incompleta.</summary>
+public sealed class RecorderDiskTests(ITestOutputHelper output) : RecorderTestBase(output)
+{
+    [Fact]
+    public async Task DiscoPienoSiFermaEUnisce()
+    {
+        if (!Ready()) return;
+        var t0 = DateTimeOffset.Now;
+        // spazio finto: abbondante per 10 s, poi sotto la riserva
+        var opts = Fast with { FreeBytes = _ => DateTimeOffset.Now - t0 < TimeSpan.FromSeconds(10) ? 50_000_000_000 : 200_000_000 };
+        var rec = new Recorder(tools!, new StreamResolver(StreamResolver.CreateHttpClient()), TimeProvider.System, opts);
+        var o = await rec.RunAsync(Job(120), [Cand(1, "/relinker")]);
+        Dump(o);
+        Assert.True(o.DiskFull);
+        Assert.Equal("incomplete", o.State);
+        Assert.True(File.Exists(o.Output));
+        Assert.EndsWith(".mp4", o.Output);
+        Assert.InRange(o.LostMinutes, 1, 2);
+        string log = File.ReadAllText(o.Log);
+        Assert.Contains("Disco quasi pieno", log);
+        Assert.DoesNotContain("riprendo la registrazione", log);
     }
 }
 

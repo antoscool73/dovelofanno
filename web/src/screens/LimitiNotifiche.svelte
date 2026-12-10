@@ -1,28 +1,29 @@
 <script lang="ts">
   import NoticeDialog from '../lib/components/NoticeDialog.svelte';
-  // Impostazioni › Limiti e Impostazioni › Telegram (collegamento del bot Telegram): valgono per tutta la famiglia.
-  // Gli orari di silenzio dal 24/11/2026 sono in Preferenze › Notifiche (Antonio).
-  import { ask } from '../lib/confirm.svelte';
+  // Impostazioni › Limiti e Impostazioni › Telegram. Dal 10/12/2026 un bot per profilo (niente bot di famiglia),
+  // collegato qui, solo quello del profilo attivo (per un altro si cambia profilo, 10/12 Antonio); in Preferenze › Notifiche restano le scelte del profilo (scelta di Antonio).
+  import TelegramBotCard from '../lib/components/TelegramBotCard.svelte';
+  import { session } from '../lib/session.svelte';
   import Button from '../lib/components/Button.svelte';
-  import { api, ApiError, type GeneralSettings, type NotificationSettings } from '../lib/api/client';
+  import { api, ApiError, type GeneralSettings } from '../lib/api/client';
+  import { navigate } from '../lib/router.svelte';
+  import { services } from '../lib/services.svelte';
 
   let { section }: { section: 'limiti' | 'notifiche' } = $props();
 
   let general = $state<GeneralSettings | null>(null);
-  let notif = $state<NotificationSettings | null>(null);
   let error = $state('');
   let message = $state('');
   let busy = $state(false);
 
-  let maxParallel = $state(''), minFree = $state('');
-  let token = $state(''), chat = $state('');
+  let maxParallel = $state(''), minFree = $state(''), lowSpace = $state('');
 
   async function load() {
     try {
-      [general, notif] = await Promise.all([api.generalSettings(), api.notificationSettings()]);
+      [general] = await Promise.all([api.generalSettings(), services.load()]);
       maxParallel = String(general.maxParallel);
       minFree = String(general.minFreeGb);
-      chat = notif.telegramChat;
+      lowSpace = String(general.lowSpaceGb ?? 10);
       error = '';
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Impostazioni non lette';
@@ -45,57 +46,26 @@
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
   {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
   {#if general}
-    <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateGeneralSettings({ maxParallel: Number(maxParallel), minFreeGb: Number(minFree) }), 'Limiti salvati.'); }}>
+    <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateGeneralSettings({ maxParallel: Number(maxParallel), minFreeGb: Number(minFree), lowSpaceGb: Number(lowSpace) }), 'Limiti salvati.'); }}>
       <div class="f-row">
         <label class="f-field">Registrazioni contemporanee al massimo (0 = nessun limite)<input bind:value={maxParallel} inputmode="numeric" size="4" /></label>
         <label class="f-field">Spazio libero da lasciare (GB)<input bind:value={minFree} inputmode="numeric" size="5" /></label>
+        <label class="f-field">Triangolo giallo nella barra sotto (GB)<input bind:value={lowSpace} inputmode="numeric" size="5" /></label>
       </div>
-      <p class="f-muted">Spazio libero adesso: {general.freeGb != null ? `${general.freeGb} GB` : 'non leggibile'} nella cartella {general.recordingsDir}. Una registrazione occupa circa 2,5 GB all'ora.</p>
+      <p class="f-muted">Spazio libero adesso: {general.freeGb != null ? `${general.freeGb} GB` : 'non leggibile'} nella cartella {general.recordingsDir}. La stima di quanto occupa una registrazione viene dalle registrazioni già fatte sullo stesso canale (senza, 2,5 GB all'ora).</p>
       <div><Button variant="primary" type="submit" disabled={busy}>Salva</Button></div>
     </form>
   {/if}
 {:else}
   <div class="head"><h2>Telegram</h2></div>
-  <p class="f-muted">Qui si collega il bot Telegram, che manda gli avvisi anche sul telefono e vale per tutta la famiglia. Quali avvisi ricevere e gli orari di silenzio sono in Preferenze › Notifiche.</p>
+  <p class="f-muted">Ogni profilo ha il suo bot Telegram: qui si collega quello del profilo attivo. Per collegare il bot di un altro profilo, cambia profilo in alto a sinistra. Cosa arriva su Telegram e gli orari di silenzio li sceglie ogni profilo in <a href="/preferenze#notifiche" onclick={navigate}>Preferenze › Notifiche</a>. Le notifiche per tutta la famiglia (registrazioni finite) arrivano al bot di ogni profilo che le vuole. Dal bot, il pulsante «🔴 Registra» sotto proposte e avvisi programma una registrazione anche fuori casa.</p>
   {#if error}<p class="f-error" role="alert">{error}</p>{/if}
-  {#if message}<NoticeDialog text={message} onclose={() => (message = '')} />{/if}
-  {#if notif}
-    <form class="card" onsubmit={(e) => { e.preventDefault(); act(() => api.updateNotificationSettings({ telegramToken: token || null, telegramChat: chat || null }), 'Telegram collegato: è arrivato un messaggio di prova.'); token = ''; }}>
-      <h3>Il tuo bot</h3>
-      {#if notif.telegramConfigured}
-        <p class="state on">● Collegato{notif.telegramBot ? ` al bot @${notif.telegramBot}` : ''}, chat {notif.telegramChat}</p>
-        {#if notif.telegramLinks}
-          <p class="f-muted">I messaggi su film e programmi hanno la locandina e il pulsante «Apri la scheda», che apre <code>{notif.telegramLinks}</code>: funziona con il telefono collegato al Wi-Fi di casa.</p>
-        {:else}
-          <p class="f-muted">I messaggi su film e programmi hanno la locandina. Il pulsante «Apri la scheda» si aggiunge quando apri DoveLoFanno da un telefono o da un altro computer di casa con l'indirizzo di rete del server (per esempio <code>http://192.168.1.10:8765</code>).</p>
-        {/if}
-      {:else}
-        <p class="state">○ Non collegato</p>
-      {/if}
-      <p class="f-muted">Per ricevere avvisi e registrazioni sul telefono anche fuori casa: crea un bot con @BotFather, aprilo e premi Avvia (o scrivigli un messaggio), poi metti qui il token del bot e il numero della chat. Il numero si trova aprendo nel browser <code>https://api.telegram.org/bot&lt;token&gt;/getUpdates</code>: è quello dopo <code>"chat":{'{'}"id":</code>. Prima di salvare DoveLoFanno manda un messaggio di prova.</p>
-      <div class="f-row">
-        <label class="f-field w2">Token del bot{notif.telegramConfigured ? ' (vuoto = resta quello)' : ''}<input bind:value={token} autocomplete="off" placeholder="123456:ABC…" /></label>
-        <label class="f-field">Chat<input bind:value={chat} autocomplete="off" placeholder="123456789" /></label>
-      </div>
-      <div class="f-row">
-        <Button variant="primary" type="submit" disabled={busy || (!token && !notif.telegramConfigured) || !chat}>{notif.telegramConfigured ? 'Salva e prova' : 'Collega e prova'}</Button>
-        {#if notif.telegramConfigured}<Button disabled={busy} onclick={async () => { if (await ask({ title: 'Mettere il logo sul bot?', text: `La foto del bot${notif?.telegramBot ? ` @${notif.telegramBot}` : ''} diventa il logo di DoveLoFanno, anche se ne avevi già messa una in BotFather.`, ok: 'Metti il logo' })) act(() => api.setBotPhoto(), 'Fatto: il bot ha il logo di DoveLoFanno.'); }}>Metti il logo sul bot</Button>{/if}
-        {#if notif.telegramConfigured}<span class="trash" title="Scollega Telegram"><Button label="Scollega Telegram" disabled={busy} onclick={async () => { if (await ask({ title: 'Scollegare Telegram?', text: 'Gli avvisi non arriveranno più su Telegram; per ricollegarlo serviranno di nuovo il token del bot e la chat.', ok: 'Scollega' })) act(() => api.updateNotificationSettings({ clearTelegram: true }), 'Telegram scollegato.'); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></Button></span>{/if}
-      </div>
-    </form>
-  {/if}
+  {#if session.profile}{#key session.profile.id}<TelegramBotCard profile={session.profile} />{/key}{/if}
+  <p class="f-muted">Un bot va collegato a un solo profilo e a un solo server DoveLoFanno: se due server leggono lo stesso bot, Telegram lascia leggere i messaggi a uno solo e il pulsante «Registra» smette di funzionare sull'altro.</p>
 {/if}
 
 <style>
   .head { display: flex; align-items: baseline; justify-content: space-between; }
   h2 { font-size: 24px; }
-  h3 { font-size: 17px; }
   .card { display: flex; flex-direction: column; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px 20px; }
-  .w2 { flex: 1 1 280px; }
-  .trash { display: contents; }
-  .trash :global(.btn) { padding-inline: 10px; color: var(--muted); }
-  .trash :global(.btn:hover:not(:disabled)) { color: var(--orange-text); border-color: var(--orange); }
-  .state { margin: 0; font-weight: 600; color: var(--muted); }
-  .state.on { color: var(--green-text); }
-  code { font-size: 13px; overflow-wrap: anywhere; }
 </style>

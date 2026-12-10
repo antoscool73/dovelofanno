@@ -10,6 +10,7 @@
   import Badge from '../lib/components/Badge.svelte';
   import { api, ApiError, type ConversionRow, type GeneralSettings, type SeriesRule } from '../lib/api/client';
   import { day, fileName, time } from '../lib/format';
+  import { navigate } from '../lib/router.svelte';
 
   let general = $state<GeneralSettings | null>(null);
   let rules = $state<SeriesRule[]>([]);
@@ -18,7 +19,7 @@
   let message = $state('');
   let busy = $state(false);
 
-  let before = $state(''), after = $state(''), format = $state('mp4'), maxParallel = $state(''), minFree = $state('');
+  let before = $state(''), after = $state(''), format = $state('mp4'), maxParallel = $state(''), minFree = $state(''), lowSpace = $state('');
 
   async function load() {
     try {
@@ -28,6 +29,7 @@
       format = general.format;
       maxParallel = String(general.maxParallel);
       minFree = String(general.minFreeGb);
+      lowSpace = String(general.lowSpaceGb ?? 10);
       error = '';
     } catch (e) {
       error = e instanceof ApiError ? e.message : 'Impostazioni non lette';
@@ -56,7 +58,7 @@
 
   function save(e: SubmitEvent) {
     e.preventDefault();
-    act(() => api.updateGeneralSettings({ beforeMin: Number(before), afterMin: Number(after), format, maxParallel: Number(maxParallel), minFreeGb: Number(minFree) }),
+    act(() => api.updateGeneralSettings({ beforeMin: Number(before), afterMin: Number(after), format, maxParallel: Number(maxParallel), minFreeGb: Number(minFree), lowSpaceGb: Number(lowSpace) }),
       'Salvato: vale per le prossime registrazioni.');
   }
 
@@ -92,7 +94,9 @@
     <div class="f-row">
       <label class="f-field">Registrazioni contemporanee al massimo (0 = nessun limite)<input bind:value={maxParallel} inputmode="numeric" size="4" /></label>
       <label class="f-field">Spazio libero da lasciare (GB)<input bind:value={minFree} inputmode="numeric" size="5" /></label>
+      <label class="f-field">Triangolo giallo nella barra sotto (GB)<input bind:value={lowSpace} inputmode="numeric" size="5" /></label>
     </div>
+    <p class="f-muted">Sotto la soglia del triangolo giallo arriva anche una notifica, al massimo una al giorno (si spegne in Preferenze › Notifiche). Se lo spazio finisce durante una registrazione, la registrazione si ferma e si tiene quello che è stato registrato: le registrazioni da cancellare si scelgono in <a href="/spazio" onclick={navigate}>Spazio su disco</a>.</p>
     <div><Button variant="primary" type="submit" disabled={busy}>Salva</Button></div>
   </form>
 

@@ -24,14 +24,14 @@ public sealed class TelegramQueueTests : IDisposable
     {
         var s = Settings();
         var t = new DateTimeOffset(2026, 11, 24, 23, 0, 0, TimeSpan.Zero);
-        TelegramQueue.Add(s, [new QueuedMessage(t.AddMinutes(30), "seconda")]);
-        TelegramQueue.Add(Settings(), [new QueuedMessage(t, "prima")]);      // un'altra istanza: la coda è nel database
-        Assert.Equal(2, TelegramQueue.Count(s));
+        TelegramQueue.Add(s, 1, [new QueuedMessage(t.AddMinutes(30), "seconda")]);
+        TelegramQueue.Add(Settings(), 1, [new QueuedMessage(t, "prima")]);      // un'altra istanza: la coda è nel database
+        Assert.Equal(2, TelegramQueue.Count(s, 1));
 
-        var items = TelegramQueue.TakeAll(s);
+        var items = TelegramQueue.TakeAll(s, 1);
         Assert.Equal(["prima", "seconda"], items.Select(m => m.Text));
-        Assert.Equal(0, TelegramQueue.Count(s));
-        Assert.Empty(TelegramQueue.TakeAll(s));
+        Assert.Equal(0, TelegramQueue.Count(s, 1));
+        Assert.Empty(TelegramQueue.TakeAll(s, 1));
     }
 
     [Fact]
@@ -39,10 +39,27 @@ public sealed class TelegramQueueTests : IDisposable
     {
         var s = Settings();
         var t = new DateTimeOffset(2026, 11, 24, 0, 0, 0, TimeSpan.Zero);
-        TelegramQueue.Add(s, Enumerable.Range(0, TelegramQueue.MaxItems + 5).Select(i => new QueuedMessage(t.AddMinutes(i), "n" + i)));
-        var items = TelegramQueue.TakeAll(s);
+        TelegramQueue.Add(s, 1, Enumerable.Range(0, TelegramQueue.MaxItems + 5).Select(i => new QueuedMessage(t.AddMinutes(i), "n" + i)));
+        var items = TelegramQueue.TakeAll(s, 1);
         Assert.Equal(TelegramQueue.MaxItems, items.Count);
         Assert.Equal("n5", items[0].Text);
+    }
+
+    // 10/12/2026: una coda per profilo, e quella unica di prima si può ancora leggere per spostarla
+    [Fact]
+    public void UnaCodaPerProfilo()
+    {
+        var s = Settings();
+        var t = new DateTimeOffset(2026, 12, 10, 22, 0, 0, TimeSpan.Zero);
+        TelegramQueue.Add(s, 1, [new QueuedMessage(t, "di Antonio", RecordWork: 44)]);
+        TelegramQueue.Add(s, 2, [new QueuedMessage(t, "di Sofia")]);
+        Assert.Equal(1, TelegramQueue.Count(s, 2));
+        var m = Assert.Single(TelegramQueue.TakeAll(s, 1));
+        Assert.Equal(("di Antonio", 44L), (m.Text, m.RecordWork));
+        Assert.Equal(1, TelegramQueue.Count(s, 2));
+        TelegramQueue.Clear(s, 2);
+        Assert.Equal(0, TelegramQueue.Count(s, 2));
+        Assert.Empty(TelegramQueue.TakeAll(s));
     }
 
     [Fact]

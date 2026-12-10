@@ -1,5 +1,6 @@
 <script lang="ts">
   import NoticeDialog from '../lib/components/NoticeDialog.svelte';
+  import NotifyKindIcon from '../lib/components/NotifyKindIcon.svelte';
   // Preferenze del profilo: le liste nella pagina La mia lista (e gli esclusi dalle ricerche), i miei avvisi, i miei
   // abbonamenti, le notifiche (la registrazione predefinita dal 20/11/2026 è in Impostazioni › Registrazioni). Le preferenze di prima («Cosa proporre») dal 19/11/2026 sono
   // liste dinamiche: qui si sceglie solo quali liste mostrare.
@@ -10,7 +11,7 @@
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
   import {
     api, ApiError, type IgnoredWork, type ListSummary, type ProfileSubscriptions, type FamilySubscriptions,
-    type NotificationSettings, type NotifyPref, type TasteSummary, type TasteFeatureView,
+    type ProfileTelegram, type NotifyPref, type TasteSummary, type TasteFeatureView,
   } from '../lib/api/client';
   import { navigate, router } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
@@ -20,6 +21,7 @@
   import Intro from '../lib/components/Intro.svelte';
   import StarterDialog from '../lib/components/StarterDialog.svelte';
   import TasteScorecard from '../lib/components/TasteScorecard.svelte';
+  import { services } from '../lib/services.svelte';
   let introEnabled = $state(introOn());
   let introPreview = $state(false);
 
@@ -104,21 +106,31 @@
     act(() => api.setProfileSubscriptions(p.id, false, next));
   }
 
-  // ---------------------------------------------------------------- Telegram e orari di silenzio (24/11/2026: gli orari
-  // sono qui, il collegamento del bot resta in Impostazioni › Telegram; valgono per tutta la famiglia)
-  let notif = $state<NotificationSettings | null>(null);
+  // ---------------------------------------------------------------- Telegram e orari di silenzio del profilo
+  // (10/12/2026, scelta di Antonio: un bot per profilo, niente bot di famiglia; il bot si collega in Impostazioni ›
+  // Telegram, qui restano lo stato e gli orari di silenzio, per profilo)
+  let notif = $state<ProfileTelegram | null>(null);
   let quietFrom = $state(''), quietTo = $state('');
   async function loadNotif() {
-    try { notif = await api.notificationSettings(); quietFrom = notif.quietFrom; quietTo = notif.quietTo; }
+    const p = session.profile;
+    if (!p) return;
+    try { notif = await api.telegram(p.id); quietFrom = notif.quietFrom; quietTo = notif.quietTo; }
     catch (e) { error = e instanceof ApiError ? e.message : 'Notifiche non lette'; }
   }
   loadNotif();
+  // mentre si aspetta il /start dal telefono si rilegge ogni 3 secondi: il collegamento compare da solo
+  $effect(() => {
+    if (!notif?.pending || !notif.link) return;
+    const t = setInterval(async () => { await loadNotif(); if (notif?.linked) services.load(); }, 3000);
+    return () => clearInterval(t);
+  });
   const quietChanged = $derived(!!notif && (quietFrom !== notif.quietFrom || quietTo !== notif.quietTo));
   const quietOk = $derived((quietFrom === '') === (quietTo === ''));
   function saveQuiet(from: string, to: string, ok: string) {
-    act(async () => { notif = await api.updateNotificationSettings({ quietFrom: from, quietTo: to }); quietFrom = notif.quietFrom; quietTo = notif.quietTo; }, ok);
+    const p = session.profile;
+    if (!p) return;
+    act(async () => { notif = await api.setQuiet(p.id, from, to); quietFrom = notif.quietFrom; quietTo = notif.quietTo; }, ok);
   }
-
   // ---------------------------------------------------------------- cosa arriva e dove (26/11/2026, richiesta di Antonio):
   // per ogni tipo di notifica, campanella (sito) e Telegram. Si salva a ogni spunta.
   const kindLabels: Record<string, { label: string; hint: string }> = {
@@ -128,6 +140,7 @@
     alert: { label: 'I tuoi avvisi', hint: 'in TV, nei tuoi abbonamenti, a noleggio' },
     proposals: { label: 'Proposte nuove', hint: 'con voto, anno, genere, paese, regia e cast' },
     library: { label: 'Pronti da guardare e conversioni', hint: 'copie per il browser e «Converti...»' },
+    disk: { label: 'Spazio su disco quasi finito', hint: 'al massimo una al giorno, solo per gli adulti' },
     system: { label: 'Aggiornamenti di DoveLoFanno', hint: 'solo per gli adulti' },
   };
   let prefs = $state<NotifyPref[]>([]);
@@ -138,7 +151,7 @@
   }
   loadPrefs();
   // quelle sempre nella campanella (non modificabili nel sito) in fondo (08/12/2026, Antonio)
-  const shownPrefs = $derived(prefs.filter((x) => kindLabels[x.kind] && !(x.kind === 'system' && session.profile?.isChild))
+  const shownPrefs = $derived(prefs.filter((x) => kindLabels[x.kind] && !((x.kind === 'system' || x.kind === 'disk') && session.profile?.isChild))
     .sort((a, b) => Number(a.webLocked) - Number(b.webLocked)));
   async function setPref(kind: string, channel: 'web' | 'telegram', on: boolean) {
     const p = session.profile;
@@ -329,20 +342,20 @@
           <div class="nrow nhead" role="row"><span role="columnheader">Tipo</span><span role="columnheader">Sito</span><span role="columnheader">Telegram</span></div>
           {#each shownPrefs as p (p.kind)}
             <div class="nrow" role="row">
-              <span role="cell" class="nkind"><strong>{kindLabels[p.kind]!.label}</strong><span class="f-muted">{kindLabels[p.kind]!.hint}</span></span>
+              <span role="cell" class="nkind"><NotifyKindIcon kind={p.kind} /><span class="ntext"><strong>{kindLabels[p.kind]!.label}</strong><span class="f-muted">{kindLabels[p.kind]!.hint}</span></span></span>
               <span role="cell">
                 <input type="checkbox" checked={p.web} disabled={busy || p.webLocked} onchange={(e) => setPref(p.kind, 'web', e.currentTarget.checked)}
                   aria-label="{kindLabels[p.kind]!.label} nel sito" title={p.webLocked ? 'Sempre nella campanella' : ''} />
                 {#if p.webLocked}<span class="f-muted lock">sempre</span>{/if}
               </span>
               <span role="cell">
-                <input type="checkbox" checked={p.telegram && !!notif?.telegramConfigured} disabled={busy || !notif?.telegramConfigured} onchange={(e) => setPref(p.kind, 'telegram', e.currentTarget.checked)}
-                  aria-label="{kindLabels[p.kind]!.label} su Telegram" title={notif?.telegramConfigured ? '' : 'Telegram non è collegato'} />
+                <input type="checkbox" checked={p.telegram && !!notif?.linked} disabled={busy || !notif?.linked} onchange={(e) => setPref(p.kind, 'telegram', e.currentTarget.checked)}
+                  aria-label="{kindLabels[p.kind]!.label} su Telegram" title={notif?.linked ? '' : 'Telegram non è collegato'} />
               </span>
             </div>
           {/each}
         </div>
-        <p class="f-muted small">Avvisi e problemi delle registrazioni restano sempre nella campanella: per non ricevere più un avviso, toglilo in <a href="/avvisi" onclick={navigate}>I miei avvisi</a>. Telegram è una chat sola per la famiglia: un messaggio parte se lo vuole il profilo a cui è destinato; per le registrazioni, che sono di tutti, basta un profilo.{notif && !notif.telegramConfigured ? ' Telegram non è collegato: si collega in Impostazioni › Telegram.' : ''}</p>
+        <p class="f-muted small">Avvisi e problemi delle registrazioni restano sempre nella campanella: per non ricevere più un avviso, toglilo in <a href="/avvisi" onclick={navigate}>I miei avvisi</a>. Su Telegram ogni profilo ha il suo bot: le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole.{notif && !notif.linked ? ' Il tuo bot non è collegato: si collega in Impostazioni › Telegram.' : ''}</p>
       {/if}
       <h3>Su questo dispositivo</h3>
       {#if !canNotify}
@@ -350,7 +363,7 @@
       {:else if permission === 'granted'}
         <p class="f-ok">Attive: quando la pagina di DoveLoFanno è aperta in un'altra scheda le notifiche compaiono anche fuori dal browser.</p>
       {:else if !window.isSecureContext}
-        <p class="f-muted">I browser permettono le notifiche di sistema solo su https o su questo stesso computer (localhost). Dalla rete di casa resta la campanella; per avere gli avvisi sul telefono collega Telegram in Impostazioni › Telegram.</p>
+        <p class="f-muted">I browser permettono le notifiche di sistema solo su https o su questo stesso computer (localhost). Dalla rete di casa resta la campanella; per avere gli avvisi sul telefono collega il tuo bot Telegram in Impostazioni › Telegram.</p>
       {:else if permission === 'denied'}
         <p class="f-muted">Il browser le ha bloccate: si riattivano dalle impostazioni del sito nel browser.</p>
       {:else}
@@ -360,29 +373,26 @@
         <span><strong>Intro all'ingresso</strong> <span class="f-muted">il logo animato con il jingle, una volta ogni volta che apri DoveLoFanno; si salta con un clic</span></span></label>
       <div><Button variant="soft" size="s" onclick={() => (introPreview = true)}>Guarda l'intro</Button></div>
       {#if introPreview}<Intro onclose={() => (introPreview = false)} />{/if}
-      <h3>Telegram</h3>
+      <h3 id="telegram">Telegram</h3>
       {#if notif}
-        {#if notif.telegramConfigured}
-          <p class="tg on">● Collegato{notif.telegramBot ? ` al bot @${notif.telegramBot}` : ''}: avvisi e registrazioni arrivano anche lì, a tutta la famiglia.</p>
-        {:else}
-          <p class="tg">○ Non collegato. Il bot si collega in <a href="/impostazioni#notifiche" onclick={navigate}>Impostazioni › Telegram</a>.</p>
-        {/if}
+        <p class="tg" class:on={notif.linked} class:wait={!notif.linked && notif.pending}>{notif.linked ? `● Il tuo bot${notif.bot ? ` @${notif.bot}` : ''} è collegato.` : notif.pending ? '◐ Il tuo bot aspetta il passo dal telefono.' : '○ Il tuo profilo non ha un bot Telegram.'}
+          <span class="f-muted">I bot si collegano in <a href="/impostazioni#notifiche" onclick={navigate}>Impostazioni › Telegram</a>.</span></p>
         <form class="card" onsubmit={(e) => { e.preventDefault(); saveQuiet(quietFrom, quietTo, 'Orari di silenzio salvati.'); }}>
           <h3>Orari di silenzio</h3>
-          <p class="f-muted">In questi orari i messaggi su Telegram restano in coda e partono tutti insieme, in un messaggio solo, quando il silenzio finisce (la campanella si aggiorna lo stesso). Valgono per tutta la famiglia.</p>
+          <p class="f-muted">In questi orari i tuoi messaggi su Telegram restano in coda e partono tutti insieme, in un messaggio solo, quando il silenzio finisce (la campanella si aggiorna lo stesso). Valgono solo per il tuo profilo.</p>
           {#if notif.quietFrom && notif.quietTo}
             <p class="tg on">In uso: silenzio dalle {notif.quietFrom} alle {notif.quietTo}.</p>
           {:else}
             <p class="tg">In uso: nessun silenzio, i messaggi partono a ogni ora.</p>
           {/if}
-          {#if notif.telegramQueued > 0}
-            <p class="f-muted">In coda: {notif.telegramQueued === 1 ? '1 messaggio' : `${notif.telegramQueued} messaggi`}{notif.quietTo ? `, partono alle ${notif.quietTo}` : ''}.</p>
+          {#if notif.queued > 0}
+            <p class="f-muted">In coda: {notif.queued === 1 ? '1 messaggio' : `${notif.queued} messaggi`}{notif.quietTo ? `, partono alle ${notif.quietTo}` : ''}.</p>
           {/if}
           <div class="f-row">
             <label class="f-field">Dalle<input type="time" bind:value={quietFrom} /></label>
             <label class="f-field">Alle<input type="time" bind:value={quietTo} /></label>
             <Button variant="primary" type="submit" disabled={busy || !quietChanged || !quietOk}>{quietChanged ? 'Salva' : 'Salvato'}</Button>
-            {#if notif.quietFrom || notif.quietTo}<span class="trash" title="Togli il silenzio"><Button label="Togli gli orari di silenzio" disabled={busy} onclick={async () => { if (await ask({ title: 'Togliere gli orari di silenzio?', text: 'I messaggi su Telegram partiranno a ogni ora, anche di notte.', ok: 'Togli il silenzio' })) saveQuiet('', '', 'Silenzio tolto: i messaggi partono a ogni ora.'); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></Button></span>{/if}
+            {#if notif.quietFrom || notif.quietTo}<span class="trash" title="Togli il silenzio"><Button label="Togli gli orari di silenzio" disabled={busy} onclick={async () => { if (await ask({ title: 'Togliere gli orari di silenzio?', text: 'I tuoi messaggi su Telegram partiranno a ogni ora, anche di notte.', ok: 'Togli il silenzio' })) saveQuiet('', '', 'Silenzio tolto: i messaggi partono a ogni ora.'); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></Button></span>{/if}
           </div>
           {#if !quietOk}<p class="f-muted">Servono tutti e due gli orari, oppure nessuno.</p>{/if}
         </form>
@@ -412,12 +422,16 @@
   .nrow:last-child { border-bottom: 0; }
   .nhead { font-size: 13px; font-weight: 600; color: var(--muted); padding-top: 10px; padding-bottom: 10px; }
   .nrow > span:not(.nkind) { display: inline-flex; align-items: center; gap: 6px; }
-  .nkind { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .nkind { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .ntext { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .nkind .f-muted { font-size: 13px; }
   .nrow input { width: 20px; height: 20px; margin: 0; accent-color: var(--blue); }
+  /* telefono: colonne Sito e Telegram strette, così tipo e icona hanno posto (10/12/2026, con le icone) */
+  @media (max-width: 560px) { .nrow { grid-template-columns: minmax(0, 1fr) 40px 64px; gap: 8px; padding: 10px 12px; } .nkind { gap: 8px; } }
   .lock { font-size: 12px; }
   .small { font-size: 13px; max-width: 720px; }
   .tg.on { color: var(--green-text); }
+  .tg.wait { color: var(--orange-text); font-weight: 600; }
   .card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px 20px; }
   .card h3 { margin-top: 0; }
   .introsw { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }

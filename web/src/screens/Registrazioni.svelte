@@ -9,6 +9,9 @@
   import { between, day, fileName, minutes, range, time } from '../lib/format';
   import { navigate } from '../lib/router.svelte';
   import { recActive } from '../lib/recActive.svelte';
+  import { scheduleWarn, space } from '../lib/space.svelte';
+  import { session } from '../lib/session.svelte';
+  import WarnTriangle from '../lib/components/WarnTriangle.svelte';
   import type { GeneralSettings } from '../lib/api/client';
 
   type Filter = 'tutte' | 'active' | 'scheduled' | 'completed' | 'incomplete' | 'failed';
@@ -70,7 +73,8 @@
   const disks = $derived((general?.disks ?? []).map((d) => ({
     where: (general?.disks?.length ?? 0) > 1 ? d.folders.join(', ') : '',
     text: `${gb(d.freeGb)} liberi su ${gb(d.totalGb)}`,
-    hours: Math.floor(d.freeGb / 2.5),
+    // ore al ritmo delle registrazioni già fatte (10/12/2026), come il triangolo; con più dischi 2,5 GB all'ora
+    hours: (general?.disks?.length ?? 0) === 1 && space.status ? Math.floor(space.status.hoursLeft) : Math.floor(d.freeGb / 2.5),
     low: d.freeGb < (general?.minFreeGb ?? 0),
   })));
 
@@ -153,7 +157,8 @@
     busyId = r.id;
     try {
       const res = await api.changeRecordingEnd(r.id, to.toISOString());
-      notice = { text: `«${r.title}» ora finisce alle ${time(to)}.`, warnings: res.warnings };
+      notice = { text: `«${r.title}» ora finisce alle ${time(to)}.`, warnings: [] };
+      scheduleWarn.show(res, `«${r.title}» ora finisce alle ${time(to)}`);
       endFor = null;
       await load();
     } catch (e) { error = e instanceof ApiError ? e.message : 'Fine non cambiata'; }
@@ -182,8 +187,9 @@
     finally { busyId = null; }
   }
 
-  function done(warnings: string[]) {
-    notice = { text: editing ? 'Registrazione modificata.' : 'Registrazione programmata.', warnings };
+  // gli avvisi (limite, spazio su disco) li mostra il popup di NuovaRegistrazione (10/12/2026)
+  function done(_warnings: string[]) {
+    notice = { text: editing ? 'Registrazione modificata.' : 'Registrazione programmata.', warnings: [] };
     adding = false;
     editing = null;
     load();
@@ -208,11 +214,15 @@
       <!-- riga sempre presente (anche vuota) perché la pagina non si sposti quando arrivano i dati -->
       <p class="disks" aria-live="polite">
         {#each disks as d, i (i)}
-          <span class:low={d.low} title="Una registrazione occupa circa 2,5 GB all'ora{d.low ? ': spazio sotto il minimo di Impostazioni › Registrazioni' : ''}">
+          <span class:low={d.low} title="Ore stimate dalle registrazioni già fatte{d.low ? ': spazio sotto il minimo di Impostazioni › Registrazioni' : ''}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M3 14h18" /><circle cx="17" cy="17" r="0.8" fill="currentColor" /></svg>
             {d.where ? `${d.where}: ` : 'Spazio per le registrazioni: '}{d.text} (circa {d.hours} ore)
           </span>
         {/each}
+        <!-- pagina per liberare spazio (10/12/2026), solo per gli adulti: lì si cancellano file -->
+        {#if !session.profile?.isChild && disks.length > 0}
+          <a class="spacelink" href="/spazio" onclick={navigate}>{#if space.status?.alert}<WarnTriangle size={15} />{/if}Spazio su disco</a>
+        {/if}
       </p>
     </div>
     <Button variant="primary" onclick={() => { adding = true; notice = null; }}>Nuova registrazione</Button>
@@ -358,6 +368,8 @@
   .page { padding: 28px var(--gutter) 64px; max-width: 1240px; display: flex; flex-direction: column; gap: 18px; }
   .top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
   .tt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .spacelink { display: inline-flex; align-items: center; gap: 5px; color: var(--blue); font-weight: 600; text-decoration: none; }
+  .spacelink:hover { text-decoration: underline; }
   .disks { margin: 0; min-height: 20px; display: flex; flex-wrap: wrap; gap: 2px 18px; font-size: 13px; color: var(--muted); }
   .disks span { display: inline-flex; align-items: center; gap: 6px; }
   .disks .low { color: var(--rec-text); font-weight: 600; }

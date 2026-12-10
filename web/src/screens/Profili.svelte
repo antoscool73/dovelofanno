@@ -3,6 +3,8 @@
   import Avatar from '../lib/components/Avatar.svelte';
   import Button from '../lib/components/Button.svelte';
   import IconPicker from '../lib/components/IconPicker.svelte';
+  import ServiceBadges from '../lib/components/ServiceBadges.svelte';
+  import { services } from '../lib/services.svelte';
   import { api, ApiError, type Profile } from '../lib/api/client';
   import { session } from '../lib/session.svelte';
   import { router } from '../lib/router.svelte';
@@ -33,6 +35,9 @@
   });
   let formError = $state('');
   let busy = $state(false);
+
+  // servizi collegati a ogni profilo, sotto il nome (10/12/2026: per ora il bot Telegram)
+  services.load();
 
   const first = $derived(profiles.length === 0);
 
@@ -188,6 +193,7 @@
               <Avatar name={p.name} color={p.avatar} icon={p.icon} size={120} />
               <span class="tname">{p.name}</span>
               <span class="tmeta">{p.isChild ? 'Bambino' : 'Adulto'}{p.hasPin ? ' · con PIN' : ''}</span>
+              <ServiceBadges items={services.of(p.id)} />
             </button>
           {/if}
         </li>

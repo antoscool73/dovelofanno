@@ -1,6 +1,6 @@
 ---
-title: Avvisi sul telefono con Telegram
-description: Collegare un bot Telegram per ricevere avvisi e registrazioni anche fuori casa.
+title: Avvisi e registrazioni dal telefono con Telegram
+description: Collegare il tuo bot Telegram al tuo profilo per ricevere gli avvisi e programmare registrazioni anche fuori casa.
 sidebar:
   order: 5
 ---
@@ -10,7 +10,12 @@ import CosaVedrai from '../../../../components/CosaVedrai.astro';
 
 Gli avvisi di DoveLoFanno («stasera c'è quel film», «registrazione finita»…) compaiono nella campanella dell'app. Se
 vuoi riceverli anche sul telefono, ovunque tu sia, DoveLoFanno può mandarteli su Telegram attraverso un *bot*: un
-account automatico che crei tu e che scrive solo a te. Ci vogliono 5 minuti, dal telefono.
+account automatico che crei tu e che scrive solo a te. Sotto proposte e avvisi il bot mette anche il pulsante
+**🔴 Registra**, che programma la registrazione anche quando sei fuori casa.
+
+**Ogni profilo ha il suo bot.** Se anche altri in famiglia vogliono Telegram, ognuno crea il suo e lo si collega al suo
+profilo in Impostazioni › Telegram, entrando prima in quel profilo. Le notifiche per tutta la famiglia, come le registrazioni finite, arrivano al bot di ognuno che le vuole.
+Ci vogliono 5 minuti, dal telefono.
 
 <Steps>
 
@@ -18,35 +23,76 @@ account automatico che crei tu e che scrive solo a te. Ci vogliono 5 minuti, dal
 
 2. Nella ricerca di Telegram scrivi **BotFather** e apri quello con la spunta blu (`@BotFather`). Tocca **Avvia**.
 
-3. Scrivigli `/newbot`. Ti chiede due cose: un nome qualsiasi (per esempio *DoveLoFanno di casa*) e un nome utente
-   che deve finire con `bot` (per esempio *rossi_dovelofanno_bot*; se è già preso, prova con un altro).
+3. Scrivigli `/newbot`. Ti chiede due cose: un nome qualsiasi (per esempio *DoveLoFanno di Marco*) e un nome utente
+   che deve finire con `bot` (per esempio *marco_dovelofanno_bot*; se è già preso, prova con un altro).
    <CosaVedrai>un messaggio «Done! Congratulations…» con un link `t.me/…` e un codice lungo tipo `7123456789:AAH…`: è il **token**.</CosaVedrai>
 
 4. Copia il token (tienilo per te: chi lo ha può scrivere a nome del tuo bot).
 
-5. Tocca il link `t.me/…` del tuo bot e premi **Avvia**. Serve: Telegram non lascia scrivere a un bot chi non gli ha
-   mai scritto.
+5. In DoveLoFanno entra nel **tuo profilo** e apri **Impostazioni › Telegram**: c'è il riquadro del profilo attivo.
+   Incolla il token in «Token del bot» e premi **Collega**. Per il bot di un altro profilo, prima cambia profilo in
+   alto a sinistra.
+   <CosaVedrai>«Manca un passo», un codice QR e il pulsante **Apri @il_tuo_bot in Telegram**.</CosaVedrai>
 
-6. Ora ti serve il numero della tua chat. Cerca **userinfobot** (`@userinfobot`), aprilo e tocca **Avvia**.
-   <CosaVedrai>un messaggio con `Id: 123456789`: quel numero è la tua chat.</CosaVedrai>
-
-7. In DoveLoFanno apri Impostazioni › **Telegram**, incolla il token in «Token del bot» e il numero in «Chat», poi
-   **Collega e prova**.
-   <CosaVedrai>«Telegram collegato» e, sul telefono, il messaggio del tuo bot «DoveLoFanno è collegato: qui arriveranno avvisi e registrazioni». Dopo qualche secondo il bot prende anche il logo di DoveLoFanno e una descrizione.</CosaVedrai>
+6. Inquadra il codice QR con la fotocamera del telefono (se sei già sul telefono, premi **Apri @… in Telegram**) e,
+   nella chat del bot che si apre, tocca **Avvia**. Se il link non si apre, cerca il tuo bot in Telegram e scrivigli il comando che DoveLoFanno mostra sotto
+   il pulsante (`/start` seguito da un codice). Il codice vale un'ora.
+   <CosaVedrai>il bot risponde «Fatto: questo bot è collegato al profilo…» e in DoveLoFanno compare «● Collegato al bot @…». Dopo qualche secondo il bot prende anche il logo di DoveLoFanno e una descrizione.</CosaVedrai>
 
 </Steps>
 
+![Impostazioni › Telegram: il bot del profilo attivo aspetta l'ultimo passo, con il codice QR da inquadrare.](../../../../assets/manuale/imp-notifiche.webp)
+
+Cosa ti arriva su Telegram lo scegli poi in Preferenze › **Notifiche**, nel tuo profilo: la colonna **Telegram** della
+tabella si accende quando il bot è collegato.
+
+Da quel momento un aeroplanino accanto alla campanella, in alto, ricorda che il profilo ha Telegram: il pallino è
+verde se va tutto bene e arancione se c'è qualcosa da fare (un clic porta a Impostazioni › Telegram). Lo stesso
+aeroplanino, con il nome del bot, compare sotto il profilo in **Chi guarda?**.
+
+## Registrare dal telefono
+
+Sotto le proposte e gli avvisi «in TV» il bot mette il pulsante **🔴 Registra**. Toccandolo DoveLoFanno programma il
+prossimo passaggio di quel titolo su un canale che vedi, con i margini e il formato delle impostazioni, a nome del
+tuo profilo, e ti risponde con giorno, ora e canale. Se è già in programma te lo dice e non lo programma due volte.
+Funziona anche fuori casa: è il server a chiedere i messaggi a Telegram, quindi non servono porte aperte sul router.
+
+Il pulsante **Apri la scheda**, invece, apre DoveLoFanno e funziona solo con il telefono sul Wi-Fi di casa.
+
+## Orari di silenzio
+
+In Preferenze › Notifiche ci sono anche gli **Orari di silenzio** del tuo profilo: per esempio dalle 23:00 alle 07:00
+i tuoi messaggi su Telegram aspettano e arrivano tutti insieme alla fine (la campanella si aggiorna lo stesso). Ognuno
+ha i suoi.
+
+![Preferenze › Notifiche: lo stato del bot e gli orari di silenzio del profilo.](../../../../assets/manuale/pref-telegram.webp)
+
 :::note[Il logo del bot]
 DoveLoFanno mette il logo al bot solo se non ha già una foto: se ne hai scelta una tua in BotFather, resta quella. Per
-mettere il logo al posto della tua foto, in Impostazioni › Telegram premi **Metti il logo sul bot**. Puoi anche farlo
+mettere il logo al posto della tua foto, in Impostazioni › Telegram, nel tuo profilo, premi **Metti il logo sul bot**. Puoi anche farlo
 a mano: scarica [l'immagine del logo](/logo-telegram.jpg), scrivi `/setuserpic` a BotFather, scegli il tuo bot e
 mandagli l'immagine.
 :::
 
-In Preferenze › Notifiche ci sono anche gli **Orari di silenzio**: per esempio dalle 23:00 alle 07:00 i messaggi su
-Telegram aspettano e arrivano tutti insieme alla fine (la campanella si aggiorna lo stesso).
+:::caution[Un bot, un profilo, un server]
+Un bot si collega a un solo profilo. Se hai due server DoveLoFanno (per esempio uno di prova), crea un bot diverso per
+ciascuno: Telegram lascia leggere i messaggi di un bot a un programma solo, e sull'altro il pulsante **Registra**
+smette di funzionare. In quel caso Impostazioni › Telegram lo dice in rosso.
+:::
 
-:::tip[Se dice «Telegram non ha accettato il messaggio di prova»]
-Controlla di aver premuto Avvia nella chat del tuo bot (passo 5) e di aver copiato token e numero per intero, senza
-spazi.
+:::tip[Se il bot risponde «Manca il codice di collegamento»]
+Succede se hai aperto il bot sul telefono da solo invece che dal link: Telegram manda un semplice `/start`, senza il
+codice. Scrivi al bot il comando completo che DoveLoFanno mostra sotto il link (`/start` seguito dal codice), oppure
+apri il link dal telefono. Da un computer senza Telegram il pulsante «Start» della pagina t.me non fa nulla.
+:::
+
+:::tip[Se dice «Il codice non è valido o è scaduto»]
+Il codice del link vale un'ora. Rimetti il token in Impostazioni › Telegram e premi **Nuovo link**: arriva un codice
+nuovo.
+:::
+
+:::note[Dalla versione 0.6.5]
+Fino alla 0.6.4 c'era un bot solo per tutta la famiglia. Aggiornando, quel bot
+passa al primo profilo adulto, con la stessa chat: non c'è niente da rifare. Gli orari di silenzio di prima diventano
+quelli di ogni profilo.
 :::

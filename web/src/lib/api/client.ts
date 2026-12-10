@@ -103,12 +103,16 @@ export function toSaved(f: SearchQuery): SavedQuery {
   };
 }
 export type GeneralSettings = S['GeneralSettings'];
+export type SpaceStatus = S['SpaceStatus'];
+export type SpaceDetail = S['SpaceDetail'];
+export type SpaceRecording = S['SpaceRecording'];
 export type GeneralSettingsPatch = S['GeneralSettingsPatch'];
-export type NotificationSettings = S['NotificationSettings'];
-/** Un tipo di notifica e dove arriva per il profilo (26/11/2026): web = campanella, telegram = chat della famiglia. */
+export type ProfileTelegram = S['ProfileTelegram'];
+export type ProfileServices = S['ProfileServices'];
+export type ProfileService = S['ProfileService'];
+/** Un tipo di notifica e dove arriva per il profilo (26/11/2026): web = campanella, telegram = bot del profilo. */
 export type NotifyPref = S['NotifyPref'];
 export type AuthStatus = S['AuthStatus'];
-export type NotificationSettingsPatch = S['NotificationSettingsPatch'];
 /** Plex e Jellyfin avvisati a fine registrazione (10/12/2026). */
 export type MediaServersStatus = S['MediaServersStatus'];
 export type MediaServerLibrary = S['MediaServerLibrary'];
@@ -312,11 +316,16 @@ export const api = {
   generalSettings: () => call<GeneralSettings>('GET', '/settings/general'),
   updateGeneralSettings: (p: Partial<GeneralSettingsPatch>) =>
     call<GeneralSettings>('PUT', '/settings/general', { beforeMin: null, afterMin: null, format: null, maxParallel: null, minFreeGb: null, setupDone: null, ...p }),
-  notificationSettings: () => call<NotificationSettings>('GET', '/settings/notifications'),
-  updateNotificationSettings: (p: Partial<NotificationSettingsPatch>) =>
-    call<NotificationSettings>('PUT', '/settings/notifications', { telegramToken: null, telegramChat: null, clearTelegram: null, quietFrom: null, quietTo: null, ...p }),
-  /** Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di quella che c'è (09/12/2026). */
-  setBotPhoto: () => call<void>('POST', '/settings/notifications/bot-photo'),
+  /** Telegram per profilo (10/12/2026): un bot per profilo, collegato con il token e il link /start. */
+  telegram: (profileId: number) => call<ProfileTelegram>('GET', `/profiles/${profileId}/telegram`),
+  linkTelegram: (profileId: number, token: string) => call<ProfileTelegram>('PUT', `/profiles/${profileId}/telegram`, { token }),
+  unlinkTelegram: (profileId: number) => call<ProfileTelegram>('DELETE', `/profiles/${profileId}/telegram`),
+  /** Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di quella che c'è (09/12/2026). */
+  setBotPhoto: (profileId: number) => call<void>('POST', `/profiles/${profileId}/telegram/bot-photo`),
+  /** Orari di silenzio del profilo (10/12/2026; prima uno per la famiglia). */
+  setQuiet: (profileId: number, quietFrom: string, quietTo: string) => call<ProfileTelegram>('PUT', `/profiles/${profileId}/quiet`, { quietFrom, quietTo }),
+  /** Servizi collegati a ogni profilo (per ora Telegram): scelta del profilo e barra in alto. */
+  profileServices: () => call<ProfileServices[]>('GET', '/profiles/services'),
   mediaServers: () => call<MediaServersStatus>('GET', '/settings/media-servers'),
   setMediaRecordingsPath: (recordingsPath: string) => call<MediaServersStatus>('PUT', '/settings/media-servers', { recordingsPath }),
   refreshMediaServers: () => call<MediaServerLinkState>('POST', '/settings/media-servers/refresh'),
@@ -352,6 +361,10 @@ export const api = {
   cancelRecording: (id: number) => call<void>('DELETE', `/recordings/${id}`),
   /** Cancella il file di una registrazione finita e la toglie dall'elenco (26/11/2026). */
   deleteRecordingFile: (id: number) => call<void>('DELETE', `/recordings/${id}/file`),
+  /** Spazio su disco adesso e durante le registrazioni in programma (10/12/2026). */
+  space: () => call<SpaceStatus>('GET', '/space'),
+  /** Spazio su disco con le registrazioni finite, le più grandi prima. */
+  spaceRecordings: () => call<SpaceDetail>('GET', '/space/recordings'),
 
   // «Registra la serie» (20/11/2026)
   seriesRules: () => call<SeriesRule[]>('GET', '/series'),

@@ -9,6 +9,20 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
+## Prossima versione
+
+- Telegram per profilo: ogni profilo ha il suo bot, collegato in Impostazioni › Telegram dal proprio profilo, incollando il token e premendo Avvia nel link che DoveLoFanno gli dà (non serve più cercare il numero della chat). Le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole. Il bot che avevi già passa al primo profilo adulto, senza rifare nulla
+- Dal telefono, anche fuori casa: sotto proposte e avvisi il bot mette il pulsante «🔴 Registra», che programma il prossimo passaggio a tuo nome e ti risponde con giorno, ora e canale. Non servono porte aperte sul router
+- Gli orari di silenzio sono di ogni profilo (quelli di prima passano a tutti)
+- Per finire il collegamento basta inquadrare con il telefono il codice QR che compare in Impostazioni › Telegram
+- Un aeroplanino accanto alla campanella e sotto i profili in «Chi guarda?» mostra chi ha Telegram collegato; il pallino arancione dice che c'è qualcosa da fare
+- Impostazioni › Telegram mostra il bot del profilo attivo: collegamento, logo e bidone per scollegare (per un altro profilo si cambia profilo); in Preferenze › Notifiche restano cosa ricevere, lo stato del bot e gli orari di silenzio
+- Spazio su disco: quando programmi una registrazione, DoveLoFanno stima quanto occuperà (imparando dalle registrazioni già fatte sullo stesso canale) insieme a quelle già in programma, e se non ci sta ti dice a che ora finirà lo spazio, con il pulsante «Libera spazio»
+- Con meno di 10 GB liberi, o registrazioni in programma che non ci stanno, compare un triangolo giallo accanto alla campanella e arriva una notifica, al massimo una al giorno, che si può spegnere in Preferenze › Notifiche
+- Pagina «Spazio su disco», dal triangolo o da Registrazioni: lo spazio occupato e libero, e le registrazioni finite dalle più grandi, con chi le ha già viste; si cancellano una o più alla volta con il bidone
+- Se il disco si riempie durante una registrazione, la registrazione si ferma lasciando 1 GB libero e tiene quello che ha registrato, invece di andare avanti a vuoto fino alla fine
+- In Preferenze › Notifiche ogni tipo di notifica ha la sua icona
+
 ## 0.6.4 · 10/12/2026
 
 - In Impostazioni › Cartelle della libreria e in Profili e abbonamenti, «Togli» ed «Elimina» sono diventati il bidone, come nel resto dell'app (la conferma resta)

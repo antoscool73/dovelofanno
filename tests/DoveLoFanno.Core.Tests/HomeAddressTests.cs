@@ -71,9 +71,9 @@ public sealed class HomeAddressTests : IDisposable
     {
         var s = Settings();
         var t = new DateTimeOffset(2026, 11, 25, 21, 0, 0, TimeSpan.Zero);
-        TelegramQueue.Add(s, [new QueuedMessage(t, "Registrata: «Lei»\nLA7 Cinema", "https://image.tmdb.org/t/p/w500/x.jpg", "http://192.168.1.10:8765/opera/12"),
+        TelegramQueue.Add(s, 1, [new QueuedMessage(t, "Registrata: «Lei»\nLA7 Cinema", "https://image.tmdb.org/t/p/w500/x.jpg", "http://192.168.1.10:8765/opera/12"),
             new QueuedMessage(t.AddMinutes(5), "È uscita la versione 0.4.0")]);
-        var items = TelegramQueue.TakeAll(s);
+        var items = TelegramQueue.TakeAll(s, 1);
         Assert.Equal("https://image.tmdb.org/t/p/w500/x.jpg", items[0].Photo);
         Assert.Equal("http://192.168.1.10:8765/opera/12", items[0].Link);
         Assert.Equal(("", ""), (items[1].Photo, items[1].Link));

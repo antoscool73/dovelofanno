@@ -248,6 +248,49 @@ public sealed class RecordingStore(string dbPath)
         return again;
     }
 
+    /// <summary>Registrazioni in programma, in corso o in unione.</summary>
+    public List<RecordingRow> PendingRows()
+    {
+        using var c = Open();
+        return Db.Query(c, Select + " WHERE r.state IN ('scheduled', 'recording', 'merging') ORDER BY r.start", Map);
+    }
+
+    /// <summary>
+    /// GB all'ora delle ultime registrazioni riuscite (10/12/2026, avviso di spazio): dimensione del file (dalla libreria,
+    /// che segue anche i file spostati, o dal disco) divisa per la durata (quella letta dal file, altrimenti gli orari
+    /// meno i minuti persi). Le più recenti prima.
+    /// </summary>
+    public List<(long ChannelId, string Format, double GbPerHour)> MeasuredRates(int max = 200)
+    {
+        using var c = Open();
+        var rows = Db.Query(c, """
+            SELECT r.channel_id, r.format, r.file, r.start, r.stop, r.before_min, r.after_min, r.created_at, r.lost_minutes,
+                   (SELECT li.size_bytes FROM library_items li WHERE li.recording_id = r.id AND li.size_bytes > 0 ORDER BY li.id LIMIT 1),
+                   (SELECT li.duration_s FROM library_items li WHERE li.recording_id = r.id AND li.duration_s > 0 ORDER BY li.id LIMIT 1)
+            FROM recordings r WHERE r.state IN ('completed', 'incomplete') AND r.deleted_at IS NULL
+            ORDER BY r.start DESC LIMIT $max
+            """,
+            r => (Channel: r.GetInt64(0), Format: r.GetString(1), File: r.GetString(2), Start: Db.FromUnix(r.GetInt64(3)), Stop: Db.FromUnix(r.GetInt64(4)),
+                  Before: r.GetInt32(5), After: r.GetInt32(6), Created: Db.FromUnix(r.GetInt64(7)), Lost: r.GetInt32(8),
+                  Size: Db.NLong(r, 9), Dur: r.IsDBNull(10) ? 0.0 : r.GetDouble(10)), ("$max", max));
+        var res = new List<(long, string, double)>();
+        foreach (var x in rows)
+        {
+            long size = x.Size ?? 0;
+            if (size <= 0 && x.File.Length > 0)
+            {
+                try { if (File.Exists(x.File)) size = new FileInfo(x.File).Length; } catch (IOException) { }
+            }
+            if (size <= 0) continue;
+            var from = x.Start.AddMinutes(-x.Before);
+            if (x.Created > from) from = x.Created;
+            double hours = x.Dur > 0 ? x.Dur / 3600 : (x.Stop.AddMinutes(x.After) - from).TotalHours - x.Lost / 60.0;
+            if (hours < 0.1) continue;
+            res.Add((x.Channel, x.Format, size / 1e9 / hours));
+        }
+        return res;
+    }
+
     /// <summary>Registrazioni (in programma o in corso) che si sovrappongono a [from, to), margini compresi.</summary>
     public int Overlapping(DateTimeOffset from, DateTimeOffset to, long? exceptId = null)
     {

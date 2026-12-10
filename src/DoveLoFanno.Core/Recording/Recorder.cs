@@ -38,10 +38,19 @@ public sealed record RecorderOptions
     public TimeSpan DataGap { get; init; } = TimeSpan.FromSeconds(30);
     /// <summary>Salto nei tempi dei pacchetti dentro uno spezzone da contare tra i minuti persi (0 = non si cerca).</summary>
     public double MinStreamGap { get; init; } = GapScanner.DefaultMinGap;
+    /// <summary>
+    /// Byte liberi del disco su cui sta un file (10/12/2026): sotto <see cref="ReserveBytes"/> la registrazione si ferma e
+    /// unisce quello che ha, invece di far girare ffmpeg su un disco pieno fino all'orario di fine. null = non si controlla.
+    /// </summary>
+    public Func<string, long?>? FreeBytes { get; init; }
+    /// <summary>Spazio da lasciare libero: per l'unione degli spezzoni e per il database.</summary>
+    public long ReserveBytes { get; init; } = (long)(SpacePlanner.ReserveGb * 1e9);
 }
 
 /// <summary>Esito: stato per la tabella recordings ('completed', 'incomplete', 'stopped', 'failed').</summary>
-public sealed record RecordingOutcome(string State, string Output, bool MergeFailed, int LostMinutes, IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> LostRanges, IReadOnlyList<RecordedPart> Parts, string Log);
+/// <param name="DiskFull">fermata prima della fine perché il disco era pieno (10/12/2026)</param>
+public sealed record RecordingOutcome(string State, string Output, bool MergeFailed, int LostMinutes, IReadOnlyList<(DateTimeOffset From, DateTimeOffset To)> LostRanges, IReadOnlyList<RecordedPart> Parts, string Log,
+    bool DiskFull = false);
 
 public sealed record RecordedPart(int No, long StreamId, string Url, string File, DateTimeOffset Started, DateTimeOffset Ended, string Reason);
 
@@ -106,7 +115,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
         int usedNo = resume is { Count: > 0 } ? resume.Max(x => x.No) : 0;
         if (resume != null) parts.AddRange(resume.Where(x => FileSize(x.File) >= opt.MinPartBytes).OrderBy(x => x.No));
         string state = "failed", output = "";
-        bool mergeFailed = false;
+        bool mergeFailed = false, diskFull = false;
         awake.Hold();
         try
         {
@@ -158,6 +167,14 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
 
             Directory.CreateDirectory(job.OutDir);
             string basePath = Path.Combine(job.OutDir, job.BaseName);
+            // disco pieno: si ferma qui, la parte che manca è persa e si unisce quello che c'è
+            bool DiskLow()
+            {
+                if (opt.FreeBytes?.Invoke(job.OutDir) is not long free || free >= opt.ReserveBytes) return false;
+                run.Log($"Disco quasi pieno: liberi {free / 1e9:0.0} GB, meno della riserva di {opt.ReserveBytes / 1e9:0.0} GB. Mi fermo e unisco quello che ho registrato");
+                diskFull = true;
+                return true;
+            }
             // alla ripresa i registri di ffmpeg continuano dopo quelli già scritti (_ffmpeg_01.log poteva essere ancora aperto)
             int failures = 0, streamFailures = 0, ci = 0, attempt = usedNo;
             var knownEnd = job.CurrentEnd;
@@ -173,6 +190,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
                 EndChanged();
                 int remaining = (int)Math.Ceiling((job.CurrentEnd - Now).TotalSeconds);
                 if (remaining < 5) break;
+                if (DiskLow()) break;
                 attempt++;
                 var cand = candidates[ci];
                 int no = Math.Max(usedNo, parts.Count == 0 ? 0 : parts.Max(x => x.No)) + 1;
@@ -223,6 +241,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
                             run.Log($"Il file non cresce da {opt.Stall.TotalSeconds:0} s: riavvio ffmpeg");
                             reason = "stall"; p.Kill(); break;
                         }
+                        if (DiskLow()) { reason = "disk"; p.Kill(); break; }
                         EndChanged();
                         if (Now >= job.CurrentEnd)
                         {
@@ -258,13 +277,23 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
                     streamFailures = 0;
                     wait = TimeSpan.FromSeconds(2);
                     run.Log($"Spezzone {no} chiuso: {finalSize / 1048576.0:0.0} MB");
-                    if (!stopped && Now < job.CurrentEnd.AddSeconds(-5)) run.Log("Il flusso si è interrotto prima della fine: riprendo la registrazione");
+                    if (!stopped && !diskFull && Now < job.CurrentEnd.AddSeconds(-5)) run.Log("Il flusso si è interrotto prima della fine: riprendo la registrazione");
                 }
+                if (diskFull) break;
                 if (!stopped && Now < job.CurrentEnd.AddSeconds(-5) && !await run.Sleep(wait, stop)) stopped = true;
             }
 
             // dopo l'ultimo dato fino alla fine (non se l'ha fermata l'utente)
-            if (!stopped && parts.Count > 0) DataGapUntil(job.CurrentEnd, "flusso interrotto fino alla fine");
+            if (diskFull)
+            {
+                var a = Max(Now, job.Start);
+                if (job.CurrentEnd > a)
+                {
+                    run.AddLost(a, job.CurrentEnd);
+                    run.Log($"Disco pieno: non registrato dalle {Fmt(a)} alle {Fmt(job.CurrentEnd)} ({Minutes((job.CurrentEnd - a).TotalSeconds)})");
+                }
+            }
+            else if (!stopped && parts.Count > 0) DataGapUntil(job.CurrentEnd, "flusso interrotto fino alla fine");
 
             // salti dentro gli spezzoni: segmenti persi mentre ffmpeg continuava a scrivere (si cercano prima dell'unione,
             // dopo i tempi ripartono da capo e i buchi tra uno spezzone e l'altro non si vedono più)
@@ -285,7 +314,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
             if (parts.Count == 0)
             {
                 state = stopped ? "stopped" : "failed";
-                run.Log("Nessun dato registrato");
+                run.Log(diskFull ? "Nessun dato registrato: il disco è pieno" : "Nessun dato registrato");
             }
             else
             {
@@ -307,7 +336,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
                     run.Log("Unione non riuscita: restano i file .ts, che si aprono con un normale lettore video");
                 }
                 if (stopped) state = "stopped";
-                else if (run.LostSeconds >= 60)
+                else if (diskFull || run.LostSeconds >= 60)
                 {
                     state = "incomplete";
                     run.Log($"Registrazione incompleta: mancano {Minutes(run.LostSeconds)} ({string.Join(", ", run.Lost.Select(r => Fmt(r.From) + "-" + Fmt(r.To)))})");
@@ -324,7 +353,7 @@ public sealed class Recorder(IMediaTools tools, StreamResolver resolver, TimePro
             awake.Release();
         }
         int lostMin = run.LostSeconds >= 60 ? (int)Math.Round(run.LostSeconds / 60) : 0;
-        return new RecordingOutcome(state, output, mergeFailed, lostMin, run.Lost, parts, run.LogPath);
+        return new RecordingOutcome(state, output, mergeFailed, lostMin, run.Lost, parts, run.LogPath, diskFull);
     }
 
     DateTimeOffset Now => clock.GetLocalNow();

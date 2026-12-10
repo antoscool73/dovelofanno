@@ -28,6 +28,7 @@ builder.Services.AddSingleton<LibraryHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LibraryHost>());
 builder.Services.AddSingleton<NotifyHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<NotifyHost>());
+builder.Services.AddHostedService<TelegramBotHost>();   // messaggi dei bot Telegram dei profili (10/12/2026)
 builder.Services.AddSingleton<ConversionHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ConversionHost>());
 builder.Services.AddSingleton<MediaServerHost>();

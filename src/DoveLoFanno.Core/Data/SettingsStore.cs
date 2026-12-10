@@ -12,6 +12,8 @@ public sealed class SettingsStore(string dbPath)
         ["Format"] = "mp4",
         ["MaxParallel"] = "3",
         ["MinFreeGB"] = "20",
+        // sotto questo spazio libero il triangolo giallo nella barra in alto e la notifica (10/12/2026)
+        ["LowSpaceGB"] = "10",
     };
 
     public string Get(string key)

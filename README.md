@@ -29,7 +29,8 @@ Guida TV, registratore e libreria di casa in un solo server domestico
   i programmi giusti, senza quelli già visti, già in casa o già in programma.
 - **Avvisami**: per ogni titolo tre avvisi indipendenti (quando passa in chiaro in TV, anche con registrazione
   automatica; quando arriva nei tuoi abbonamenti; quando si può noleggiare o comprare).
-- **Notifiche** nella campanella dell'app, nel browser e, se lo colleghi, su Telegram; orari di silenzio.
+- **Notifiche** nella campanella dell'app, nel browser e su Telegram, con un bot per ogni profilo: dal bot il pulsante
+  «Registra» programma una registrazione anche fuori casa (senza porte aperte); orari di silenzio per profilo.
 - **Anteprima live** muta dei canali delle playlist nella guida e nelle registrazioni in corso.
 - **Profili** per la famiglia, con PIN facoltativo, profilo bambino e abbonamenti ereditati dalla famiglia.
 
@@ -102,7 +103,7 @@ DoveLoFanno è un progetto open source indipendente e non è affiliato, approvat
 DoveLoFanno ("where is it on?") is a self-hosted home server for Italian households: a TV guide (XMLTV), a recorder
 for the user's own M3U playlists (ffmpeg, stream copy to MPEG-TS segments merged into MP4), a media library for home
 folders with a resumable browser player, family profiles, personal recommendations from the guide, "notify me" alerts
-(free-to-air, subscriptions, rent/buy, with optional automatic recording) and notifications (in-app, browser, Telegram). It ships no channels or sources and has no cloud
+(free-to-air, subscriptions, rent/buy, with optional automatic recording) and notifications (in-app, browser, and a Telegram bot per profile whose «Record» button schedules recordings from anywhere). It ships no channels or sources and has no cloud
 service, accounts or telemetry. It runs as a Docker container (amd64/arm64) or as a Windows service, and is used from
 any browser on the home network. The user interface is in Italian.
 

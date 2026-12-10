@@ -3901,14 +3901,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/settings/notifications": {
+    "/api/v1/profiles/services": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Telegram (solo se è configurato, mai il token) e orari di silenzio */
+        /** I servizi collegati a ogni profilo (per ora il bot Telegram), per la scelta del profilo e la barra in alto */
         get: {
             parameters: {
                 query?: never;
@@ -3924,22 +3924,69 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["NotificationSettings"];
+                        "application/json": components["schemas"]["ProfileServices"][];
                     };
                 };
             };
         };
-        /** Collega Telegram (manda un messaggio di prova prima di salvare) o lo scollega; orari di silenzio */
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Il bot Telegram del profilo (mai il token), il link per finire il collegamento e gli orari di silenzio */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileTelegram"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        /** Collega un bot Telegram al profilo: controlla il token e prepara il link /start che finisce il collegamento */
         put: {
             parameters: {
                 query?: never;
                 header?: never;
-                path?: never;
+                path: {
+                    id: number;
+                };
                 cookie?: never;
             };
             requestBody: {
                 content: {
-                    "application/json": components["schemas"]["NotificationSettingsPatch"];
+                    "application/json": components["schemas"]["TelegramLinkBody"];
                 };
             };
             responses: {
@@ -3949,7 +3996,7 @@ export interface paths {
                         [name: string]: unknown;
                     };
                     content: {
-                        "application/json": components["schemas"]["NotificationSettings"];
+                        "application/json": components["schemas"]["ProfileTelegram"];
                     };
                 };
                 /** @description Bad Request */
@@ -3961,36 +4008,8 @@ export interface paths {
                         "application/json": components["schemas"]["ApiError"];
                     };
                 };
-            };
-        };
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/settings/notifications/bot-photo": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di una foto già presente */
-        post: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                /** @description No Content */
-                204: {
+                /** @description Not Found */
+                404: {
                     headers: {
                         [name: string]: unknown;
                     };
@@ -4016,6 +4035,227 @@ export interface paths {
                 };
             };
         };
+        post?: never;
+        /** Scollega il bot Telegram del profilo e svuota la sua coda */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileTelegram"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/telegram/bot-photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di una foto già presente */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/profiles/{id}/quiet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Orari di silenzio del profilo: i suoi messaggi Telegram restano in coda e partono insieme alla fine */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["QuietBody"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileTelegram"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/space": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Spazio su disco delle registrazioni: adesso, durante quelle in programma e se serve l'avviso nella barra in alto */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpaceStatus"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/space/recordings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Spazio su disco con le registrazioni finite, le più grandi prima (per scegliere cosa cancellare) */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["SpaceDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5932,6 +6172,11 @@ export interface components {
              */
             termsAccepted: number;
             disks?: null | components["schemas"]["DiskSpace"][];
+            /**
+             * Format: int32
+             * @default 10
+             */
+            lowSpaceGb: number;
         };
         GeneralSettingsPatch: {
             /** Format: int32 */
@@ -5947,6 +6192,8 @@ export interface components {
             region?: null | string;
             /** Format: int32 */
             termsAccepted?: null | number;
+            /** Format: int32 */
+            lowSpaceGb?: null | number;
         };
         GenreCount: {
             group: string;
@@ -6389,28 +6636,6 @@ export interface components {
             createdAt: string;
             read: boolean;
         };
-        NotificationSettings: {
-            telegramConfigured: boolean;
-            telegramChat: string;
-            quietFrom: string;
-            quietTo: string;
-            /** @default  */
-            telegramBot: string;
-            /**
-             * Format: int32
-             * @default 0
-             */
-            telegramQueued: number;
-            /** @default  */
-            telegramLinks: string;
-        };
-        NotificationSettingsPatch: {
-            telegramToken: null | string;
-            telegramChat: null | string;
-            clearTelegram: null | boolean;
-            quietFrom: null | string;
-            quietTo: null | string;
-        };
         NotifyPref: {
             kind: string;
             web: boolean;
@@ -6486,6 +6711,17 @@ export interface components {
             /** @default  */
             icon: string;
         };
+        ProfileService: {
+            kind: string;
+            label: string;
+            state: string;
+            detail: string;
+        };
+        ProfileServices: {
+            /** Format: int64 */
+            profileId: number;
+            services: components["schemas"]["ProfileService"][];
+        };
         ProfileSubscriptions: {
             inherits: boolean;
             services: string[];
@@ -6494,6 +6730,21 @@ export interface components {
         ProfileSubscriptionsBody: {
             inherits: boolean;
             services: null | string[];
+        };
+        ProfileTelegram: {
+            linked: boolean;
+            pending: boolean;
+            bot: string;
+            link: string;
+            command: string;
+            /** Format: date-time */
+            codeUntil: null | string;
+            /** Format: int32 */
+            queued: number;
+            quietFrom: string;
+            quietTo: string;
+            problem: string;
+            homeLinks: string;
         };
         ProgressBody: {
             /** Format: int32 */
@@ -6510,6 +6761,10 @@ export interface components {
             conflict: boolean;
             /** Format: int32 */
             otherAirings: number;
+        };
+        QuietBody: {
+            quietFrom: string;
+            quietTo: string;
         };
         RatingSettings: {
             hasTmdbKey: boolean;
@@ -6627,6 +6882,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             warnings: string[];
+            /** @default ok */
+            space: string;
         };
         SearchHit: {
             /** Format: int64 */
@@ -6756,6 +7013,53 @@ export interface components {
             lastCheckedAt: null | string;
             lastError: string;
         };
+        SpaceDetail: {
+            status: components["schemas"]["SpaceStatus"];
+            /** Format: double */
+            recordingsGb: number;
+            recordings: components["schemas"]["SpaceRecording"][];
+        };
+        SpaceRecording: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            channelName: string;
+            /** Format: date-time */
+            start: string;
+            state: string;
+            format: string;
+            /** Format: double */
+            sizeGb: number;
+            partsOnly: boolean;
+            watchedBy: string[];
+            /** Format: int64 */
+            workId: null | number;
+            poster: string;
+        };
+        SpaceStatus: {
+            /** Format: double */
+            freeGb: null | number;
+            /** Format: double */
+            totalGb: null | number;
+            /** Format: double */
+            hoursLeft: number;
+            /** Format: int32 */
+            lowGb: number;
+            /** Format: int32 */
+            minFreeGb: number;
+            /** Format: double */
+            committedGb: number;
+            /** Format: int32 */
+            pending: number;
+            /** Format: double */
+            minFreeAheadGb: null | number;
+            /** Format: date-time */
+            runsOutAt: null | string;
+            runsOutTitle: string;
+            level: string;
+            alert: boolean;
+            disks: components["schemas"]["DiskSpace"][];
+        };
         StarsBody: {
             /** Format: int32 */
             stars: null | number;
@@ -6833,6 +7137,9 @@ export interface components {
             features: components["schemas"]["TasteFeatureView"][];
             muted: components["schemas"]["TasteFeatureView"][];
             signals: components["schemas"]["TasteSignalView"][];
+        };
+        TelegramLinkBody: {
+            token: string;
         };
         TonightItem: {
             /** Format: int64 */

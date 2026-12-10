@@ -17,9 +17,10 @@ public static class NotifyPrefs
     /// <summary>
     /// recording = registrazioni finite; recording_problem = incomplete o non riuscite; series = puntate di una serie
     /// programmate; alert = avvisi scattati; proposals = proposte nuove; library = pronti da guardare e conversioni;
-    /// system = aggiornamenti (solo adulti).
+    /// system = aggiornamenti (solo adulti); disk = spazio su disco quasi finito, al massimo una volta al giorno (solo adulti,
+    /// 10/12/2026: Antonio la vuole disattivabile).
     /// </summary>
-    public static readonly string[] Kinds = ["recording", "recording_problem", "series", "alert", "proposals", "library", "system"];
+    public static readonly string[] Kinds = ["recording", "recording_problem", "series", "alert", "proposals", "library", "disk", "system"];
 
     static readonly HashSet<string> WebLockedKinds = ["recording_problem", "alert"];
 

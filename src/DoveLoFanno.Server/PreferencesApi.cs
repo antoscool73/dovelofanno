@@ -13,21 +13,15 @@ public sealed record ProfileSubscriptionsBody(bool Inherits, IReadOnlyList<strin
 /// <param name="Disks">spazio dei dischi su cui finiscono le registrazioni (01/12/2026): uno per disco vero, con le cartelle
 /// (Film, Serie TV, Programmi, Audio) che ci stanno sopra; più di uno se una cartella è un disco montato a parte</param>
 public sealed record GeneralSettings(int BeforeMin, int AfterMin, string Format, int MaxParallel, int MinFreeGb, bool SetupDone, string RecordingsDir, double? FreeGb,
-    string Region, IReadOnlyList<string> Regions, int TermsAccepted = 0, IReadOnlyList<DiskSpace>? Disks = null);
+    string Region, IReadOnlyList<string> Regions, int TermsAccepted = 0, IReadOnlyList<DiskSpace>? Disks = null, int LowSpaceGb = 10);
 /// <summary>Un disco delle registrazioni: cartelle che ci stanno sopra, spazio libero e totale in GB.</summary>
 public sealed record DiskSpace(IReadOnlyList<string> Folders, double FreeGb, double TotalGb);
-public sealed record GeneralSettingsPatch(int? BeforeMin, int? AfterMin, string? Format, int? MaxParallel, int? MinFreeGb, bool? SetupDone, string? Region = null, int? TermsAccepted = null);
-/// <summary>TelegramBot = nome utente del bot collegato (senza @), vuoto se non si è potuto leggere; TelegramQueued = messaggi
-/// in coda per il silenzio o Telegram irraggiungibile (24/11/2026); TelegramLinks = indirizzo di casa dei link nei messaggi
-/// (vuoto finché nessun dispositivo di casa ha aperto DoveLoFanno con l'indirizzo di rete, 25/11/2026).</summary>
-public sealed record NotificationSettings(bool TelegramConfigured, string TelegramChat, string QuietFrom, string QuietTo, string TelegramBot = "", int TelegramQueued = 0,
-    string TelegramLinks = "");
+public sealed record GeneralSettingsPatch(int? BeforeMin, int? AfterMin, string? Format, int? MaxParallel, int? MinFreeGb, bool? SetupDone, string? Region = null, int? TermsAccepted = null, int? LowSpaceGb = null);
 /// <summary>
 /// Sezioni predefinite di La mia lista nascoste dal profilo (20/11/2026, richiesta di Antonio): perte (Scelti per te, 08/12/2026), continua, registrazioni,
 /// stasera-miei, stasera-altri, settimana. «Da vedere stasera» e «I miei titoli» ci sono sempre.
 /// </summary>
 public sealed record HomeSections(IReadOnlyList<string> Hidden);
-public sealed record NotificationSettingsPatch(string? TelegramToken, string? TelegramChat, bool? ClearTelegram, string? QuietFrom, string? QuietTo);
 
 /// <summary>
 /// Preferenze e proposte, "non proporre più", avvisi, notifiche, abbonamenti, impostazioni generali e anteprima live.
@@ -220,6 +214,7 @@ public static class PreferencesApi
             if (b.Format is not (null or "mp4" or "mp3")) return Results.BadRequest(new ApiError("formato: mp4 o mp3"));
             if (b.MaxParallel is < 0 or > 20) return Results.BadRequest(new ApiError("registrazioni contemporanee: da 0 (nessun limite) a 20"));
             if (b.MinFreeGb is < 0 or > 10000) return Results.BadRequest(new ApiError("spazio minimo non valido"));
+            if (b.LowSpaceGb is < 0 or > 10000) return Results.BadRequest(new ApiError("soglia dell'avviso di spazio non valida"));
             // più regioni (24/11/2026, Antonio): elenco separato da virgole, vuoto = nessuna; una sola resta valida come prima
             string[] regs = (b.Region ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             if (regs.FirstOrDefault(r => !DoveLoFanno.Sources.ChannelInfo.RegionNames.Contains(r)) is string bad)
@@ -231,6 +226,7 @@ public static class PreferencesApi
             if (b.Format is string f) ctx.Settings.Set("Format", f);
             if (b.MaxParallel is int mp) ctx.Settings.Set("MaxParallel", mp.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (b.MinFreeGb is int mf) ctx.Settings.Set("MinFreeGB", mf.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (b.LowSpaceGb is int ls) ctx.Settings.Set("LowSpaceGB", ls.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (b.SetupDone is bool sd) ctx.Settings.Set("SetupDone", sd ? "1" : "0");
             // versione delle avvertenze accettate al primo avvio (24/11/2026)
             if (b.TermsAccepted is int ta and > 0) ctx.Settings.Set("TermsAccepted", ta.ToString(System.Globalization.CultureInfo.InvariantCulture));
@@ -239,71 +235,7 @@ public static class PreferencesApi
             .WithSummary("Cambia margini, formato, limiti, regione della famiglia o segna fatto il primo avvio")
             .Produces<GeneralSettings>().Produces<ApiError>(StatusCodes.Status400BadRequest);
 
-        set.MapGet("/notifications", async (ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
-        {
-            // collegamenti fatti prima del 24/11/2026: il nome del bot si legge una volta da Telegram
-            string token = ctx.Settings.Get("TelegramToken");
-            if (token.Length > 0 && ctx.Settings.Get("TelegramBot").Length == 0)
-                try { ctx.Settings.Set("TelegramBot", await Telegram.BotNameAsync(ctx.Http, token, ct)); }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
-            // e quelli fatti prima del 09/12/2026 prendono logo e descrizioni del bot
-            if (token.Length > 0 && ctx.Settings.Get("TelegramDressed") != "1") Telegram.DressInBackground(ctx, token, log);
-            return NotificationInfo(ctx);
-        })
-            .WithSummary("Telegram (solo se è configurato, mai il token) e orari di silenzio");
-        set.MapPut("/notifications", async Task<IResult> (NotificationSettingsPatch b, ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
-        {
-            foreach (string? t in new[] { b.QuietFrom, b.QuietTo })
-                if (t is { Length: > 0 } && !TimeOnly.TryParse(t, System.Globalization.CultureInfo.InvariantCulture, out _))
-                    return Results.BadRequest(new ApiError("orari di silenzio nel formato 23:00"));
-            if (b.ClearTelegram == true) { ctx.Settings.Set("TelegramToken", ""); ctx.Settings.Set("TelegramChat", ""); ctx.Settings.Set("TelegramBot", ""); ctx.Settings.Set("TelegramDressed", ""); TelegramQueue.Clear(ctx.Settings); }
-            else if (!string.IsNullOrWhiteSpace(b.TelegramToken) || !string.IsNullOrWhiteSpace(b.TelegramChat))
-            {
-                string token = string.IsNullOrWhiteSpace(b.TelegramToken) ? ctx.Settings.Get("TelegramToken") : b.TelegramToken.Trim();
-                string chat = string.IsNullOrWhiteSpace(b.TelegramChat) ? ctx.Settings.Get("TelegramChat") : b.TelegramChat.Trim();
-                if (token.Length == 0 || chat.Length == 0) return Results.BadRequest(new ApiError("servono il token del bot e la chat"));
-                try { await Telegram.SendAsync(ctx.Http, token, chat, "DoveLoFanno è collegato: qui arriveranno avvisi e registrazioni.", ct); }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-                {
-                    return Results.BadRequest(new ApiError("Telegram non ha accettato il messaggio di prova: controlla token e chat (" + ex.Message + ")"));
-                }
-                string bot = "";
-                try { bot = await Telegram.BotNameAsync(ctx.Http, token, ct); }
-                catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException) { }
-                ctx.Settings.Set("TelegramToken", token);
-                ctx.Settings.Set("TelegramChat", chat);
-                ctx.Settings.Set("TelegramBot", bot);
-                ctx.Settings.Set("TelegramDressed", "");
-                Telegram.DressInBackground(ctx, token, log);   // logo e descrizioni del bot (09/12/2026)
-            }
-            if (b.QuietFrom != null) ctx.Settings.Set("QuietFrom", b.QuietFrom.Trim());
-            if (b.QuietTo != null) ctx.Settings.Set("QuietTo", b.QuietTo.Trim());
-            return Results.Ok(NotificationInfo(ctx));
-        })
-            .WithSummary("Collega Telegram (manda un messaggio di prova prima di salvare) o lo scollega; orari di silenzio")
-            .Produces<NotificationSettings>().Produces<ApiError>(StatusCodes.Status400BadRequest);
-        // pulsante «Metti il logo sul bot» (09/12/2026, Antonio): sostituisce anche una foto già messa in BotFather
-        set.MapPost("/notifications/bot-photo", async Task<IResult> (ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
-        {
-            string token = ctx.Settings.Get("TelegramToken");
-            if (token.Length == 0) return Results.Conflict(new ApiError("Telegram non è collegato"));
-            try
-            {
-                await Telegram.SetLogoAsync(ctx.Http, token, ct);
-                return Results.NoContent();
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-            {
-                log.LogWarning("Bot Telegram: logo non messo: {Error}", ex.Message);
-                string why = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
-                    ? "Telegram non riconosce il token del bot: ricollegalo con il token giusto"
-                    : ex is TaskCanceledException ? "Telegram non risponde: riprova tra poco"
-                    : "Telegram non ha accettato il logo (" + ex.Message + ")";
-                return Results.Json(new ApiError(why), statusCode: StatusCodes.Status502BadGateway);
-            }
-        })
-            .WithSummary("Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di una foto già presente")
-            .Produces(StatusCodes.Status204NoContent).Produces<ApiError>(StatusCodes.Status409Conflict).Produces<ApiError>(StatusCodes.Status502BadGateway);
+        // Telegram e orari di silenzio: dal 10/12/2026 per profilo, in TelegramApi (/profiles/{id}/telegram e /quiet)
 
         // ---------------------------------------------------------------- anteprima live
         api.MapGet("/channels/{id:long}/preview", async Task<IResult> (long id, ServerContext ctx, PreviewService preview, HttpContext http, CancellationToken ct) =>
@@ -326,7 +258,7 @@ public static class PreferencesApi
         double? free = disks.Count > 0 ? disks.Min(d => d.FreeGb) : null;
         return new GeneralSettings(ctx.Settings.GetInt("BeforeMin"), ctx.Settings.GetInt("AfterMin"), ctx.Settings.Get("Format"),
             ctx.Settings.GetInt("MaxParallel"), ctx.Settings.GetInt("MinFreeGB"), ctx.Settings.Get("SetupDone") == "1", ctx.RecordingsDir, free,
-            ctx.Settings.Get("Region"), DoveLoFanno.Sources.ChannelInfo.RegionNames, ctx.Settings.GetInt("TermsAccepted"), disks);
+            ctx.Settings.Get("Region"), DoveLoFanno.Sources.ChannelInfo.RegionNames, ctx.Settings.GetInt("TermsAccepted"), disks, ctx.Settings.GetInt("LowSpaceGB"));
     }
 
     /// <summary>
@@ -368,9 +300,4 @@ public static class PreferencesApi
         }
         return [.. found.GroupBy(x => x.Drive).Select(g => new DiskSpace([.. g.Select(x => x.Folder)], g.First().Free, g.First().Total))];
     }
-
-    static NotificationSettings NotificationInfo(ServerContext ctx) =>
-        new(ctx.Settings.Get("TelegramToken").Length > 0 && ctx.Settings.Get("TelegramChat").Length > 0, ctx.Settings.Get("TelegramChat"),
-            ctx.Settings.Get("QuietFrom"), ctx.Settings.Get("QuietTo"), ctx.Settings.Get("TelegramBot"), TelegramQueue.Count(ctx.Settings),
-            HomeAddress.Get(ctx.Settings));
 }

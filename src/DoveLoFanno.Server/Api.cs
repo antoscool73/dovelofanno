@@ -13,7 +13,9 @@ public sealed record NewRecording(long ChannelId, string Title, DateTimeOffset S
 public sealed record NewGuideSource(string Url);
 public sealed record RatingSettings(bool HasTmdbKey, string KeyHint, bool ImdbEnabled, string Status, string Error, int FilmsSearched, int FilmsFound);
 public sealed record RatingSettingsPatch(string? TmdbKey, bool? ClearTmdbKey, bool? ImdbEnabled);
-public sealed record ScheduledRecording(long Id, IReadOnlyList<string> Warnings);
+/// <param name="Space">avviso di spazio su disco (10/12/2026): ok, tight (resterà meno del minimo da lasciare), low (adesso
+/// meno della soglia dell'avviso), full (le registrazioni in programma non ci stanno: una si interromperà)</param>
+public sealed record ScheduledRecording(long Id, IReadOnlyList<string> Warnings, string Space = "ok");
 
 /// <summary>Nuova fine di una registrazione in corso o in programma: fine effettiva, margine compreso.</summary>
 public sealed record RecordingEnd(DateTimeOffset RecordTo);
@@ -160,7 +162,7 @@ public static class Api
             if (format is not ("mp4" or "mp3")) return Results.BadRequest(new ApiError("formato: mp4 o mp3"));
             var now = ctx.Clock.GetUtcNow();
             if (body.Stop.AddMinutes(after) <= now) return Results.BadRequest(new ApiError("il programma è già finito"));
-            var warnings = Warnings(ctx, body.Start.AddMinutes(-before), body.Stop.AddMinutes(after));
+            var (space, warnings) = Warnings(ctx, body.ChannelId, format, body.Title.Trim(), body.Start.AddMinutes(-before), body.Stop.AddMinutes(after));
             long? workId = null;
             if (body.ProgrammeId is long pid)
             {
@@ -169,7 +171,7 @@ public static class Api
             }
             long? owner = body.ProfileId is long op && ctx.Profiles.List().Any(p => p.Id == op) ? op : null;
             long id = ctx.Recordings.Schedule(body.ChannelId, body.Title.Trim(), body.Start, body.Stop, before, after, format, now, workId, owner, body.ProgrammeId);
-            return Results.Created($"/api/v1/recordings/{id}", new ScheduledRecording(id, warnings));
+            return Results.Created($"/api/v1/recordings/{id}", new ScheduledRecording(id, warnings, space));
         })
             .WithSummary("Programma una registrazione (margini e formato predefiniti se mancano); risponde con gli avvisi")
             .Produces<ScheduledRecording>(StatusCodes.Status201Created).Produces<ApiError>(StatusCodes.Status400BadRequest);
@@ -188,9 +190,9 @@ public static class Api
             if (before < 0 || after < 0) return Results.BadRequest(new ApiError("margini negativi"));
             if (format is not ("mp4" or "mp3")) return Results.BadRequest(new ApiError("formato: mp4 o mp3"));
             if (body.Stop.AddMinutes(after) <= ctx.Clock.GetUtcNow()) return Results.BadRequest(new ApiError("l'orario di fine è già passato"));
-            var warnings = Warnings(ctx, body.Start.AddMinutes(-before), body.Stop.AddMinutes(after), id);
+            var (space, warnings) = Warnings(ctx, body.ChannelId, format, body.Title.Trim(), body.Start.AddMinutes(-before), body.Stop.AddMinutes(after), id);
             return ctx.Recordings.Update(id, body.ChannelId, body.Title.Trim(), body.Start, body.Stop, before, after, format)
-                ? Results.Ok(new ScheduledRecording(id, warnings))
+                ? Results.Ok(new ScheduledRecording(id, warnings, space))
                 : Results.Conflict(new ApiError("la registrazione è appena partita: non si modifica più"));
         })
             .WithSummary("Modifica una registrazione non ancora partita (canale, titolo, orari, margini, formato); risponde con gli avvisi")
@@ -210,9 +212,10 @@ public static class Api
             var stop = body.RecordTo.AddMinutes(-after);
             if (stop <= r.Start) { after = 0; stop = body.RecordTo; }
             if (stop <= r.Start) return Results.BadRequest(new ApiError("la fine deve essere dopo l'inizio del programma"));
-            var warnings = Warnings(ctx, r.RecordFrom, body.RecordTo, id);
+            var from = r.CreatedAt > r.RecordFrom ? r.CreatedAt : r.RecordFrom;
+            var (space, warnings) = Warnings(ctx, r.ChannelId, r.Format, r.Title, from, body.RecordTo, id);
             return ctx.Scheduler.ChangeEnd(id, stop, after)
-                ? Results.Ok(new ScheduledRecording(id, warnings))
+                ? Results.Ok(new ScheduledRecording(id, warnings, space))
                 : Results.Conflict(new ApiError("la registrazione è appena finita"));
         })
             .WithSummary("Sposta la fine di una registrazione in corso o in programma (fine effettiva, margine compreso); risponde con gli avvisi")
@@ -281,6 +284,11 @@ public static class Api
         prof.MapDelete("/{id:long}", IResult (long id, ServerContext ctx) =>
         {
             var res = ctx.Profiles.Delete(id);
+            if (res == ProfileResult.Ok)
+            {
+                TelegramAccounts.Clear(ctx.Settings, id);          // il suo bot smette di essere letto (10/12/2026)
+                QuietHours.Set(ctx.Settings, id, "", "");
+            }
             return res == ProfileResult.Ok ? Results.NoContent() : ProfileError(res);
         })
             .WithSummary("Elimina un profilo con le sue liste, preferenze e avvisi (non l'ultimo adulto)")
@@ -372,6 +380,10 @@ public static class Api
 
         // ---------------------------------------------------------------- preferenze, proposte, avvisi, notifiche (aggiunta del 18/11/2026)
         PreferencesApi.Map(api);
+        TelegramApi.Map(api);
+
+        // ---------------------------------------------------------------- spazio su disco (aggiunta del 10/12/2026)
+        SpaceApi.Map(api);
 
         // ---------------------------------------------------------------- profilo dei gusti (aggiunta dell'08/12/2026)
         TasteApi.Map(api);
@@ -478,26 +490,26 @@ public static class Api
             .WithSummary("Fa subito una copia del database").Produces<BackupInfo>(StatusCodes.Status201Created);
     }
 
-    /// <summary>Avvisi prima di programmare (da Get-ScheduleWarnings): troppe registrazioni sovrapposte, poco spazio.</summary>
-    public static List<string> Warnings(ServerContext ctx, DateTimeOffset from, DateTimeOffset to, long? exceptId = null)
+    /// <summary>
+    /// Avvisi prima di programmare (da Get-ScheduleWarnings): troppe registrazioni sovrapposte, poco spazio. Dal 10/12/2026
+    /// lo spazio conta anche le registrazioni già in programma, con i GB all'ora imparati dal canale, e dice quando finisce
+    /// (SpaceApi.Warnings); Space è il livello per il pulsante «Libera spazio».
+    /// </summary>
+    public static (string Space, List<string> Warnings) Warnings(ServerContext ctx, long channelId, string format, string title, DateTimeOffset from, DateTimeOffset to, long? exceptId = null)
     {
         var w = new List<string>();
         int max = ctx.Settings.GetInt("MaxParallel");
         int overlap = ctx.Recordings.Overlapping(from, to, exceptId) + 1;
         if (max > 0 && overlap > max) w.Add($"{overlap} registrazioni contemporanee, il limite è {max}");
+        string space = "ok";
         try
         {
-            // il disco vero delle cartelle delle registrazioni (01/12/2026): con Path.GetPathRoot in WSL e Docker si leggeva
-            // «/», non il disco montato; con più dischi conta quello più pieno
-            var disks = PreferencesApi.Disks(ctx.RecordingsDir);
-            if (disks.Count == 0) return w;
-            double freeGb = disks.Min(d => d.FreeGb);
-            double needGb = (to - from).TotalHours * 2.5;
-            int minFree = ctx.Settings.GetInt("MinFreeGB");
-            if (freeGb - needGb < minFree) w.Add($"spazio libero {freeGb:0} GB: dopo questa registrazione (circa {needGb:0.0} GB) resterebbe sotto {minFree} GB");
+            var (level, sw) = SpaceApi.Warnings(ctx, channelId, format, from, to, title, exceptId);
+            space = level;
+            w.AddRange(sw);
         }
         catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { }
-        return w;
+        return (space, w);
     }
 
     static RatingSettings RatingInfoOf(ServerContext ctx, RatingsHost ratings)

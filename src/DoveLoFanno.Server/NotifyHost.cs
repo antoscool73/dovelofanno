@@ -17,6 +17,7 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
     DateTimeOffset lastProposals = DateTimeOffset.MinValue;
     DateTimeOffset lastOnline = DateTimeOffset.MinValue;
     DateTimeOffset lastSeries = DateTimeOffset.MinValue;
+    DateTimeOffset lastSpace = DateTimeOffset.MinValue;
 
     /// <summary>«Registra la serie»: le puntate nuove che la guida riporta si programmano da sole, con una notifica.</summary>
     void RunSeries(DateTimeOffset now)
@@ -63,6 +64,12 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
                 try { RunSeries(now); }
                 catch (Exception ex) { log.LogError(ex, "Errore nel controllo delle serie"); }
             }
+            if (now - lastSpace > TimeSpan.FromMinutes(10))
+            {
+                lastSpace = now;
+                try { RunSpace(now); }
+                catch (Exception ex) { log.LogError(ex, "Errore nel controllo dello spazio su disco"); }
+            }
             if (now - lastOnline > TimeSpan.FromHours(6))
             {
                 lastOnline = now;
@@ -91,14 +98,52 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
                 ctx.Notifications.Add(who, "recording", $"Registrata: «{title}»", o.MergeFailed ? "Unione in MP4 non riuscita: restano gli spezzoni" : r?.ChannelName ?? "", "/registrazioni", now, work);
                 break;
             case "incomplete":
-                ctx.Notifications.Add(who, "recording_problem", $"Registrazione incompleta: «{title}»", $"Mancano {o.LostMinutes} minuti", "/registrazioni", now, work);
+                ctx.Notifications.Add(who, "recording_problem", $"Registrazione incompleta: «{title}»",
+                    o.DiskFull ? $"Disco pieno: si è fermata prima della fine, mancano {o.LostMinutes} minuti. Libera spazio da Registrazioni › Spazio su disco" : $"Mancano {o.LostMinutes} minuti",
+                    o.DiskFull ? "/spazio" : "/registrazioni", now, work);
                 break;
             case "stopped":
                 break;   // fermata a mano: chi l'ha fermata lo sa già
             default:
-                ctx.Notifications.Add(who, "recording_problem", $"Registrazione non riuscita: «{title}»", "Il motivo è nell'elenco delle registrazioni", "/registrazioni", now, work);
+                ctx.Notifications.Add(who, "recording_problem", $"Registrazione non riuscita: «{title}»",
+                    o.DiskFull ? "Il disco è pieno: libera spazio da Registrazioni › Spazio su disco" : "Il motivo è nell'elenco delle registrazioni",
+                    o.DiskFull ? "/spazio" : "/registrazioni", now, work);
                 break;
         }
+    }
+
+    /// <summary>
+    /// Spazio su disco quasi finito (10/12/2026, richiesta di Antonio): meno di LowSpaceGB liberi o registrazioni in programma
+    /// che non ci stanno. Una notifica ai profili adulti (che possono cancellare) al massimo una volta al giorno; quando lo
+    /// spazio torna sufficiente si azzera, così la volta dopo si avvisa subito. Tipo «disk», disattivabile in Preferenze.
+    /// </summary>
+    void RunSpace(DateTimeOffset now)
+    {
+        var s = SpaceApi.Status(ctx);
+        if (!s.Alert)
+        {
+            if (ctx.Settings.Get("SpaceNotifiedAt").Length > 0) ctx.Settings.Set("SpaceNotifiedAt", "");
+            return;
+        }
+        if (long.TryParse(ctx.Settings.Get("SpaceNotifiedAt"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long last)
+            && now - DateTimeOffset.FromUnixTimeSeconds(last) < TimeSpan.FromDays(1)) return;
+        ctx.Settings.Set("SpaceNotifiedAt", now.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture));
+        var (title, text) = SpaceText(ctx, s);
+        foreach (var p in ctx.Profiles.List().Where(p => !p.IsChild))
+            ctx.Notifications.Add(p.Id, "disk", title, text, "/spazio", now);
+        log.LogWarning("Spazio su disco: {Title} ({Text})", title, text);
+    }
+
+    /// <summary>Titolo e testo della notifica di spazio su disco.</summary>
+    public static (string Title, string Text) SpaceText(ServerContext ctx, SpaceStatus s)
+    {
+        string free = SpaceApi.Gb(s.FreeGb ?? 0);
+        if (s.RunsOutAt is DateTimeOffset end)
+            return ("Le registrazioni in programma non ci stanno",
+                $"Liberi {free}: lo spazio finisce {SpaceApi.When(ctx, end)}" + (s.RunsOutTitle.Length > 0 ? $" durante «{s.RunsOutTitle}»" : "") +
+                " e da lì la registrazione si interrompe. Cancella qualche registrazione già vista");
+        return ("Spazio su disco quasi finito",
+            $"Restano {free}, circa {s.HoursLeft.ToString("0.#", CultureInfo.GetCultureInfo("it-IT"))} ore di registrazione. Cancella qualche registrazione già vista");
     }
 
     void RunAlerts(DateTimeOffset now)
@@ -244,110 +289,123 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
     /// <summary>
     /// Inoltro su Telegram. Negli orari di silenzio (o con Telegram irraggiungibile) il messaggio va in coda
     /// (TelegramQueue) e parte con gli altri appena il silenzio finisce: 24/11/2026, richiesta di Antonio.
+    /// Dal 10/12/2026 ogni profilo ha il suo bot, la sua coda e il suo silenzio: una notifica di un profilo va al suo bot,
+    /// una della famiglia al bot di ogni profilo che la vuole.
     /// </summary>
     async Task ForwardAsync(NotificationRow n, long? workId)
     {
-        if (!TelegramOn(out _, out _) || !WantsTelegram(n)) return;
+        var to = Recipients(n);
+        if (to.Count == 0) return;
         string text = n.Title + (n.Text.Length > 0 ? "\n" + n.Text : "");
         // 25/11/2026: locandina dell'opera e link alla sua scheda (o alla pagina della notifica) nella rete di casa
         string photo = "", path = n.Link;
+        long? work = workId;
         try
         {
-            if (workId is long w && ctx.Works.PosterOf(w) is { } p) { photo = p.Poster; path = $"/opera/{p.WorkId}"; }
+            if (workId is long w && ctx.Works.PosterOf(w) is { } p) { photo = p.Poster; path = $"/opera/{p.WorkId}"; work = p.WorkId; }
         }
         catch (Exception ex) { log.LogWarning("Locandina per Telegram non trovata: {Error}", ex.Message); }
         string home = HomeAddress.Get(ctx.Settings);
         string link = home.Length > 0 && path.StartsWith('/') ? home + path : "";
-        TelegramQueue.Add(ctx.Settings, [new QueuedMessage(n.CreatedAt, text, photo, link)]);
-        await FlushTelegramAsync();
+        var now = ctx.Clock.GetUtcNow();
+        foreach (long profile in to)
+        {
+            // 10/12/2026: «Registra» sotto proposte e avvisi, se l'opera passa su un canale che il profilo vede
+            long? record = null;
+            if (work is long rw && n.ProfileId == profile && n.Kind is "proposals" or "alert")
+                try { if (ctx.Alerts.NextRecordable(profile, rw, now) is { Scheduled: false }) record = rw; }
+                catch (Exception ex) { log.LogWarning("Passaggi per il pulsante Registra non letti: {Error}", ex.Message); }
+            TelegramQueue.Add(ctx.Settings, profile, [new QueuedMessage(n.CreatedAt, text, photo, link, record)]);
+        }
+        foreach (long profile in to) await FlushTelegramAsync(profile);
     }
 
     /// <summary>
-    /// Preferenze per tipo e canale di notifica (26/11/2026): una notifica di un profilo va su Telegram se quel profilo la
-    /// vuole lì; una della famiglia (registrazioni) se la vuole almeno un profilo. La chat Telegram è una sola per tutti.
+    /// A chi va una notifica su Telegram (26/11/2026, dal 10/12/2026 con un bot per profilo): una di un profilo al suo bot,
+    /// se la vuole lì; una della famiglia (registrazioni senza profilo) al bot di ogni profilo che la vuole.
     /// </summary>
-    bool WantsTelegram(NotificationRow n)
+    List<long> Recipients(NotificationRow n)
     {
-        if (n.ProfileId is long p) return NotifyPrefs.Telegram(ctx.Settings, p, n.Kind);
-        var all = ctx.Profiles.List();
-        return all.Count == 0 || all.Any(x => NotifyPrefs.Telegram(ctx.Settings, x.Id, n.Kind));
+        var linked = TelegramAccounts.All(ctx.Settings, ctx.Profiles.List()).Where(a => a.Linked).Select(a => a.ProfileId);
+        return [.. linked.Where(p => (n.ProfileId == null || n.ProfileId == p) && NotifyPrefs.Telegram(ctx.Settings, p, n.Kind))];
     }
 
-    bool TelegramOn(out string token, out string chat)
-    {
-        token = ctx.Settings.Get("TelegramToken");
-        chat = ctx.Settings.Get("TelegramChat");
-        return token.Length > 0 && chat.Length > 0;
-    }
+    static readonly ConcurrentDictionary<long, SemaphoreSlim> flushing = new();
 
-    static readonly SemaphoreSlim flushing = new(1, 1);
-
-    /// <summary>Manda la coda in un messaggio solo, se non è silenzio; se Telegram non risponde la rimette in coda.</summary>
+    /// <summary>Manda le code di tutti i profili collegati (giro di 1 minuto: fine del silenzio, Telegram di nuovo raggiungibile).</summary>
     async Task FlushTelegramAsync()
     {
-        if (!TelegramOn(out string token, out string chat) || Quiet(ctx.Settings, ctx.Clock.GetLocalNow())) return;
-        if (!await flushing.WaitAsync(0)) return;    // un invio è già in corso: il prossimo giro prende il resto
+        foreach (var a in TelegramAccounts.All(ctx.Settings, ctx.Profiles.List()).Where(a => a.Linked))
+            await FlushTelegramAsync(a.ProfileId);
+    }
+
+    /// <summary>Manda la coda del profilo in un messaggio solo, se non è il suo silenzio; se Telegram non risponde la rimette in coda.</summary>
+    async Task FlushTelegramAsync(long profile)
+    {
+        var a = TelegramAccounts.Get(ctx.Settings, profile);
+        if (!a.Linked || QuietHours.Now(ctx.Settings, profile, ctx.Clock.GetLocalNow())) return;
+        var gate = flushing.GetOrAdd(profile, _ => new SemaphoreSlim(1, 1));
+        if (!await gate.WaitAsync(0)) return;    // un invio è già in corso: il prossimo giro prende il resto
         try
         {
-            var items = TelegramQueue.TakeAll(ctx.Settings);
+            var items = TelegramQueue.TakeAll(ctx.Settings, profile);
             if (items.Count == 0) return;
             try
             {
                 if (items.Count == 1)
                 {
                     var m = items[0];
-                    await Telegram.SendAsync(ctx.Http, token, chat, m.Text, m.Photo, m.Link,
-                        m.Link.Contains("/opera/", StringComparison.Ordinal) ? "Apri la scheda" : "Apri DoveLoFanno", CancellationToken.None);
+                    await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, m.Text, m.Photo, m.Link,
+                        m.Link.Contains("/opera/", StringComparison.Ordinal) ? "Apri la scheda" : "Apri DoveLoFanno", m.RecordWork, CancellationToken.None);
                 }
-                else await Telegram.SendAsync(ctx.Http, token, chat, TelegramQueue.Format(items, ctx.Clock.LocalTimeZone), CancellationToken.None);
-                if (items.Count > 1) log.LogInformation("Telegram: mandate {Count} notifiche rimaste in coda", items.Count);
+                else await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, TelegramQueue.Format(items, ctx.Clock.LocalTimeZone), CancellationToken.None);
+                if (items.Count > 1) log.LogInformation("Telegram: mandate {Count} notifiche rimaste in coda al profilo {Profile}", items.Count, profile);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
-                TelegramQueue.Add(ctx.Settings, items);
-                log.LogWarning("Telegram non raggiunto, {Count} notifiche restano in coda: {Error}", items.Count, ex.Message);
+                TelegramQueue.Add(ctx.Settings, profile, items);
+                log.LogWarning("Telegram non raggiunto, {Count} notifiche del profilo {Profile} restano in coda: {Error}", items.Count, profile, ex.Message);
             }
         }
-        finally { flushing.Release(); }
-    }
-
-    /// <summary>Vero negli orari di silenzio (QuietFrom-QuietTo, anche a cavallo della mezzanotte).</summary>
-    public static bool Quiet(SettingsStore s, DateTimeOffset localNow)
-    {
-        if (!TimeOnly.TryParse(s.Get("QuietFrom"), CultureInfo.InvariantCulture, out var a) || !TimeOnly.TryParse(s.Get("QuietTo"), CultureInfo.InvariantCulture, out var b) || a == b)
-            return false;
-        var t = TimeOnly.FromDateTime(localNow.DateTime);
-        return a < b ? t >= a && t < b : t >= a || t < b;
+        finally { gate.Release(); }
     }
 }
 
 static class Telegram
 {
     public static Task SendAsync(HttpClient http, string token, string chat, string text, CancellationToken ct) =>
-        SendAsync(http, token, chat, text, "", "", "", ct);
+        SendAsync(http, token, chat, text, "", "", "", null, ct);
+
+    /// <summary>Dato del pulsante «Registra» (callback_data, al massimo 64 byte): «rec:» e l'opera.</summary>
+    public const string RecordPrefix = "rec:";
 
     /// <summary>
     /// Messaggio con la locandina (sendPhoto con didascalia; Telegram scarica l'immagine da TMDB) e il pulsante che apre
     /// il link (25/11/2026). Se Telegram rifiuta il pulsante o la foto (400) si riprova più semplice: link nel testo, poi
     /// solo testo. Gli errori di rete risalgono a chi chiama, che rimette il messaggio in coda.
+    /// Dal 10/12/2026 recordWork aggiunge il pulsante «Registra» (callback, funziona anche fuori casa: lo legge il server).
     /// </summary>
-    public static async Task SendAsync(HttpClient http, string token, string chat, string text, string photo, string link, string button, CancellationToken ct)
+    public static async Task SendAsync(HttpClient http, string token, string chat, string text, string photo, string link, string button, long? recordWork, CancellationToken ct)
     {
         string withLink = link.Length > 0 ? text + "\n\n" + link : text;
         var attempts = new List<(string Method, Dictionary<string, object> Body)>();
         Dictionary<string, object> Photo(string caption) =>
             new() { ["chat_id"] = chat, ["photo"] = photo, ["caption"] = caption.Length <= 1024 ? caption : caption[..1020] + "…" };
-        Dictionary<string, object> Button(Dictionary<string, object> b)
+        bool buttons = link.Length > 0 || recordWork != null;
+        Dictionary<string, object> Buttons(Dictionary<string, object> b)
         {
-            b["reply_markup"] = new { inline_keyboard = new[] { new[] { new { text = button.Length > 0 ? button : "Apri", url = link } } } };
+            var row = new List<object>();
+            if (recordWork is long w) row.Add(new { text = "🔴 Registra", callback_data = RecordPrefix + w.ToString(CultureInfo.InvariantCulture) });
+            if (link.Length > 0) row.Add(new { text = button.Length > 0 ? button : "Apri", url = link });
+            b["reply_markup"] = new { inline_keyboard = new[] { row } };
             return b;
         }
         if (photo.Length > 0)
         {
-            if (link.Length > 0) attempts.Add(("sendPhoto", Button(Photo(text))));
+            if (buttons) attempts.Add(("sendPhoto", Buttons(Photo(text))));
             attempts.Add(("sendPhoto", Photo(withLink)));
         }
-        if (link.Length > 0) attempts.Add(("sendMessage", Button(new() { ["chat_id"] = chat, ["text"] = text })));
+        if (buttons) attempts.Add(("sendMessage", Buttons(new() { ["chat_id"] = chat, ["text"] = text })));
         attempts.Add(("sendMessage", new() { ["chat_id"] = chat, ["text"] = withLink }));
 
         for (int i = 0; ; i++)
@@ -375,19 +433,19 @@ static class Telegram
     public const string ShortDescription = "Gli avvisi del tuo DoveLoFanno: film in arrivo, promemoria e registrazioni finite.";
     public const string Description =
         "Questo bot manda solo a te gli avvisi del DoveLoFanno di casa: i film e le serie che aspetti, i promemoria prima " +
-        "che inizino e le registrazioni finite, con il link per aprirle. Non risponde ai messaggi: si configura " +
-        "dall'app, in Impostazioni › Telegram.";
+        "che inizino e le registrazioni finite. Sotto proposte e avvisi c'è il pulsante «Registra», che funziona anche " +
+        "fuori casa. Si collega dall'app, in Impostazioni › Telegram.";
 
-    static int dressing;
+    static readonly ConcurrentDictionary<string, byte> dressing = new();
 
     /// <summary>
-    /// Veste il bot in sottofondo, una volta per token (impostazione TelegramDressed): al collegamento e, per i bot
-    /// collegati prima del 09/12/2026, alla prima apertura delle Notifiche. Se Telegram rifiuta (4xx) non si riprova;
+    /// Veste il bot del profilo in sottofondo, una volta per token (Telegram.{profilo}.Dressed): al collegamento e, per i
+    /// bot collegati prima del 09/12/2026, alla prima apertura delle Notifiche. Se Telegram rifiuta (4xx) non si riprova;
     /// con la rete giù sì, alla prossima apertura.
     /// </summary>
-    public static void DressInBackground(ServerContext ctx, string token, ILogger log)
+    public static void DressInBackground(ServerContext ctx, long profileId, string token, ILogger log)
     {
-        if (Interlocked.Exchange(ref dressing, 1) == 1) return;
+        if (!dressing.TryAdd(token, 0)) return;
         _ = Task.Run(async () =>
         {
             try
@@ -402,17 +460,17 @@ static class Telegram
                 log.LogWarning("Bot Telegram: logo e descrizioni non messi, Telegram li rifiuta: {Error}", ex.Message);
             }
             catch (Exception ex) { log.LogWarning("Bot Telegram: logo e descrizioni non messi, si riprova: {Error}", ex.Message); }
-            finally { Interlocked.Exchange(ref dressing, 0); }
+            finally { dressing.TryRemove(token, out _); }
         });
 
         void MarkDressed()
         {
-            if (ctx.Settings.Get("TelegramToken") == token) ctx.Settings.Set("TelegramDressed", "1");
+            if (TelegramAccounts.Get(ctx.Settings, profileId).Token == token) TelegramAccounts.SetDressed(ctx.Settings, profileId, true);
         }
     }
 
     /// <summary>Chiama un metodo della Bot API e restituisce «result»; un rifiuto diventa HttpRequestException col codice.</summary>
-    static async Task<System.Text.Json.JsonElement> CallAsync(HttpClient http, string token, string method, object? body, HttpContent? content, CancellationToken ct)
+    public static async Task<System.Text.Json.JsonElement> CallAsync(HttpClient http, string token, string method, object? body, HttpContent? content, CancellationToken ct)
     {
         string url = $"https://api.telegram.org/bot{token}/{method}";
         using var resp = content != null ? await http.PostAsync(url, content, ct)

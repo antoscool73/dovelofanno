@@ -3,7 +3,7 @@
 
 import { entryKey, newEntryState, restoreHere, saveHere } from './scrollMemory';
 
-export type Route = 'stasera' | 'cerca' | 'opera' | 'profili' | 'guida' | 'libreria' | 'guarda' | 'registrazioni' | 'avvisi' | 'preferenze' | 'impostazioni' | 'non-trovata';
+export type Route = 'stasera' | 'cerca' | 'opera' | 'profili' | 'guida' | 'libreria' | 'guarda' | 'registrazioni' | 'spazio' | 'avvisi' | 'preferenze' | 'impostazioni' | 'non-trovata';
 
 const paths: Record<string, Route> = {
   '/': 'stasera',
@@ -12,6 +12,7 @@ const paths: Record<string, Route> = {
   '/guida': 'guida',
   '/libreria': 'libreria',
   '/registrazioni': 'registrazioni',
+  '/spazio': 'spazio',
   '/avvisi': 'avvisi',
   '/preferenze': 'preferenze',
   '/impostazioni': 'impostazioni',

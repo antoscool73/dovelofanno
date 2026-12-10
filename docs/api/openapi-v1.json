@@ -3662,35 +3662,83 @@
         }
       }
     },
-    "/api/v1/settings/notifications": {
+    "/api/v1/profiles/services": {
       "get": {
         "tags": [
-          "Impostazioni"
+          "Telegram"
         ],
-        "summary": "Telegram (solo se è configurato, mai il token) e orari di silenzio",
+        "summary": "I servizi collegati a ogni profilo (per ora il bot Telegram), per la scelta del profilo e la barra in alto",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationSettings"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileServices"
+                  }
                 }
               }
             }
           }
         }
+      }
+    },
+    "/api/v1/profiles/{id}/telegram": {
+      "get": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Il bot Telegram del profilo (mai il token), il link per finire il collegamento e gli orari di silenzio",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileTelegram"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
       },
       "put": {
         "tags": [
-          "Impostazioni"
+          "Telegram"
         ],
-        "summary": "Collega Telegram (manda un messaggio di prova prima di salvare) o lo scollega; orari di silenzio",
+        "summary": "Collega un bot Telegram al profilo: controlla il token e prepara il link /start che finisce il collegamento",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NotificationSettingsPatch"
+                "$ref": "#/components/schemas/TelegramLinkBody"
               }
             }
           },
@@ -3702,10 +3750,13 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NotificationSettings"
+                  "$ref": "#/components/schemas/ProfileTelegram"
                 }
               }
             }
+          },
+          "404": {
+            "description": "Not Found"
           },
           "400": {
             "description": "Bad Request",
@@ -3716,19 +3767,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/v1/settings/notifications/bot-photo": {
-      "post": {
-        "tags": [
-          "Impostazioni"
-        ],
-        "summary": "Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di una foto già presente",
-        "responses": {
-          "204": {
-            "description": "No Content"
           },
           "409": {
             "description": "Conflict",
@@ -3746,6 +3784,179 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Scollega il bot Telegram del profilo e svuota la sua coda",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileTelegram"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/telegram/bot-photo": {
+      "post": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di una foto già presente",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/profiles/{id}/quiet": {
+      "put": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Orari di silenzio del profilo: i suoi messaggi Telegram restano in coda e partono insieme alla fine",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuietBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileTelegram"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/space": {
+      "get": {
+        "tags": [
+          "Registrazioni"
+        ],
+        "summary": "Spazio su disco delle registrazioni: adesso, durante quelle in programma e se serve l'avviso nella barra in alto",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/space/recordings": {
+      "get": {
+        "tags": [
+          "Registrazioni"
+        ],
+        "summary": "Spazio su disco con le registrazioni finite, le più grandi prima (per scegliere cosa cancellare)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SpaceDetail"
                 }
               }
             }
@@ -5774,6 +5985,11 @@
             "items": {
               "$ref": "#/components/schemas/DiskSpace"
             }
+          },
+          "lowSpaceGb": {
+            "type": "integer",
+            "format": "int32",
+            "default": 10
           }
         }
       },
@@ -5835,6 +6051,13 @@
             ]
           },
           "termsAccepted": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "lowSpaceGb": {
             "type": [
               "null",
               "integer"
@@ -7501,84 +7724,6 @@
           }
         }
       },
-      "NotificationSettings": {
-        "required": [
-          "telegramConfigured",
-          "telegramChat",
-          "quietFrom",
-          "quietTo"
-        ],
-        "type": "object",
-        "properties": {
-          "telegramConfigured": {
-            "type": "boolean"
-          },
-          "telegramChat": {
-            "type": "string"
-          },
-          "quietFrom": {
-            "type": "string"
-          },
-          "quietTo": {
-            "type": "string"
-          },
-          "telegramBot": {
-            "type": "string",
-            "default": ""
-          },
-          "telegramQueued": {
-            "type": "integer",
-            "format": "int32",
-            "default": 0
-          },
-          "telegramLinks": {
-            "type": "string",
-            "default": ""
-          }
-        }
-      },
-      "NotificationSettingsPatch": {
-        "required": [
-          "telegramToken",
-          "telegramChat",
-          "clearTelegram",
-          "quietFrom",
-          "quietTo"
-        ],
-        "type": "object",
-        "properties": {
-          "telegramToken": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "telegramChat": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "clearTelegram": {
-            "type": [
-              "null",
-              "boolean"
-            ]
-          },
-          "quietFrom": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "quietTo": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
       "NotifyPref": {
         "required": [
           "kind",
@@ -7883,6 +8028,48 @@
           }
         }
       },
+      "ProfileService": {
+        "required": [
+          "kind",
+          "label",
+          "state",
+          "detail"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "ProfileServices": {
+        "required": [
+          "profileId",
+          "services"
+        ],
+        "type": "object",
+        "properties": {
+          "profileId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProfileService"
+            }
+          }
+        }
+      },
       "ProfileSubscriptions": {
         "required": [
           "inherits",
@@ -7926,6 +8113,62 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "ProfileTelegram": {
+        "required": [
+          "linked",
+          "pending",
+          "bot",
+          "link",
+          "command",
+          "codeUntil",
+          "queued",
+          "quietFrom",
+          "quietTo",
+          "problem",
+          "homeLinks"
+        ],
+        "type": "object",
+        "properties": {
+          "linked": {
+            "type": "boolean"
+          },
+          "pending": {
+            "type": "boolean"
+          },
+          "bot": {
+            "type": "string"
+          },
+          "link": {
+            "type": "string"
+          },
+          "command": {
+            "type": "string"
+          },
+          "codeUntil": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "queued": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quietFrom": {
+            "type": "string"
+          },
+          "quietTo": {
+            "type": "string"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "homeLinks": {
+            "type": "string"
           }
         }
       },
@@ -7981,6 +8224,21 @@
           "otherAirings": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "QuietBody": {
+        "required": [
+          "quietFrom",
+          "quietTo"
+        ],
+        "type": "object",
+        "properties": {
+          "quietFrom": {
+            "type": "string"
+          },
+          "quietTo": {
+            "type": "string"
           }
         }
       },
@@ -8331,6 +8589,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "space": {
+            "type": "string",
+            "default": "ok"
           }
         }
       },
@@ -8819,6 +9081,173 @@
           }
         }
       },
+      "SpaceDetail": {
+        "required": [
+          "status",
+          "recordingsGb",
+          "recordings"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/SpaceStatus"
+          },
+          "recordingsGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "recordings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpaceRecording"
+            }
+          }
+        }
+      },
+      "SpaceRecording": {
+        "required": [
+          "id",
+          "title",
+          "channelName",
+          "start",
+          "state",
+          "format",
+          "sizeGb",
+          "partsOnly",
+          "watchedBy",
+          "workId",
+          "poster"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "channelName": {
+            "type": "string"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "sizeGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "partsOnly": {
+            "type": "boolean"
+          },
+          "watchedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "workId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "poster": {
+            "type": "string"
+          }
+        }
+      },
+      "SpaceStatus": {
+        "required": [
+          "freeGb",
+          "totalGb",
+          "hoursLeft",
+          "lowGb",
+          "minFreeGb",
+          "committedGb",
+          "pending",
+          "minFreeAheadGb",
+          "runsOutAt",
+          "runsOutTitle",
+          "level",
+          "alert",
+          "disks"
+        ],
+        "type": "object",
+        "properties": {
+          "freeGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "totalGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "hoursLeft": {
+            "type": "number",
+            "format": "double"
+          },
+          "lowGb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minFreeGb": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "committedGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "pending": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minFreeAheadGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "runsOutAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "runsOutTitle": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          },
+          "alert": {
+            "type": "boolean"
+          },
+          "disks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiskSpace"
+            }
+          }
+        }
+      },
       "StarsBody": {
         "required": [
           "stars"
@@ -9096,6 +9525,17 @@
             "items": {
               "$ref": "#/components/schemas/TasteSignalView"
             }
+          }
+        }
+      },
+      "TelegramLinkBody": {
+        "required": [
+          "token"
+        ],
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
           }
         }
       },
@@ -9606,6 +10046,9 @@
     },
     {
       "name": "Impostazioni"
+    },
+    {
+      "name": "Telegram"
     },
     {
       "name": "Gusti"

@@ -10,6 +10,8 @@
   import Benvenuto from './screens/Benvenuto.svelte';
   import Registrazioni from './screens/Registrazioni.svelte';
   import Avvisi from './screens/Avvisi.svelte';
+  import Spazio from './screens/Spazio.svelte';
+  import ScheduleWarnDialog from './lib/components/ScheduleWarnDialog.svelte';
   import Impostazioni from './screens/Impostazioni.svelte';
   import Guida from './screens/Guida.svelte';
   import Stasera from './screens/Stasera.svelte';
@@ -66,7 +68,7 @@
   load();
 
   const titles: Record<string, string> = {
-    stasera: 'La mia lista', cerca: 'Cerca', opera: 'Scheda', guida: 'Guida TV', libreria: 'Libreria', guarda: 'Player', registrazioni: 'Registrazioni', avvisi: 'I miei avvisi',
+    stasera: 'La mia lista', cerca: 'Cerca', opera: 'Scheda', guida: 'Guida TV', libreria: 'Libreria', guarda: 'Player', registrazioni: 'Registrazioni', spazio: 'Spazio su disco', avvisi: 'I miei avvisi',
     preferenze: 'Preferenze', impostazioni: 'Impostazioni', profili: 'Chi guarda?', 'non-trovata': 'Pagina non trovata',
   };
 
@@ -112,6 +114,8 @@
       <Libreria />
     {:else if router.route === 'registrazioni'}
       <Registrazioni />
+    {:else if router.route === 'spazio'}
+      <Spazio />
     {:else if router.route === 'avvisi'}
       <Avvisi />
     {:else if router.route === 'preferenze'}
@@ -127,6 +131,8 @@
 
 <!-- conferme delle azioni che cancellano o fermano qualcosa -->
 <ConfirmDialog />
+<!-- avvisi dopo aver programmato (limite, spazio su disco), da qualunque pagina -->
+<ScheduleWarnDialog />
 <!-- «Registra la serie»: solo questa puntata o tutte -->
 <SeriesDialog />
 <!-- «Converti...»: registrazioni e file in MP4 o MP3 -->

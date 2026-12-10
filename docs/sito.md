@@ -102,6 +102,10 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   mezzanotte: «La mia lista» mostra «Ancora stasera» e il film di stanotte. `scheda-inprogramma.webp` è rimasta quella
   del 04/12 perché sul server di prova non c'erano registrazioni in programma. Le immagini della home hanno `?v=2`
   nell'indirizzo (cache di Cloudflare e dei browser): a ogni rifacimento aumentare il numero.
+  **10/12/2026** (Telegram per profilo): rifatte `chi-guarda`, `pref-notifiche`, `imp-notifiche` e nuove
+  `pref-telegram`, con lo stesso metodo (`imp-notifiche` = il bot del profilo attivo in attesa, con il QR); lo stato dei bot viene da
+  risposte finte di `/profiles/services` e `/profiles/{id}/telegram` nello script di cattura (bot inventati
+  marco_dovelofanno_bot e giulia_dovelofanno_bot), perché il server di prova non ha bot collegati.
 - **Video promozionale (04/12/2026).** Nella home, sopra «Come si presenta», compare solo con `ready: true` in
   `src/data/promo.json`. I file stanno su R2 in `download.dovelofanno.it/media/` (Pages accetta file fino a 25 MB);
   `media-src` in `public/_headers` permette quel dominio. Lettore HTML5 con copertina (`public/img/promo.jpg`),

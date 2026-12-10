@@ -444,6 +444,25 @@ public sealed class LibraryStore(string dbPath)
         return Db.Query(c, "SELECT id FROM library_items WHERE recording_id = $r OR ($p <> '' AND path = $p)", x => x.GetInt64(0), ("$r", recordingId), ("$p", path));
     }
 
+    /// <summary>File (e copie per il browser) che vengono da una registrazione, senza toccarli: per contare lo spazio.</summary>
+    public List<(string Path, string Copy)> FilesOfRecording(long recordingId, string path)
+    {
+        using var c = Open();
+        return Db.Query(c, "SELECT path, browser_copy FROM library_items WHERE recording_id = $r OR ($p <> '' AND path = $p)",
+            x => (x.GetString(0), x.GetString(1)), ("$r", recordingId), ("$p", path));
+    }
+
+    /// <summary>Profili che hanno visto il file di una registrazione o la sua opera.</summary>
+    public List<string> WatchedBy(long recordingId, long? workId)
+    {
+        using var c = Open();
+        return Db.Query(c, """
+            SELECT DISTINCT p.name FROM watch_states ws JOIN profiles p ON p.id = ws.profile_id
+            WHERE ws.watched = 1 AND (ws.item_id IN (SELECT id FROM library_items WHERE recording_id = $r) OR ($w IS NOT NULL AND ws.work_id = $w AND ws.item_id IS NULL))
+            ORDER BY p.name
+            """, x => x.GetString(0), ("$r", recordingId), ("$w", workId));
+    }
+
     /// <summary>Toglie il file dalla libreria; restituisce i percorsi da cancellare dal disco (file e copia), null se non c'è.</summary>
     public (string Path, string Copy, long? RecordingId)? Remove(long itemId)
     {

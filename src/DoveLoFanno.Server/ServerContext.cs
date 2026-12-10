@@ -40,6 +40,8 @@ public sealed class ServerContext : IDisposable
     /// <summary>Note sulla conversione delle preferenze in liste dinamiche fatta all'avvio (per il registro).</summary>
     public IReadOnlyList<string> ConvertedPreferences { get; }
     public AlertStore Alerts { get; }
+    /// <summary>Profilo a cui all'avvio è passato il bot Telegram del server di prima (10/12/2026), o null.</summary>
+    public long? TelegramMovedTo { get; }
     /// <summary>Profilo dei gusti (08/12/2026): risposte esplicite, «Non mi interessa», consigliati TMDB.</summary>
     public TasteStore Taste { get; }
     /// <summary>Canali doppi uniti all'avvio (per il registro).</summary>
@@ -72,7 +74,10 @@ public sealed class ServerContext : IDisposable
         Resolver = new StreamResolver(Http);
         Prober = new StreamProber(Tools, Resolver);
         keepAwake = OperatingSystem.IsWindows() ? new WindowsKeepAwake() : NoKeepAwake.Instance;
-        var recorder = new Recorder(Tools, Resolver, Clock, recorderOptions, keepAwake);
+        // disco pieno durante una registrazione (10/12/2026): si ferma con una riserva per l'unione
+        var ropt = recorderOptions ?? new RecorderOptions();
+        if (ropt.FreeBytes == null) ropt = ropt with { FreeBytes = DiskFree.Bytes };
+        var recorder = new Recorder(Tools, Resolver, Clock, ropt, keepAwake);
         Scheduler = new RecordingScheduler(Recordings, Sources, recorder, Http, Clock, new SchedulerOptions(RecordingsDir, LogDir));
         Backups = new Backup(DbPath, Path.Combine(DataDir, "backup"));
         Profiles = new ProfileStore(DbPath);
@@ -90,6 +95,8 @@ public sealed class ServerContext : IDisposable
         // le preferenze di prima («Cosa proporre») diventano liste dinamiche, una volta sola (19/11/2026)
         ConvertedPreferences = Preferences.ConvertToLists(Clock.GetUtcNow());
         Alerts = new AlertStore(DbPath, Guide, Subscriptions);
+        // un bot Telegram per profilo (10/12/2026): quello del server di prima va al primo profilo, una volta sola
+        TelegramMovedTo = TelegramAccounts.Migrate(Settings, Profiles.List());
         Taste = new TasteStore(DbPath);
         Platforms = new DoveLoFanno.Ratings.PlatformCatalog(Path.Combine(DataDir, "ratings", "platforms-IT.json"));
     }

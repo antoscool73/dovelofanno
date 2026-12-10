@@ -246,6 +246,13 @@ public sealed class AlertStore(string dbPath, GuideStore guide, SubscriptionStor
         return Airings(workId, now).Where(p => (o.Channels == "all" || p.ChannelId != null) && PayChannels.Visible(p, subs)).ToList();
     }
 
+    /// <summary>
+    /// Il prossimo passaggio dell'opera che il profilo può registrare (pulsante «Registra» dei messaggi Telegram,
+    /// 10/12/2026): canale di una playlist, visibile al profilo, non ancora finito. Null se non ce n'è.
+    /// </summary>
+    public GuideProgramme? NextRecordable(long profileId, long workId, DateTimeOffset now) =>
+        Seen(profileId, workId, Defaults("tv"), now).FirstOrDefault(p => p.ChannelId != null && p.Stop > now);
+
     List<(string Platform, string Kind)> Availability(long workId)
     {
         using var c = Open();
