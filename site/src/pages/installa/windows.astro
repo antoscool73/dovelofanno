@@ -27,9 +27,10 @@ const win = file('win-x64');
       <li><strong>Spazio su disco</strong>: mezzo GB per il programma e i suoi componenti, e circa 2,5 GB per ogni ora
         di TV registrata.</li>
       <li><strong>Smart App Control spento.</strong> Start › Sicurezza di Windows › Controllo app e browser ›
-        Impostazioni di Smart App Control. Se è <em>Attivato</em>, Windows blocca DoveLoFanno e non c'è modo di dargli il
-        permesso (il programma non ha ancora una firma digitale): su quel PC per ora non si può
-        installare, e non spegnerlo apposta, protegge il PC. Se è <em>Disattivato</em> o <em>Valutazione</em>, va bene.</li>
+        Impostazioni di Smart App Control. Se è <em>Disattivato</em> o <em>Valutazione</em>, va bene. Se è
+        <em>Attivato</em>, Windows blocca l'installatore e non c'è modo di dargli il permesso (il programma non ha ancora
+        una firma digitale). Non spegnerlo apposta, protegge il PC: usa invece la
+        <a href="#docker-desktop">strada con Docker Desktop</a>.</li>
     </ul>
   </section>
 
@@ -95,6 +96,59 @@ const win = file('win-x64');
         Rete e Internet › Wi-Fi (o Ethernet) › la tua rete › «Tipo di profilo di rete»: <strong>Rete privata</strong>.
         Sulle reti pubbliche (bar, albergo) DoveLoFanno resta chiuso, per sicurezza.</li>
     </ul>
+  </section>
+
+  <section id="docker-desktop">
+    <h2><svg class="ico" aria-hidden="true"><use href="/installa/icone.svg#i-term"/></svg>Con Smart App Control attivo: Docker Desktop</h2>
+    <p>Smart App Control blocca i programmi senza firma, ma non quello che gira dentro Docker. Con
+      <a href="https://www.docker.com/products/docker-desktop/" rel="noopener">Docker Desktop</a>, che è firmato e
+      gratuito per uso personale, DoveLoFanno gira nello stesso <em>container</em> che si usa sui NAS. Rispetto
+      all'installatore ci sono due differenze:</p>
+    <ul>
+      <li>parte quando <strong>entri in Windows</strong>, non all'accensione: dopo un riavvio, se nessuno entra, non
+        registra;</li>
+      <li>Docker Desktop usa da 1 a 2 GB di memoria in più.</li>
+    </ul>
+    <ol>
+      <li><strong>Installa Docker Desktop</strong> dal suo sito e riavvia se lo chiede. Al primo avvio non serve un
+        account Docker. Nelle sue impostazioni (la rotellina) › <strong>General</strong> lascia la spunta
+        <strong>Start Docker Desktop when you sign in to your computer</strong>.</li>
+      <li><strong>Crea la cartella</strong> <code>C:\DoveLoFanno</code>. Dentro, con il Blocco note, crea il file
+        <code>compose.yaml</code> con questo testo (in «Salva con nome» scegli «Tutti i file», altrimenti diventa
+        <code>compose.yaml.txt</code>):
+<pre><code>services:
+  dovelofanno:
+    image: ghcr.io/antoscool73/dovelofanno:latest
+    container_name: dovelofanno
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      - dati:/data
+      - C:/Users/Public/Videos/DoveLoFanno:/recordings
+    environment:
+      TZ: Europe/Rome
+volumes:
+  dati:</code></pre>
+        Le registrazioni finiscono in <code>Video pubblici\DoveLoFanno</code>, come con l'installatore; per un altro
+        disco cambia la parte prima di <code>:/recordings</code>, per esempio <code>D:/Registrazioni</code>. Il database
+        resta dentro Docker, nel volume <code>dati</code>.</li>
+      <li><strong>Avvialo</strong>: in Esplora file, tasto destro sulla cartella <code>C:\DoveLoFanno</code> ›
+        <strong>Apri nel Terminale</strong>, poi scrivi:
+<pre><code>docker compose up -d</code></pre>
+        <span class="expect">la prima volta scarica il programma (circa 250 MB), poi
+        <code>Container dovelofanno  Started</code>.</span></li>
+      <li><strong>Aprilo</strong> nel browser all'indirizzo <code>http://localhost:8765</code>. Dagli altri apparecchi
+        di casa vale quanto scritto in «Usarlo, anche dal telefono»; se Windows chiede se Docker Desktop può usare la
+        rete, consentilo sulle reti private.
+        <span class="expect">la schermata dei profili di DoveLoFanno.</span></li>
+    </ol>
+    <p><strong>Aggiornare</strong>: dalla stessa cartella, nel Terminale, <code>docker compose pull</code> e poi
+      <code>docker compose up -d</code>. Dati, liste e registrazioni restano. <strong>Togliere</strong>:
+      <code>docker compose down -v</code> (con <code>-v</code> cancella anche il database; le registrazioni restano nella
+      loro cartella), poi disinstalla Docker Desktop se non ti serve.</p>
+    <p class="small">Questa strada è nuova: se qualcosa non va come scritto qui, scrivimi a
+      <Email to="info@dovelofanno.it" />.</p>
   </section>
 
   <section id="problemi">
