@@ -18,10 +18,24 @@
   let path = $state('');
 
   async function load() {
-    try { s = await api.mediaServers(); path = s.recordingsPath; error = ''; }
+    try { s = await api.mediaServers(); path = s.recordingsPath; error = ''; resume(); }
     catch (e) { error = e instanceof ApiError ? e.message : 'Stato di Plex e Jellyfin non letto'; }
   }
   load();
+
+  // collegamento cominciato prima di ricaricare la pagina (10/12/2026, Antonio l'aveva ricaricata subito): il server se
+  // lo ricorda, la pagina riprende ad aspettare
+  function resume() {
+    if (s?.plexLinking && !stopPlex) {
+      plexCode = s.plexLinking.code;
+      plexUrl = s.plexLinking.authUrl;
+      stopPlex = poll(api.checkPlex, () => { plexCode = ''; stopPlex = null; });
+    }
+    if (s?.jellyfinLinking && !stopJf) {
+      jfCode = s.jellyfinLinking.code;
+      stopJf = poll(api.checkJellyfin, () => { jfCode = ''; stopJf = null; });
+    }
+  }
 
   async function act(f: () => Promise<unknown>, ok: string) {
     busy = true;
@@ -140,10 +154,11 @@
       <p class="state on">● Collegato a {s.plexName} ({s.plexUrl})</p>
       {@render libs(s.plexLibraries)}
     {:else if plexCode}
-      <p>Si è aperta la pagina di plex.tv: entra con il tuo account Plex e approva DoveLoFanno. Il codice è
-        <strong class="code">{plexCode}</strong>.</p>
-      <p class="muted small">La pagina non si è aperta? <a href={plexUrl} target="_blank" rel="noopener">Aprila da qui</a>. Qui
-        aspetto da solo l'approvazione.</p>
+      <p class="wait" role="status"><span class="spinner" aria-hidden="true"></span>Collegamento in corso: aspetto che approvi
+        DoveLoFanno su plex.tv…</p>
+      <p>Nella pagina di plex.tv che si è aperta entra con il tuo account Plex e approva DoveLoFanno. Poi torna qui: il
+        collegamento si completa da solo, non serve ricaricare la pagina.</p>
+      <p class="muted small">La pagina di plex.tv non si è aperta? <a href={plexUrl} target="_blank" rel="noopener">Aprila da qui</a>.</p>
     {:else}
       <p class="muted">Si apre plex.tv: entri con il tuo account Plex e approvi. DoveLoFanno trova da solo il server di
         casa e le sue librerie.</p>
@@ -160,9 +175,11 @@
       <p class="state on">● Collegato a {s.jellyfinUrl} come {s.jellyfinUser}</p>
       {@render libs(s.jellyfinLibraries)}
     {:else if jfCode}
+      <p class="wait" role="status"><span class="spinner" aria-hidden="true"></span>Collegamento in corso: aspetto il codice in
+        Jellyfin…</p>
       <p>In Jellyfin apri il menu del tuo utente › <strong>Quick Connect</strong> e scrivi il codice
-        <strong class="code">{jfCode}</strong>.</p>
-      <p class="muted small">Serve un utente amministratore di Jellyfin. Qui aspetto da solo.</p>
+        <strong class="code">{jfCode}</strong>. Il collegamento si completa da solo, non serve ricaricare la pagina.</p>
+      <p class="muted small">Serve un utente amministratore di Jellyfin.</p>
     {:else}
       <form class="f-row" onsubmit={linkJellyfin}>
         <label class="f-field grow">Indirizzo di Jellyfin<input bind:value={jfAddress} placeholder="http://192.168.1.10:8096" required /></label>
@@ -206,6 +223,12 @@
   .state { font-weight: 600; color: var(--muted); overflow-wrap: anywhere; }
   .state.on { color: var(--green-text); }
   .code { font-size: 20px; letter-spacing: 2px; }
+  .wait { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
+  .spinner { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line-btn); border-top-color: var(--green); animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  /* chi ha chiesto meno animazioni: la rotellina pulsa piano invece di girare */
+  @media (prefers-reduced-motion: reduce) { .spinner { animation: breathe 2s ease-in-out infinite; } }
+  @keyframes breathe { 50% { opacity: 0.4; } }
   .grow { flex: 1 1 320px; }
   .libs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .libs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 14px; }

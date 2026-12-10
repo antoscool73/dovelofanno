@@ -6310,6 +6310,8 @@ export interface components {
             recordingsPath: string;
             lastNotice: string;
             error: string;
+            plexLinking: null | components["schemas"]["MediaServerLink"];
+            jellyfinLinking: null | components["schemas"]["MediaServerLink"];
         };
         NewConversion: {
             /** Format: int64 */

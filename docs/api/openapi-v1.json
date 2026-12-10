@@ -7137,7 +7137,9 @@
           "jellyfinLibraries",
           "recordingsPath",
           "lastNotice",
-          "error"
+          "error",
+          "plexLinking",
+          "jellyfinLinking"
         ],
         "type": "object",
         "properties": {
@@ -7179,6 +7181,26 @@
           },
           "error": {
             "type": "string"
+          },
+          "plexLinking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaServerLink"
+              }
+            ]
+          },
+          "jellyfinLinking": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MediaServerLink"
+              }
+            ]
           }
         }
       },

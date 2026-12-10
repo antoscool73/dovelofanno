@@ -10,7 +10,7 @@ public sealed record MediaServerLibrary(string Title, string Kind, IReadOnlyList
 public sealed record MediaServersStatus(
     bool PlexConnected, string PlexName, string PlexUrl, IReadOnlyList<MediaServerLibrary> PlexLibraries,
     bool JellyfinConnected, string JellyfinUrl, string JellyfinUser, IReadOnlyList<MediaServerLibrary> JellyfinLibraries,
-    string RecordingsPath, string LastNotice, string Error);
+    string RecordingsPath, string LastNotice, string Error, MediaServerLink? PlexLinking, MediaServerLink? JellyfinLinking);
 
 /// <summary>Collegamento in corso: il codice da mostrare e, per Plex, la pagina di plex.tv dove approvarlo.</summary>
 public sealed record MediaServerLink(string Code, string AuthUrl);
@@ -31,6 +31,9 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
 {
     readonly Lock gate = new();
     long? plexPin;
+    // collegamento in corso, anche dopo che la pagina è stata ricaricata (10/12/2026, Antonio: «ho aggiornato subito
+    // la pagina istintivamente»): la pagina lo rilegge dallo stato e riprende ad aspettare
+    MediaServerLink? plexLinking, jellyfinLinking;
     string? jellyfinSecret, jellyfinUrl;
     public string LastNotice { get; private set; } = "";
 
@@ -39,7 +42,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
         ctx.Scheduler.Finished += (id, o) =>
         {
             if (o.State is "completed" or "incomplete" or "stopped" && o.Output.Length > 0)
-                _ = Task.Run(() => NotifyAsync(Path.GetDirectoryName(o.Output)!, ctx.Recordings.Get(id)?.Title ?? Path.GetFileName(o.Output), ct), ct);
+                _ = Task.Run(() => NotifyAsync([Path.GetDirectoryName(o.Output)!], ctx.Recordings.Get(id)?.Title ?? Path.GetFileName(o.Output), ct), ct);
         };
         return Task.CompletedTask;
     }
@@ -66,10 +69,10 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
     bool JellyfinConnected => Setting("JellyfinToken").Length > 0 && Setting("JellyfinUrl").Length > 0;
 
     /// <summary>
-    /// Fa rileggere a Plex e Jellyfin la cartella di una registrazione (o, se non si capisce dove la vedono, le librerie
+    /// Fa rileggere a Plex e Jellyfin le cartelle di una registrazione (o, se non si capisce dove le vedono, le librerie
     /// del tipo giusto). Gli errori finiscono nel log e nell'ultimo avviso, mai nella registrazione.
     /// </summary>
-    public async Task<string> NotifyAsync(string folder, string title, CancellationToken ct)
+    public async Task<string> NotifyAsync(IReadOnlyList<string> folders, string title, CancellationToken ct)
     {
         var done = new List<string>();
         var errors = new List<string>();
@@ -80,7 +83,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
             {
                 string url = Setting("PlexUrl"), token = Setting("PlexToken");
                 var plex = Plex();
-                var targets = MediaPaths.For(await plex.LibrariesAsync(url, token, ct), ctx.RecordingsDir, folder, root);
+                var targets = Targets(await plex.LibrariesAsync(url, token, ct), folders, root);
                 foreach (var t in targets) await plex.RefreshAsync(url, token, t.Library, t.Path, ct);
                 if (targets.Count > 0) done.Add("Plex (" + string.Join(", ", targets.Select(t => t.Library.Title)) + ")");
                 else errors.Add("Plex: nessuna libreria di film o serie");
@@ -96,7 +99,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
             {
                 var jf = Jellyfin(Setting("JellyfinUrl"));
                 string token = Setting("JellyfinToken");
-                var targets = MediaPaths.For(await jf.LibrariesAsync(token, ct), ctx.RecordingsDir, folder, root);
+                var targets = Targets(await jf.LibrariesAsync(token, ct), folders, root);
                 foreach (var t in targets) await jf.RefreshAsync(token, t.Library, t.Path, ct);
                 if (targets.Count > 0) done.Add("Jellyfin (" + string.Join(", ", targets.Select(t => t.Library.Title)) + ")");
                 else errors.Add("Jellyfin: nessuna libreria di film o serie");
@@ -115,6 +118,17 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
         else log.LogInformation("Plex/Jellyfin: {Message}", msg);
         return msg;
     }
+
+    List<MediaRefresh> Targets(List<MediaLibrary> libs, IReadOnlyList<string> folders, string root) =>
+        [.. folders.SelectMany(f => MediaPaths.For(libs, ctx.RecordingsDir, f, root)).DistinctBy(t => (t.Library.Id, t.Path))];
+
+    /// <summary>
+    /// Le cartelle di tutte le registrazioni («Avvisa adesso»): Film, Serie TV e Programmi una per una, così si avvisano
+    /// solo le librerie delle registrazioni e non, per esempio, quella dei film del NAS.
+    /// </summary>
+    public IReadOnlyList<string> AllRecordingFolders() =>
+        [.. new[] { DoveLoFanno.Recording.LibraryLayout.Films, DoveLoFanno.Recording.LibraryLayout.Series, DoveLoFanno.Recording.LibraryLayout.Programmes }
+            .Select(x => Path.Combine(ctx.RecordingsDir, x))];
 
     static string Reason(Exception ex) => ex switch
     {
@@ -143,7 +157,8 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
             { errors.Add("Jellyfin: " + Reason(ex)); }
         }
         return new MediaServersStatus(PlexConnected, Setting("PlexName"), Setting("PlexUrl"), plexLibs,
-            JellyfinConnected, Setting("JellyfinUrl"), Setting("JellyfinUser"), jfLibs, root, LastNotice, string.Join("; ", errors));
+            JellyfinConnected, Setting("JellyfinUrl"), Setting("JellyfinUser"), jfLibs, root, LastNotice, string.Join("; ", errors),
+            plexLinking, jellyfinLinking);
     }
 
     /// <summary>Le librerie, segnando quelle dove arriverebbero i film e le serie registrati.</summary>
@@ -161,8 +176,9 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
     public async Task<MediaServerLink> StartPlexAsync(CancellationToken ct)
     {
         var pin = await Plex().CreatePinAsync(ct);
-        lock (gate) plexPin = pin.Id;
-        return new MediaServerLink(pin.Code, pin.AuthUrl);
+        var link = new MediaServerLink(pin.Code, pin.AuthUrl);
+        lock (gate) { plexPin = pin.Id; plexLinking = link; }
+        return link;
     }
 
     public async Task<MediaServerLinkState> CheckPlexAsync(CancellationToken ct)
@@ -171,9 +187,15 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
         lock (gate) id = plexPin;
         if (id == null) return new("none", "Nessun collegamento in corso");
         var plex = Plex();
-        string? token = await plex.PinTokenAsync(id.Value, ct);
+        string? token;
+        try { token = await plex.PinTokenAsync(id.Value, ct); }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            lock (gate) { plexPin = null; plexLinking = null; }
+            return new("error", "Il codice di plex.tv è scaduto: ricomincia il collegamento");
+        }
         if (token == null) return new("waiting", "In attesa dell'approvazione su plex.tv");
-        lock (gate) plexPin = null;
+        lock (gate) { plexPin = null; plexLinking = null; }
         var servers = await plex.ServersAsync(token, ct);
         if (servers.Count == 0) return new("error", "Questo account Plex non ha un server Plex");
         foreach (var s in servers)
@@ -192,7 +214,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
     public void DisconnectPlex()
     {
         foreach (string k in new[] { "PlexToken", "PlexUrl", "PlexName" }) ctx.Settings.Set(k, "");
-        lock (gate) plexPin = null;
+        lock (gate) { plexPin = null; plexLinking = null; }
     }
 
     // ------------------------------------------------------------------ Jellyfin: Quick Connect
@@ -200,8 +222,9 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
     public async Task<MediaServerLink> StartJellyfinAsync(string url, CancellationToken ct)
     {
         var qc = await Jellyfin(url).InitiateAsync(ct);
-        lock (gate) { jellyfinSecret = qc.Secret; jellyfinUrl = url.TrimEnd('/'); }
-        return new MediaServerLink(qc.Code, "");
+        var link = new MediaServerLink(qc.Code, "");
+        lock (gate) { jellyfinSecret = qc.Secret; jellyfinUrl = url.TrimEnd('/'); jellyfinLinking = link; }
+        return link;
     }
 
     public async Task<MediaServerLinkState> CheckJellyfinAsync(CancellationToken ct)
@@ -210,9 +233,15 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
         lock (gate) { secret = jellyfinSecret; url = jellyfinUrl; }
         if (secret == null || url == null) return new("none", "Nessun collegamento in corso");
         var jf = Jellyfin(url);
-        var r = await jf.QuickConnectTokenAsync(secret, ct);
+        (string Token, string User, bool Admin)? r;
+        try { r = await jf.QuickConnectTokenAsync(secret, ct); }
+        catch (MediaServerException)
+        {
+            lock (gate) { jellyfinSecret = null; jellyfinUrl = null; jellyfinLinking = null; }
+            throw;
+        }
         if (r == null) return new("waiting", "In attesa del codice in Jellyfin");
-        lock (gate) { jellyfinSecret = null; jellyfinUrl = null; }
+        lock (gate) { jellyfinSecret = null; jellyfinUrl = null; jellyfinLinking = null; }
         if (!r.Value.Admin) return new("error", $"L'utente «{r.Value.User}» non è amministratore di Jellyfin: serve un amministratore per aggiornare le librerie");
         ctx.Settings.Set("JellyfinUrl", url);
         ctx.Settings.Set("JellyfinToken", r.Value.Token);
@@ -224,7 +253,7 @@ public sealed class MediaServerHost(ServerContext ctx, ILogger<MediaServerHost> 
     public void DisconnectJellyfin()
     {
         foreach (string k in new[] { "JellyfinToken", "JellyfinUrl", "JellyfinUser" }) ctx.Settings.Set(k, "");
-        lock (gate) { jellyfinSecret = null; jellyfinUrl = null; }
+        lock (gate) { jellyfinSecret = null; jellyfinUrl = null; jellyfinLinking = null; }
     }
 }
 
@@ -247,7 +276,7 @@ public static class MediaServerApi
 
         g.MapPost("/refresh", async (ServerContext ctx, MediaServerHost host, CancellationToken ct) =>
         {
-            string msg = await host.NotifyAsync(ctx.RecordingsDir, "tutte le registrazioni", ct);
+            string msg = await host.NotifyAsync(host.AllRecordingFolders(), "tutte le registrazioni", ct);
             return Results.Ok(new MediaServerLinkState(msg.Length > 0 ? "done" : "none", msg.Length > 0 ? msg : "Né Plex né Jellyfin sono collegati"));
         })
             .WithSummary("Fa rileggere subito a Plex e Jellyfin le cartelle delle registrazioni")
