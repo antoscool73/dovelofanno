@@ -11,16 +11,19 @@
   import Aggiornamenti from './Aggiornamenti.svelte';
   import ImpostazioniAccesso from './ImpostazioniAccesso.svelte';
   import ImpostazioniRegistro from './ImpostazioniRegistro.svelte';
+  import ImpostazioniMediaServer from './ImpostazioniMediaServer.svelte';
   import { session } from '../lib/session.svelte';
   import { api, ApiError, type BackupInfo, type Channel, type Source, type Stream } from '../lib/api/client';
   import { day, time } from '../lib/format';
 
-  type Tab = 'sorgenti' | 'registrazioni' | 'cartelle' | 'profili' | 'voti' | 'notifiche' | 'accesso' | 'registro' | 'backup' | 'aggiornamenti';
+  type Tab = 'sorgenti' | 'registrazioni' | 'cartelle' | 'plex' | 'profili' | 'voti' | 'notifiche' | 'accesso' | 'registro' | 'backup' | 'aggiornamenti';
   const allTabs: { id: Tab; label: string }[] = [
     { id: 'sorgenti', label: 'Sorgenti' },
     // margini, formato, limiti, cartella e serie (20/11/2026: prima tra Preferenze e la scheda Limiti)
     { id: 'registrazioni', label: 'Registrazioni' },
     { id: 'cartelle', label: 'Cartelle della libreria' },
+    // Plex e Jellyfin avvisati a fine registrazione (10/12/2026)
+    { id: 'plex', label: 'Plex e Jellyfin' },
     { id: 'profili', label: 'Profili e abbonamenti' },
     { id: 'voti', label: 'Voti dei film' },
     { id: 'notifiche', label: 'Notifiche' },
@@ -270,6 +273,8 @@
       <VotiFilm />
     {:else if tab === 'cartelle'}
       <CartelleLibreria />
+    {:else if tab === 'plex'}
+      <ImpostazioniMediaServer />
     {:else if tab === 'backup'}
       <div class="head"><h2>Backup</h2></div>
       <p class="muted">Una copia del database ogni notte alle 3; si tengono le ultime 7. Le registrazioni restano nella loro cartella.</p>

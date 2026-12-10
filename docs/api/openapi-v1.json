@@ -4266,6 +4266,210 @@
         }
       }
     },
+    "/api/v1/settings/media-servers": {
+      "get": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Plex e Jellyfin collegati, le loro librerie e l'ultimo avviso mandato",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServersStatus"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Cartella delle registrazioni come la vedono Plex e Jellyfin (vuota: la si deduce dalle librerie)",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MediaServersPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServersStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/refresh": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Fa rileggere subito a Plex e Jellyfin le cartelle delle registrazioni",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerLinkState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/plex/link": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Comincia il collegamento a Plex: codice e pagina di plex.tv dove approvarlo",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/plex/check": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Controlla se il codice di Plex è stato approvato; se sì collega il server",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerLinkState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/plex": {
+      "delete": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Scollega Plex",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/jellyfin/link": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Comincia il collegamento a Jellyfin con Quick Connect: il codice da inserire in Jellyfin",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JellyfinLinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/jellyfin/check": {
+      "post": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Controlla se il codice è stato inserito in Jellyfin; se sì salva il collegamento",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaServerLinkState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/settings/media-servers/jellyfin": {
+      "delete": {
+        "tags": [
+          "Impostazioni"
+        ],
+        "summary": "Scollega Jellyfin",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/v1/guide": {
       "get": {
         "tags": [
@@ -6026,6 +6230,17 @@
           }
         }
       },
+      "JellyfinLinkRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          }
+        }
+      },
       "LibraryCounts": {
         "required": [
           "files",
@@ -6837,6 +7052,133 @@
           "votes": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "MediaServerLibrary": {
+        "required": [
+          "title",
+          "kind",
+          "locations",
+          "recordings"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "recordings": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MediaServerLink": {
+        "required": [
+          "code",
+          "authUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "authUrl": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaServerLinkState": {
+        "required": [
+          "state",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "MediaServersPatch": {
+        "required": [
+          "recordingsPath"
+        ],
+        "type": "object",
+        "properties": {
+          "recordingsPath": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MediaServersStatus": {
+        "required": [
+          "plexConnected",
+          "plexName",
+          "plexUrl",
+          "plexLibraries",
+          "jellyfinConnected",
+          "jellyfinUrl",
+          "jellyfinUser",
+          "jellyfinLibraries",
+          "recordingsPath",
+          "lastNotice",
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "plexConnected": {
+            "type": "boolean"
+          },
+          "plexName": {
+            "type": "string"
+          },
+          "plexUrl": {
+            "type": "string"
+          },
+          "plexLibraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaServerLibrary"
+            }
+          },
+          "jellyfinConnected": {
+            "type": "boolean"
+          },
+          "jellyfinUrl": {
+            "type": "string"
+          },
+          "jellyfinUser": {
+            "type": "string"
+          },
+          "jellyfinLibraries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaServerLibrary"
+            }
+          },
+          "recordingsPath": {
+            "type": "string"
+          },
+          "lastNotice": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
           }
         }
       },

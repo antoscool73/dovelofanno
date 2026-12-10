@@ -11,6 +11,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
 ## Prossima versione
 
+- Plex e Jellyfin vengono avvisati quando una registrazione finisce, così il file compare subito nella loro libreria. Si collegano in Impostazioni › Plex e Jellyfin: Plex con il tuo account su plex.tv, Jellyfin con un codice Quick Connect, senza copiare nessuna chiave
 - Il bot Telegram prende il logo di DoveLoFanno e una descrizione quando lo colleghi (anche quelli già collegati, alla prossima apertura di Impostazioni › Notifiche); se gli hai già messo una foto o una descrizione tue in BotFather, restano quelle
 - In Impostazioni › Notifiche il pulsante «Metti il logo sul bot» rimette il logo di DoveLoFanno come foto del bot, anche al posto di una foto scelta in BotFather
 - Nella Guida tv Rai 1 e Rai 4 non mostrano più i programmi due volte (per esempio «Storie italiane» e «Stag. 2026 - Storie italiane» alla stessa ora): la guida ha questi canali due volte, con titoli scritti in modo diverso

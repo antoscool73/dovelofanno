@@ -385,6 +385,9 @@ public static class Api
         // ---------------------------------------------------------------- «Converti...» (aggiunta del 20/11/2026)
         ConversionApi.Map(api);
 
+        // ---------------------------------------------------------------- Plex e Jellyfin avvisati a fine registrazione (aggiunta del 10/12/2026)
+        MediaServerApi.Map(api);
+
         // ---------------------------------------------------------------- guida TV (aggiunta della wave 5)
         var gd = api.MapGroup("/guide").WithTags("Guida");
 

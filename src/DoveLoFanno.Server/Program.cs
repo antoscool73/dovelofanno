@@ -30,6 +30,8 @@ builder.Services.AddSingleton<NotifyHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<NotifyHost>());
 builder.Services.AddSingleton<ConversionHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<ConversionHost>());
+builder.Services.AddSingleton<MediaServerHost>();
+builder.Services.AddHostedService(sp => sp.GetRequiredService<MediaServerHost>());
 builder.Services.AddSingleton<UpdateHost>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<UpdateHost>());
 builder.Services.AddSingleton<PreviewService>();

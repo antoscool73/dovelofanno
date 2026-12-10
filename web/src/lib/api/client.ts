@@ -109,6 +109,11 @@ export type NotificationSettings = S['NotificationSettings'];
 export type NotifyPref = S['NotifyPref'];
 export type AuthStatus = S['AuthStatus'];
 export type NotificationSettingsPatch = S['NotificationSettingsPatch'];
+/** Plex e Jellyfin avvisati a fine registrazione (10/12/2026). */
+export type MediaServersStatus = S['MediaServersStatus'];
+export type MediaServerLibrary = S['MediaServerLibrary'];
+export type MediaServerLink = S['MediaServerLink'];
+export type MediaServerLinkState = S['MediaServerLinkState'];
 export type GenreCount = S['GenreCount'];
 /** Registro delle azioni fatte sul server (02/12/2026). */
 export type AuditRow = S['AuditRow'];
@@ -312,6 +317,15 @@ export const api = {
     call<NotificationSettings>('PUT', '/settings/notifications', { telegramToken: null, telegramChat: null, clearTelegram: null, quietFrom: null, quietTo: null, ...p }),
   /** Mette il logo di DoveLoFanno come foto del bot Telegram, anche al posto di quella che c'è (09/12/2026). */
   setBotPhoto: () => call<void>('POST', '/settings/notifications/bot-photo'),
+  mediaServers: () => call<MediaServersStatus>('GET', '/settings/media-servers'),
+  setMediaRecordingsPath: (recordingsPath: string) => call<MediaServersStatus>('PUT', '/settings/media-servers', { recordingsPath }),
+  refreshMediaServers: () => call<MediaServerLinkState>('POST', '/settings/media-servers/refresh'),
+  linkPlex: () => call<MediaServerLink>('POST', '/settings/media-servers/plex/link'),
+  checkPlex: () => call<MediaServerLinkState>('POST', '/settings/media-servers/plex/check'),
+  unlinkPlex: () => call<void>('DELETE', '/settings/media-servers/plex'),
+  linkJellyfin: (url: string) => call<MediaServerLink>('POST', '/settings/media-servers/jellyfin/link', { url }),
+  checkJellyfin: () => call<MediaServerLinkState>('POST', '/settings/media-servers/jellyfin/check'),
+  unlinkJellyfin: () => call<void>('DELETE', '/settings/media-servers/jellyfin'),
   previewUrl: (channelId: number) => `/api/v1/channels/${channelId}/preview?t=${Date.now()}`,
 
   backups: () => call<BackupInfo[]>('GET', '/backups'),
