@@ -9,7 +9,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.6.3 · 10/12/2026
 
 - Plex e Jellyfin vengono avvisati quando una registrazione finisce, così il file compare subito nella loro libreria. Si collegano in Impostazioni › Plex e Jellyfin: Plex con il tuo account su plex.tv, Jellyfin con un codice Quick Connect, senza copiare nessuna chiave
 - Il bot Telegram prende il logo di DoveLoFanno e una descrizione quando lo colleghi (anche quelli già collegati, alla prossima apertura di Impostazioni › Notifiche); se gli hai già messo una foto o una descrizione tue in BotFather, restano quelle
