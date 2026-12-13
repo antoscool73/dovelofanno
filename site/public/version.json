@@ -1,6 +1,6 @@
 {
-  "version": "0.6.4",
-  "date": "2026-12-10",
-  "notes": "• In Impostazioni › Cartelle della libreria e in Profili e abbonamenti, «Togli» ed «Elimina» sono diventati il bidone, come nel resto dell'app (la conferma resta)\n• In Impostazioni la scheda «Notifiche» si chiama «Telegram», perché lì si collega il bot; quali avvisi ricevere resta in Preferenze › Notifiche",
+  "version": "0.7.0",
+  "date": "2026-12-14",
+  "notes": "• Telegram per profilo: ogni profilo ha il suo bot, collegato in Impostazioni › Telegram dal proprio profilo, incollando il token e premendo Avvia nel link che DoveLoFanno gli dà (non serve più cercare il numero della chat). Le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole. Il bot che avevi già passa al primo profilo adulto, senza rifare nulla\n…e altre novità su dovelofanno.it/installa/novita/",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }

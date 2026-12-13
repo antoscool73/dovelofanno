@@ -9,7 +9,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.7.0 · 14/12/2026
 
 - Telegram per profilo: ogni profilo ha il suo bot, collegato in Impostazioni › Telegram dal proprio profilo, incollando il token e premendo Avvia nel link che DoveLoFanno gli dà (non serve più cercare il numero della chat). Le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole. Il bot che avevi già passa al primo profilo adulto, senza rifare nulla
 - Dal telefono, anche fuori casa: sotto proposte e avvisi il bot mette il pulsante «🔴 Registra», che programma il prossimo passaggio a tuo nome e ti risponde con giorno, ora e canale. Non servono porte aperte sul router
