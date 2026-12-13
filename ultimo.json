@@ -1,0 +1,113 @@
+{
+ "time": "2026-12-13T23:33:45Z",
+ "since": "2026-12-06T23:33:45Z",
+ "site": {
+  "pageviews": 78,
+  "visits": 30,
+  "paths": [
+   [
+    "/",
+    43
+   ],
+   [
+    "/manuale/",
+    8
+   ],
+   [
+    "/installa/",
+    7
+   ],
+   [
+    "/manuale/introduzione/cos-e/",
+    6
+   ],
+   [
+    "/installa/qnap/",
+    3
+   ],
+   [
+    "/installa/windows/",
+    2
+   ],
+   [
+    "/manuale/come-si-fa/impostazioni/",
+    2
+   ],
+   [
+    "/installa/synology/",
+    2
+   ]
+  ]
+ },
+ "r2": {
+  "0.6.4/DoveLoFanno-0.6.4-setup.exe": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.2/SHA256SUMS.txt": {
+   "full": 1,
+   "partial": 0
+  },
+  "media/dovelofanno-promo-v3.webm": {
+   "full": 2,
+   "partial": 0
+  },
+  "media/dovelofanno-promo-v3.mp4": {
+   "full": 2,
+   "partial": 0
+  },
+  "0.6.4/dovelofanno-0.6.4-docker-arm64.tar.gz": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.2/dovelofanno-0.6.2-docker-amd64.tar.gz": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.3/SHA256SUMS.txt": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.4/dovelofanno-0.6.4-docker-amd64.tar.gz": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.3/dovelofanno-0.6.3-docker-amd64.tar.gz": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.6.4/SHA256SUMS.txt": {
+   "full": 2,
+   "partial": 0
+  }
+ },
+ "dockerhub": {
+  "pulls": 492,
+  "stars": 0,
+  "tags": {
+   "latest": "2026-12-13T19:27:25.587449454Z",
+   "0.6": "2026-12-13T19:27:25.587449454Z",
+   "0.6.4": "2026-12-13T19:27:25.587449454Z",
+   "0.6.3": "2026-12-13T09:09:04.746122922Z",
+   "0.6.2": "2026-12-13T09:09:04.342516302Z",
+   "0.6.1": "2026-12-13T09:09:04.790853964Z",
+   "0.6.0": "2026-12-13T09:09:03.978292693Z"
+  }
+ },
+ "ghcr": 10,
+ "github": {
+  "stars": 0,
+  "forks": 0,
+  "release_downloads": {
+   "DoveLoFanno-0.6.4-sorgenti.zip": 1,
+   "release.json": 2,
+   "SHA256SUMS.txt": 1,
+   "DoveLoFanno-0.6.3-sorgenti.zip": 1,
+   "DoveLoFanno-0.6.2-sorgenti.zip": 1,
+   "DoveLoFanno-0.6.1-sorgenti.zip": 1,
+   "DoveLoFanno-0.6.0-sorgenti.zip": 1,
+   "DoveLoFanno-0.5.0-sorgenti.zip": 1
+  }
+ },
+ "sponsors": null
+}
