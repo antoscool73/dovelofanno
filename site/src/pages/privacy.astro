@@ -3,6 +3,9 @@
 // con le intestazioni di home, installazione, Guida Operativa e download), quindi niente banner. Se cambia qualcosa
 // (moduli del sito, Turnstile, Bot Fight Mode, un altro servizio di statistiche) va aggiornata anche questa pagina.
 // La parte sull'app riassume la «Privacy policy» di CODE_SIGNING.md: tenerle uguali.
+// 14/12/2026: aggiunte basi giuridiche, conservazione (email 24 mesi, scelta di Antonio; per i registri di Cloudflare si
+// rimanda alla sua informativa, durata non verificata), trasferimenti fuori UE (Cloudflare dichiara DPF + clausole
+// contrattuali standard; DPF confermato dal Tribunale UE il 03/09/2025, appello C-703/25 P pendente) e diritti completi.
 import Installa from '../layouts/Installa.astro';
 import Email from '../components/Email.astro';
 ---
@@ -10,7 +13,7 @@ import Email from '../components/Email.astro';
   <h1>Privacy e cookie</h1>
   <p class="lead">Il sito dovelofanno.it non usa cookie e non chiede dati personali. Le statistiche delle visite sono
     anonime e il tema chiaro o scuro resta nel tuo browser. L'app DoveLoFanno tiene tutto sul tuo server di casa.</p>
-  <p class="small">Aggiornata il 10/12/2026.</p>
+  <p class="small">Aggiornata il 14/12/2026.</p>
 
   <section id="titolare">
     <h2>Chi è il titolare</h2>
@@ -40,8 +43,8 @@ import Email from '../components/Email.astro';
     <p>Pagine e file da scaricare sono serviti da Cloudflare (Pages e R2). Come ogni servizio web, per consegnarti le
       pagine e proteggere il sito dagli attacchi Cloudflare tratta il tuo indirizzo IP e i dati tecnici della richiesta.
       Il sito non usa altri servizi esterni: niente caratteri, video o pulsanti di altre aziende. Il video della home
-      sta anch'esso su Cloudflare. I dettagli sono nell'<a href="https://www.cloudflare.com/it-it/privacypolicy/">informativa
-      di Cloudflare</a>.</p>
+      sta anch'esso su Cloudflare. Cloudflare tratta questi dati per nostro conto, come responsabile del trattamento.
+      I dettagli sono nell'<a href="https://www.cloudflare.com/it-it/privacypolicy/">informativa di Cloudflare</a>.</p>
   </section>
 
   <section id="email">
@@ -49,6 +52,40 @@ import Email from '../components/Email.astro';
     <p>Le email a <Email to="info@dovelofanno.it" /> passano per l'inoltro della posta di Cloudflare e arrivano in una
       casella Gmail del titolare. Usiamo il tuo indirizzo e quello che scrivi solo per risponderti, senza darli a
       nessun altro.</p>
+  </section>
+
+  <section id="basi-giuridiche">
+    <h2>Perché trattiamo questi dati</h2>
+    <ul>
+      <li><strong>Consegna e protezione del sito</strong> (indirizzo IP e dati tecnici delle richieste): legittimo
+        interesse a far funzionare il sito e a difenderlo dagli attacchi (art. 6, par. 1, lett. f del GDPR).</li>
+      <li><strong>Statistiche delle visite</strong>: legittimo interesse a sapere quante persone usano il sito, con dati
+        solo aggregati (art. 6, par. 1, lett. f).</li>
+      <li><strong>Email</strong>: rispondere alla richiesta che ci hai fatto scrivendoci (art. 6, par. 1, lett. b e
+        f).</li>
+      <li><strong>Tema chiaro o scuro</strong>: è una tua scelta e resta sul tuo dispositivo; non ci arriva.</li>
+    </ul>
+  </section>
+
+  <section id="conservazione">
+    <h2>Per quanto tempo</h2>
+    <ul>
+      <li><strong>Email</strong>: le conserviamo per il tempo necessario a risponderti e al massimo 24 mesi dall'ultimo
+        messaggio, poi le cancelliamo.</li>
+      <li><strong>Indirizzo IP e dati tecnici delle richieste</strong>: li conserva Cloudflare per il tempo indicato nella
+        sua informativa. Noi non li scarichiamo e non li teniamo.</li>
+      <li><strong>Statistiche delle visite</strong>: sono numeri aggregati, che non permettono di riconoscere chi ha
+        visitato il sito.</li>
+      <li><strong>Tema</strong>: resta nel tuo browser finché non lo cancelli.</li>
+    </ul>
+  </section>
+
+  <section id="trasferimenti">
+    <h2>Dati fuori dall'Unione europea</h2>
+    <p>Cloudflare e Google (per la casella Gmail) sono aziende statunitensi, quindi i dati possono essere trattati
+      anche negli Stati Uniti. Entrambe dichiarano di aderire all'EU-U.S. Data Privacy Framework, riconosciuto
+      adeguato dalla Commissione europea con la decisione del 10 luglio 2023. Cloudflare usa inoltre le clausole
+      contrattuali standard della Commissione per gli altri trasferimenti.</p>
   </section>
 
   <section id="app">
@@ -70,8 +107,10 @@ import Email from '../components/Email.astro';
 
   <section id="diritti">
     <h2>I tuoi diritti</h2>
-    <p>Puoi chiedere di vedere, correggere o cancellare i dati che ti riguardano scrivendo a
-      <Email to="info@dovelofanno.it" />. Se pensi che i tuoi dati siano trattati in modo scorretto puoi rivolgerti al
+    <p>Scrivendo a <Email to="info@dovelofanno.it" /> puoi chiedere di accedere ai dati che ti riguardano, di
+      correggerli o cancellarli, di limitarne il trattamento, di riceverli in un formato leggibile (portabilità) e
+      opporti al trattamento basato sul legittimo interesse (articoli da 15 a 21 del GDPR). Rispondiamo entro un
+      mese. Se pensi che i tuoi dati siano trattati in modo scorretto puoi presentare un reclamo al
       <a href="https://www.garanteprivacy.it/">Garante per la protezione dei dati personali</a>.</p>
   </section>
 </Installa>
