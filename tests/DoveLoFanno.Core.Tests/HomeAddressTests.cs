@@ -91,4 +91,65 @@ public sealed class HomeAddressTests : IDisposable
         var m = Assert.Single(TelegramQueue.TakeAll(s));
         Assert.Equal(("Registrata: «X»", "", ""), (m.Text, m.Photo, m.Link));
     }
+
+    static readonly DateTimeOffset Night = new(2026, 12, 14, 1, 0, 0, TimeSpan.Zero);
+
+    static QueuedMessage Proposal(int minutes, long work, string title) =>
+        new(Night.AddMinutes(minutes), $"Proposta per te: «{title}»", "https://image.tmdb.org/t/p/w500/p.jpg", $"http://192.168.1.10:8765/opera/{work}", work, "proposals", work);
+
+    [Fact]
+    public void DopoIlSilenzioLeProposteVannoUnaPerUnaIlRestoInElenco()
+    {
+        var items = new List<QueuedMessage>
+        {
+            Proposal(30, 7, "Civil War"),
+            new(Night, "Registrata: «Lei»\nLA7 Cinema", "https://image.tmdb.org/t/p/w500/x.jpg", "http://192.168.1.10:8765/opera/12", null, "recording"),
+            new(Night.AddMinutes(10), "Avviso: «Dune» è in TV", "", "http://192.168.1.10:8765/opera/9", 9, "alert", 9),
+            new(Night.AddMinutes(20), "Altre 7 proposte per te", "", "http://192.168.1.10:8765/", null, "proposals"),   // senza opera: elenco
+            new(Night.AddMinutes(40), "Spazio su disco quasi finito", Kind: "disk"),
+        };
+        var plan = TelegramQueue.Plan(items);
+        Assert.Equal(["Registrata: «Lei»\nLA7 Cinema", "Altre 7 proposte per te", "Spazio su disco quasi finito"], plan.Summary.Select(m => m.Text));
+        Assert.Equal([9L, 7L], plan.Rich.Select(m => m.DecideWork!.Value));        // dal più vecchio
+
+        string text = TelegramQueue.Format(plan.Summary, Rome, plan.Rich.Count);
+        Assert.StartsWith("3 notifiche arrivate mentre i messaggi erano in pausa:", text);
+        Assert.EndsWith("Qui sotto 2 suggerimenti, uno per messaggio, con il pulsante per registrarli.", text);
+        Assert.DoesNotContain("Civil War", text);
+    }
+
+    [Fact]
+    public void StessaOperaUnMessaggioSoloEOltreIlTettoInElenco()
+    {
+        var items = Enumerable.Range(0, TelegramQueue.MaxRich + 3).Select(i => Proposal(i, 100 + i, $"Film {i}")).ToList();
+        items.Add(new(Night.AddMinutes(90), "Avviso: «Film 0» è in TV", "", "", 100, "alert", 100));   // stessa opera della prima proposta
+        var plan = TelegramQueue.Plan(items);
+        Assert.Equal(TelegramQueue.MaxRich, plan.Rich.Count);
+        Assert.Equal("Proposta per te: «Film 0»", plan.Rich[0].Text);
+        Assert.Equal(3, plan.Summary.Count);                                        // oltre il tetto, senza il doppione
+        Assert.All(plan.Summary, m => Assert.Contains("Proposta per te", m.Text));
+    }
+
+    [Fact]
+    public void SoloSuggerimentiNessunElencoEUnoSoloSiAnnunciaAlSingolare()
+    {
+        var plan = TelegramQueue.Plan([Proposal(0, 1, "A"), Proposal(5, 2, "B")]);
+        Assert.Empty(plan.Summary);
+        Assert.Equal(2, plan.Rich.Count);
+
+        var one = TelegramQueue.Plan([new QueuedMessage(Night, "Registrata: «X»", Kind: "recording"), Proposal(5, 2, "B")]);
+        string text = TelegramQueue.Format(one.Summary, Rome, one.Rich.Count);
+        Assert.StartsWith("1 notifica arrivata mentre i messaggi erano in pausa:", text);
+        Assert.EndsWith("Qui sotto un suggerimento, con il pulsante per registrarlo.", text);
+    }
+
+    [Fact]
+    public void LaCodaDiPrimaConRegistraVaUnaPerUnaQuellaSenzaInElenco()
+    {
+        var s = Settings();
+        s.Set("TelegramQueue.1", """[{"at":"2026-12-13T23:00:00+00:00","text":"Proposta per te: «X»","photo":"p.jpg","link":"http://h/opera/5","recordWork":5},{"at":"2026-12-13T23:05:00+00:00","text":"Registrata: «Y»"}]""");
+        var plan = TelegramQueue.Plan(TelegramQueue.TakeAll(s, 1));
+        Assert.Equal(5L, Assert.Single(plan.Rich).DecideWork);
+        Assert.Equal("Registrata: «Y»", Assert.Single(plan.Summary).Text);
+    }
 }

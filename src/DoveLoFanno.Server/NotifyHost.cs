@@ -311,13 +311,22 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
         foreach (long profile in to)
         {
             // 10/12/2026: «Registra» sotto proposte e avvisi, se l'opera passa su un canale che il profilo vede
-            long? record = null;
-            if (work is long rw && n.ProfileId == profile && n.Kind is "proposals" or "alert")
-                try { if (ctx.Alerts.NextRecordable(profile, rw, now) is { Scheduled: false }) record = rw; }
-                catch (Exception ex) { log.LogWarning("Passaggi per il pulsante Registra non letti: {Error}", ex.Message); }
-            TelegramQueue.Add(ctx.Settings, profile, [new QueuedMessage(n.CreatedAt, text, photo, link, record)]);
+            long? decide = work is long rw && n.ProfileId == profile && TelegramQueue.DecideKinds.Contains(n.Kind) ? rw : null;
+            long? record = decide is long d ? RecordButton(profile, d, now) : null;
+            TelegramQueue.Add(ctx.Settings, profile, [new QueuedMessage(n.CreatedAt, text, photo, link, record, n.Kind, decide)]);
         }
         foreach (long profile in to) await FlushTelegramAsync(profile);
+    }
+
+    /// <summary>
+    /// L'opera per il pulsante «Registra» (10/12/2026), se ha un passaggio futuro su un canale che il profilo vede e non è
+    /// già in programma; null = niente pulsante. Si ricalcola anche all'invio della coda: di notte il passaggio può essere
+    /// passato o qualcuno può averlo già programmato (14/12/2026).
+    /// </summary>
+    long? RecordButton(long profile, long work, DateTimeOffset now)
+    {
+        try { return ctx.Alerts.NextRecordable(profile, work, now) is { Scheduled: false } ? work : null; }
+        catch (Exception ex) { log.LogWarning("Passaggi per il pulsante Registra non letti: {Error}", ex.Message); return null; }
     }
 
     /// <summary>
@@ -339,7 +348,12 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
             await FlushTelegramAsync(a.ProfileId);
     }
 
-    /// <summary>Manda la coda del profilo in un messaggio solo, se non è il suo silenzio; se Telegram non risponde la rimette in coda.</summary>
+    /// <summary>
+    /// Manda la coda del profilo, se non è il suo silenzio; se Telegram non risponde rimette in coda quello che non è partito.
+    /// Un messaggio solo parte com'è. Più messaggi (14/12/2026, richiesta di Antonio): prima un elenco di testo con le
+    /// notifiche di servizio (registrazioni, disco, sistema…), poi proposte e avvisi uno per uno, con locandina e
+    /// «Registra» ricalcolato adesso, come se arrivassero in quel momento (TelegramQueue.Plan).
+    /// </summary>
     async Task FlushTelegramAsync(long profile)
     {
         var a = TelegramAccounts.Get(ctx.Settings, profile);
@@ -350,21 +364,31 @@ public sealed class NotifyHost(ServerContext ctx, ILogger<NotifyHost> log) : Bac
         {
             var items = TelegramQueue.TakeAll(ctx.Settings, profile);
             if (items.Count == 0) return;
+            var plan = items.Count == 1 ? new QueuePlan([], items) : TelegramQueue.Plan(items);
+            var unsent = plan.Summary.Concat(plan.Rich).ToList();
             try
             {
-                if (items.Count == 1)
+                if (plan.Summary.Count > 0)
                 {
-                    var m = items[0];
-                    await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, m.Text, m.Photo, m.Link,
-                        m.Link.Contains("/opera/", StringComparison.Ordinal) ? "Apri la scheda" : "Apri DoveLoFanno", m.RecordWork, CancellationToken.None);
+                    await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, TelegramQueue.Format(plan.Summary, ctx.Clock.LocalTimeZone, plan.Rich.Count), CancellationToken.None);
+                    unsent.RemoveAll(plan.Summary.Contains);
                 }
-                else await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, TelegramQueue.Format(items, ctx.Clock.LocalTimeZone), CancellationToken.None);
-                if (items.Count > 1) log.LogInformation("Telegram: mandate {Count} notifiche rimaste in coda al profilo {Profile}", items.Count, profile);
+                foreach (var m in plan.Rich)
+                {
+                    if (unsent.Count < plan.Summary.Count + plan.Rich.Count)       // non è il primo messaggio: Telegram vuole calma
+                        await Task.Delay(TimeSpan.FromSeconds(1.1));
+                    long? record = m.DecideWork is long w ? RecordButton(profile, w, ctx.Clock.GetUtcNow()) : null;
+                    await Telegram.SendAsync(ctx.Http, a.Token, a.Chat, m.Text, m.Photo, m.Link,
+                        m.Link.Contains("/opera/", StringComparison.Ordinal) ? "Apri la scheda" : "Apri DoveLoFanno", record, CancellationToken.None);
+                    unsent.Remove(m);
+                }
+                if (items.Count > 1)
+                    log.LogInformation("Telegram: mandate {Count} notifiche rimaste in coda al profilo {Profile} ({Rich} una per una)", items.Count, profile, plan.Rich.Count);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
             {
-                TelegramQueue.Add(ctx.Settings, profile, items);
-                log.LogWarning("Telegram non raggiunto, {Count} notifiche del profilo {Profile} restano in coda: {Error}", items.Count, profile, ex.Message);
+                TelegramQueue.Add(ctx.Settings, profile, unsent);
+                log.LogWarning("Telegram non raggiunto, {Count} notifiche del profilo {Profile} restano in coda: {Error}", unsent.Count, profile, ex.Message);
             }
         }
         finally { gate.Release(); }
