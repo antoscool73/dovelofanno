@@ -5,6 +5,7 @@
   import { router } from '../router.svelte';
   import { session } from '../session.svelte';
   import { day, time } from '../format';
+  import { sysNotifyOn } from '../sysnotify';
 
   let data = $state<NotificationList | null>(null);
   let open = $state(false);
@@ -19,7 +20,7 @@
       const fresh = lastId > 0 ? d.items.filter((n) => n.id > lastId && !n.read) : [];
       lastId = Math.max(lastId, d.items[0]?.id ?? 0, 1);
       data = d;
-      if ('Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') {
+      if ('Notification' in window && Notification.permission === 'granted' && sysNotifyOn() && document.visibilityState !== 'visible') {
         for (const n of fresh.slice(0, 3)) {
           const sys = new Notification(n.title, { body: n.text, tag: `dlf-${n.id}`, icon: '/favicon.svg' });
           sys.onclick = () => { window.focus(); go(n); };

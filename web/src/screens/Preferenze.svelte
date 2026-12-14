@@ -18,6 +18,7 @@
   import { day } from '../lib/format';
   import PreferenzeCanali from './PreferenzeCanali.svelte';
   import { introOn, setIntroOn } from '../lib/intro';
+  import { sysNotifyOn, setSysNotifyOn } from '../lib/sysnotify';
   import Intro from '../lib/components/Intro.svelte';
   import StarterDialog from '../lib/components/StarterDialog.svelte';
   import TasteScorecard from '../lib/components/TasteScorecard.svelte';
@@ -195,9 +196,11 @@
   // ---------------------------------------------------------------- notifiche del browser
   const canNotify = typeof window !== 'undefined' && 'Notification' in window;
   let permission = $state(canNotify ? Notification.permission : 'denied');
+  let sysOn = $state(sysNotifyOn());
   async function askPermission() {
     if (!canNotify) return;
     permission = await Notification.requestPermission();
+    if (permission === 'granted') { sysOn = true; setSysNotifyOn(true); }
   }
 
 </script>
@@ -336,7 +339,7 @@
 
     {:else if tab === 'notifiche'}
       <h2>Notifiche</h2>
-      <p class="f-muted">Scegli cosa ti arriva e dove: nella campanella in alto (e nelle notifiche del browser, se le attivi) o su Telegram.</p>
+      <p class="f-muted">Scegli cosa ti arriva e dove: nella campanella in alto (e sullo schermo, se attivi gli avvisi) o su Telegram.</p>
       {#if shownPrefs.length > 0}
         <div class="nprefs" role="table" aria-label="Notifiche per tipo e canale">
           <div class="nrow nhead" role="row"><span role="columnheader">Tipo</span><span role="columnheader">Sito</span><span role="columnheader">Telegram</span></div>
@@ -357,27 +360,32 @@
         </div>
         <p class="f-muted small">Avvisi e problemi delle registrazioni restano sempre nella campanella: per non ricevere più un avviso, toglilo in <a href="/avvisi" onclick={navigate}>I miei avvisi</a>. Su Telegram ogni profilo ha il suo bot: le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole.{notif && !notif.linked ? ' Il tuo bot non è collegato: si collega in Impostazioni › Telegram.' : ''}</p>
       {/if}
+      <section class="block">
       <h3>Su questo dispositivo</h3>
       {#if !canNotify}
-        <p class="f-muted">Questo browser non mostra notifiche di sistema: resta la campanella.</p>
+        <p class="f-muted">Qui gli avvisi sullo schermo non si possono avere: trovi tutto nella campanella in alto.</p>
       {:else if permission === 'granted'}
-        <p class="f-ok">Attive: quando la pagina di DoveLoFanno è aperta in un'altra scheda le notifiche compaiono anche fuori dal browser.</p>
+        <label class="introsw"><input type="checkbox" checked={sysOn} onchange={(e) => { sysOn = e.currentTarget.checked; setSysNotifyOn(sysOn); }} />
+          <span><strong>Avvisi sullo schermo</strong> <span class="f-muted">un riquadro nell'angolo quando arriva una novità mentre stai facendo altro</span></span></label>
+        {#if sysOn}
+          <p class="f-ok">Accesi: li vedi anche quando DoveLoFanno non è in primo piano.</p>
+        {:else}
+          <p class="f-muted">Spenti: le novità le trovi solo nella campanella in alto.</p>
+        {/if}
       {:else if !window.isSecureContext}
-        <p class="f-muted">I browser permettono le notifiche di sistema solo su https o su questo stesso computer (localhost). Dalla rete di casa resta la campanella; per avere gli avvisi sul telefono collega il tuo bot Telegram in Impostazioni › Telegram.</p>
+        <p class="f-muted">Da qui gli avvisi sullo schermo non si possono avere: trovi tutto nella campanella in alto. Per ricevere gli avvisi sul telefono collega il tuo bot Telegram in Impostazioni › Telegram.</p>
       {:else if permission === 'denied'}
-        <p class="f-muted">Il browser le ha bloccate: si riattivano dalle impostazioni del sito nel browser.</p>
+        <p class="f-muted">Gli avvisi sullo schermo sono bloccati: si sbloccano dal lucchetto accanto all'indirizzo, alla voce Notifiche.</p>
       {:else}
-        <div><Button variant="primary" onclick={askPermission}>Attiva le notifiche del browser</Button></div>
+        <div><Button variant="primary" onclick={askPermission}>Attiva gli avvisi sullo schermo</Button></div>
       {/if}
-      <label class="introsw"><input type="checkbox" checked={introEnabled} onchange={(e) => { introEnabled = e.currentTarget.checked; setIntroOn(introEnabled); }} />
-        <span><strong>Intro all'ingresso</strong> <span class="f-muted">il logo animato con il jingle, una volta ogni volta che apri DoveLoFanno; si salta con un clic</span></span></label>
-      <div><Button variant="soft" size="s" onclick={() => (introPreview = true)}>Guarda l'intro</Button></div>
-      {#if introPreview}<Intro onclose={() => (introPreview = false)} />{/if}
+      </section>
+      <section class="block">
       <h3 id="telegram">Telegram</h3>
       {#if notif}
         <p class="tg" class:on={notif.linked} class:wait={!notif.linked && notif.pending}>{notif.linked ? `● Il tuo bot${notif.bot ? ` @${notif.bot}` : ''} è collegato.` : notif.pending ? '◐ Il tuo bot aspetta il passo dal telefono.' : '○ Il tuo profilo non ha un bot Telegram.'}
           <span class="f-muted">I bot si collegano in <a href="/impostazioni#notifiche" onclick={navigate}>Impostazioni › Telegram</a>.</span></p>
-        <form class="card" onsubmit={(e) => { e.preventDefault(); saveQuiet(quietFrom, quietTo, 'Orari di silenzio salvati.'); }}>
+        <form class="sub" onsubmit={(e) => { e.preventDefault(); saveQuiet(quietFrom, quietTo, 'Orari di silenzio salvati.'); }}>
           <h3>Orari di silenzio</h3>
           <p class="f-muted">In questi orari i tuoi messaggi su Telegram restano in coda e partono tutti insieme, in un messaggio solo, quando il silenzio finisce (la campanella si aggiorna lo stesso). Valgono solo per il tuo profilo.</p>
           {#if notif.quietFrom && notif.quietTo}
@@ -397,6 +405,13 @@
           {#if !quietOk}<p class="f-muted">Servono tutti e due gli orari, oppure nessuno.</p>{/if}
         </form>
       {/if}
+      </section>
+      <section class="block">
+      <label class="introsw"><input type="checkbox" checked={introEnabled} onchange={(e) => { introEnabled = e.currentTarget.checked; setIntroOn(introEnabled); }} />
+        <span><strong>Intro all'ingresso</strong> <span class="f-muted">il logo animato con il jingle, una volta ogni volta che apri DoveLoFanno; si salta con un clic</span></span></label>
+      <div><Button variant="soft" size="s" onclick={() => (introPreview = true)}>Guarda l'intro</Button></div>
+      {#if introPreview}<Intro onclose={() => (introPreview = false)} />{/if}
+      </section>
     {/if}
   </div>
 </div>
@@ -432,8 +447,12 @@
   .small { font-size: 13px; max-width: 720px; }
   .tg.on { color: var(--green-text); }
   .tg.wait { color: var(--orange-text); font-weight: 600; }
-  .card { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px 20px; }
-  .card h3 { margin-top: 0; }
+  /* Notifiche: ogni blocco nel suo riquadro, ben staccato dagli altri (14/12/2026) */
+  .block { display: flex; flex-direction: column; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 18px 20px; max-width: 720px; margin-top: 10px; }
+  .block p { margin: 0; }
+  .block h3 { margin-top: 0; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .sub { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; padding-top: 16px; border-top: 1px dashed var(--line-btn); }
+  .sub h3 { border-bottom: 0; padding-bottom: 0; font-size: 15px; }
   .introsw { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
   .introsw input { width: 18px; height: 18px; margin: 0; accent-color: var(--blue); flex: 0 0 auto; }
   .fam { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; vertical-align: middle; }
