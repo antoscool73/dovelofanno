@@ -13,6 +13,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 
 - Alla fine degli orari di silenzio le proposte e gli avvisi «è in TV» arrivano su Telegram uno per uno, con la locandina e i pulsanti «🔴 Registra» e «Apri la scheda», come se arrivassero in quel momento: si decide film per film. «Registra» guarda i passaggi al momento dell'invio, quindi non compare se nel frattempo il passaggio è finito o qualcuno l'ha già programmato
 - Le altre notifiche della notte (registrazioni finite, spazio su disco, aggiornamenti) restano in un messaggio solo, con il link a ciascuna; uno stesso film in coda due volte arriva una volta sola
+- Dopo «🔴 Registra» su Telegram la conferma arriva sempre: se Telegram non risponde il server riprova finché il messaggio non parte, e anche un errore nel programmare ha la sua risposta. Sotto la conferma (e sotto «già in programma») c'è «🗑 Annulla»: toglie la registrazione, o la ferma se è già partita, e il messaggio lo scrive al posto dei pulsanti
 
 ## 0.7.0 · 14/12/2026
 

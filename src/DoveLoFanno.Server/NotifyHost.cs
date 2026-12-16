@@ -403,23 +403,29 @@ static class Telegram
     /// <summary>Dato del pulsante «Registra» (callback_data, al massimo 64 byte): «rec:» e l'opera.</summary>
     public const string RecordPrefix = "rec:";
 
+    /// <summary>Dato del pulsante «Annulla» sotto la conferma di una registrazione (16/12/2026): «del:» e la registrazione.</summary>
+    public const string CancelPrefix = "del:";
+
     /// <summary>
     /// Messaggio con la locandina (sendPhoto con didascalia; Telegram scarica l'immagine da TMDB) e il pulsante che apre
     /// il link (25/11/2026). Se Telegram rifiuta il pulsante o la foto (400) si riprova più semplice: link nel testo, poi
     /// solo testo. Gli errori di rete risalgono a chi chiama, che rimette il messaggio in coda.
     /// Dal 10/12/2026 recordWork aggiunge il pulsante «Registra» (callback, funziona anche fuori casa: lo legge il server).
     /// </summary>
-    public static async Task SendAsync(HttpClient http, string token, string chat, string text, string photo, string link, string button, long? recordWork, CancellationToken ct)
+    /// <param name="cancelRecording">dal 16/12/2026: il pulsante «Annulla» di quella registrazione (conferme del bot)</param>
+    public static async Task SendAsync(HttpClient http, string token, string chat, string text, string photo, string link, string button, long? recordWork, CancellationToken ct,
+        long? cancelRecording = null)
     {
         string withLink = link.Length > 0 ? text + "\n\n" + link : text;
         var attempts = new List<(string Method, Dictionary<string, object> Body)>();
         Dictionary<string, object> Photo(string caption) =>
             new() { ["chat_id"] = chat, ["photo"] = photo, ["caption"] = caption.Length <= 1024 ? caption : caption[..1020] + "…" };
-        bool buttons = link.Length > 0 || recordWork != null;
+        bool buttons = link.Length > 0 || recordWork != null || cancelRecording != null;
         Dictionary<string, object> Buttons(Dictionary<string, object> b)
         {
             var row = new List<object>();
             if (recordWork is long w) row.Add(new { text = "🔴 Registra", callback_data = RecordPrefix + w.ToString(CultureInfo.InvariantCulture) });
+            if (cancelRecording is long cr) row.Add(new { text = "🗑 Annulla", callback_data = CancelPrefix + cr.ToString(CultureInfo.InvariantCulture) });
             if (link.Length > 0) row.Add(new { text = button.Length > 0 ? button : "Apri", url = link });
             b["reply_markup"] = new { inline_keyboard = new[] { row } };
             return b;
@@ -439,7 +445,7 @@ static class Telegram
             using var resp = await http.PostAsJsonAsync($"https://api.telegram.org/bot{token}/{attempts[i].Method}", attempts[i].Body, cts.Token);
             if (resp.IsSuccessStatusCode) return;
             if ((int)resp.StatusCode != 400 || i == attempts.Count - 1)
-                throw new HttpRequestException($"Telegram ha risposto {(int)resp.StatusCode}");
+                throw new HttpRequestException($"Telegram ha risposto {(int)resp.StatusCode}", null, resp.StatusCode);
         }
     }
 
