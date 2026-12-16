@@ -51,6 +51,9 @@ Istruzioni complete in [docs/installazione.md](docs/installazione.md).
 - **Windows**: installatore `DoveLoFanno-<versione>-setup.exe`: installa il servizio e, se mancano, il runtime .NET
   di Microsoft e ffmpeg.
 
+  L'app non è firmata: all'apertura compare la finestra blu «Windows ha protetto il PC». Clicca
+  `Ulteriori informazioni` → `Esegui comunque` (su Windows in inglese: `More info` → `Run anyway`).
+
 Poi si apre `http://<indirizzo-del-server>:8765` dal browser.
 
 ## Compilare
@@ -113,4 +116,5 @@ any browser on the home network. The user interface is in Italian.
   [Releases](https://github.com/antoscool73/dovelofanno/releases) carry the source code and SHA-256 checksums.
 - License: GPL-3.0-or-later, see [LICENSE](LICENSE) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 - Trademark: DoveLoFanno™ is a trademark; modified versions must use another name. See [TRADEMARKS.md](TRADEMARKS.md).
-- Code signing policy: [CODE_SIGNING.md](CODE_SIGNING.md).
+- Code signing policy: [CODE_SIGNING.md](CODE_SIGNING.md). The Windows installer is not signed yet, so SmartScreen
+  shows a warning when you open it: select `More info` → `Run anyway`.

@@ -42,6 +42,8 @@ services:
 ## Solo un PC Windows (servizio)
 
 1. Scaricare `DoveLoFanno-<versione>-setup.exe` e aprirlo (chiede i permessi di amministratore).
+   Non essendo firmato, compare la finestra blu «Windows ha protetto il PC»: cliccare `Ulteriori informazioni` →
+   `Esegui comunque` (su Windows in inglese: `More info` → `Run anyway`).
 2. Scegliere dove salvare le registrazioni (proposta: `C:\Users\Public\Videos\DoveLoFanno`).
 3. L'installatore fa il resto:
    - runtime .NET 10 e runtime ASP.NET Core 10 di Microsoft, se mancano: li scarica da `aka.ms/dotnet`, controlla
