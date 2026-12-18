@@ -1,29 +1,46 @@
 {
- "time": "2026-12-17T00:42:47Z",
- "since": "2026-12-15T14:32:22Z",
+ "time": "2026-12-18T22:35:23Z",
+ "since": "2026-12-17T00:42:47Z",
  "site": {
-  "pageviews": 1,
-  "visits": 1,
+  "pageviews": 3,
+  "visits": 2,
   "paths": [
    [
     "/",
+    2
+   ],
+   [
+    "/installa/",
     1
    ]
   ]
  },
- "r2": {},
+ "r2": {
+  "media/dovelofanno-promo-v3.mp4": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.7.0/dovelofanno-0.7.0-docker-amd64.tar.gz": {
+   "full": 1,
+   "partial": 0
+  },
+  "0.7.0/DoveLoFanno-0.7.0-sorgenti.zip": {
+   "full": 1,
+   "partial": 0
+  }
+ },
  "dockerhub": {
-  "pulls": 610,
+  "pulls": 611,
   "stars": 0,
   "tags": {
-   "latest": "2026-12-15T17:06:34.588814501Z",
-   "0.7": "2026-12-15T17:06:34.588814501Z",
-   "0.7.0": "2026-12-15T17:06:34.588814501Z",
+   "latest": "2026-12-18T19:15:25.098069024Z",
+   "0.7": "2026-12-18T19:15:25.098069024Z",
+   "0.7.0": "2026-12-18T19:15:25.098069024Z",
    "0.6": "2026-12-16T08:20:07.480393934Z",
    "0.6.4": "2026-12-16T08:20:07.480393934Z",
    "0.6.3": "2026-12-16T08:20:09.661779703Z",
    "0.6.2": "2026-12-16T08:20:11.938470347Z",
-   "0.6.1": "2026-12-16T08:20:14.141696959Z",
+   "0.6.1": "2026-12-18T17:58:11.341882856Z",
    "0.6.0": "2026-12-16T08:20:16.631228446Z"
   }
  },
@@ -33,24 +50,16 @@
   "forks": 0,
   "release_downloads": {
    "DoveLoFanno-0.7.0-sorgenti.zip": 1,
-   "release.json": 2,
-   "SHA256SUMS.txt": 1,
+   "release.json": 3,
+   "SHA256SUMS.txt": 2,
    "DoveLoFanno-0.6.4-sorgenti.zip": 1,
    "DoveLoFanno-0.6.3-sorgenti.zip": 1,
    "DoveLoFanno-0.6.2-sorgenti.zip": 1,
    "DoveLoFanno-0.6.1-sorgenti.zip": 1,
-   "DoveLoFanno-0.6.0-sorgenti.zip": 1,
-   "DoveLoFanno-0.5.0-sorgenti.zip": 1
+   "DoveLoFanno-0.6.0-sorgenti.zip": 2,
+   "DoveLoFanno-0.5.0-sorgenti.zip": 2
   },
   "views": {
-   "2026-12-02": [
-    1,
-    1
-   ],
-   "2026-12-03": [
-    8,
-    1
-   ],
    "2026-12-04": [
     0,
     0
@@ -98,33 +107,31 @@
    "2026-12-15": [
     0,
     0
+   ],
+   "2026-12-16": [
+    0,
+    0
+   ],
+   "2026-12-17": [
+    0,
+    0
    ]
   },
   "referrers": [
    [
     "github.com",
-    4,
-    3
+    2,
+    2
    ]
   ],
   "paths": [
    [
     "/antoscool73/dovelofanno",
-    5,
-    3
-   ],
-   [
-    "/antoscool73/dovelofanno/blob/main/deploy/dockerhub.md",
     2,
-    1
+    2
    ],
    [
     "/antoscool73/dovelofanno/commit/e68aa64e0a9a999f9d05a81d750f837e1eed0514",
-    1,
-    1
-   ],
-   [
-    "/antoscool73/dovelofanno/releases/tag/v0.6.0",
     1,
     1
    ],
