@@ -352,6 +352,25 @@ public sealed class LibraryScanTests(ITestOutputHelper output) : IDisposable
         lib.SetCopy(mkv.Id, "done", copy);
         Assert.True(lib.Item(mkv.Id, null)!.Playable);
         Assert.Equal(copy, lib.StreamPath(mkv.Id)!.Value.Path);
+        Assert.Equal(0, lib.ForgetLostCopies());                                          // la copia c'è: resta pronta
+
+        // cartella scelta dall'utente senza il segno di DoveLoFanno (NAS spento): la copia non è persa
+        File.Move(copy, copy + ".via");
+        Assert.Equal(0, lib.ForgetLostCopies());
+        File.WriteAllText(Path.Combine(dir, LibraryStore.CopiesMarker), "");
+        File.Move(copy + ".via", copy);
+
+        // copia sparita dal disco (23/12/2026): il film torna da preparare, dal player e dalla scansione
+        File.Move(copy, copy + ".via");
+        Assert.Equal((false, "needed"), (lib.StreamPath(mkv.Id)!.Value.Ready, lib.StreamPath(mkv.Id)!.Value.CopyState));
+        lib.SetCopy(mkv.Id, "done", copy);
+        Assert.False(lib.Item(mkv.Id, null)!.Playable);
+        lib.SetCopy(mkv.Id, "done", copy);
+        await scanner.SyncRecordingsAsync(CancellationToken.None);
+        Assert.Equal("needed", Assert.Single(lib.Entries("unmatched", null, "added", null)).CopyState);
+        Assert.True(lib.QueueCopy(mkv.Id));                                               // e si può preparare di nuovo
+        File.Move(copy + ".via", copy);
+        lib.SetCopy(mkv.Id, "done", copy);
 
         // la Scheda della serie mostra gli episodi in ordine
         var detail = works.Detail(show.WorkId!.Value, null, Now)!;

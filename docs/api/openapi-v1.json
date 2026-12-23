@@ -380,6 +380,70 @@
         }
       }
     },
+    "/api/v1/library/items/{id}/cut": {
+      "post": {
+        "tags": [
+          "Libreria"
+        ],
+        "summary": "Taglia un file (pubblicità, testa e coda) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewCut"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversionRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sources": {
       "get": {
         "tags": [
@@ -1772,6 +1836,103 @@
         }
       }
     },
+    "/api/v1/library/copies": {
+      "get": {
+        "tags": [
+          "Libreria"
+        ],
+        "summary": "Copie per il browser: cartella, spazio occupato e libero, elenco dalle più grandi con chi le ha viste",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiesDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/copies/folder": {
+      "put": {
+        "tags": [
+          "Libreria"
+        ],
+        "summary": "Sceglie la cartella delle copie nuove (vuoto = quella predefinita, tra le registrazioni); quelle già fatte restano dove sono",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopiesFolder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopiesDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/library/items/{id}/copy": {
+      "delete": {
+        "tags": [
+          "Libreria"
+        ],
+        "summary": "Cancella la copia per il browser di un film; l'originale, la visione e i voti restano",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/library/items/{id}": {
       "get": {
         "tags": [
@@ -1930,6 +2091,38 @@
                 }
               }
             }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Libreria"
+        ],
+        "summary": "Quanto spazio prenderà la copia per il browser (stima) e quanto ne resterà libero",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CopyPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
           }
         }
       }
@@ -3868,6 +4061,71 @@
             }
           }
         }
+      },
+      "put": {
+        "tags": [
+          "Telegram"
+        ],
+        "summary": "Sceglie la foto del bot Telegram del profilo (logo, profilo, televisore, ciak, popcorn, campanella) con la sua immagine JPG",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BotPhotoBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/profiles/{id}/quiet": {
@@ -5585,6 +5843,79 @@
           }
         }
       },
+      "BotPhotoBody": {
+        "required": [
+          "photo",
+          "jpeg"
+        ],
+        "type": "object",
+        "properties": {
+          "photo": {
+            "type": "string"
+          },
+          "jpeg": {
+            "type": "string"
+          }
+        }
+      },
+      "BrowserCopy": {
+        "required": [
+          "itemId",
+          "workId",
+          "title",
+          "subtitle",
+          "poster",
+          "sizeGb",
+          "originalMissing",
+          "watchedBy",
+          "watchingBy"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "workId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "poster": {
+            "type": "string"
+          },
+          "sizeGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "originalMissing": {
+            "type": "boolean"
+          },
+          "watchedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "watchingBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "ChannelGuideBody": {
         "required": [
           "ids",
@@ -5711,7 +6042,11 @@
           "method",
           "error",
           "createdAt",
-          "finishedAt"
+          "finishedAt",
+          "cuts",
+          "replace",
+          "itemId",
+          "sourceSize"
         ],
         "type": "object",
         "properties": {
@@ -5757,6 +6092,124 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "cuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeSpanS"
+            }
+          },
+          "replace": {
+            "type": "boolean"
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "sourceSize": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CopiesDetail": {
+        "required": [
+          "folder",
+          "isDefault",
+          "reachable",
+          "freeGb",
+          "copiesGb",
+          "copies"
+        ],
+        "type": "object",
+        "properties": {
+          "folder": {
+            "type": "string"
+          },
+          "isDefault": {
+            "type": "boolean"
+          },
+          "reachable": {
+            "type": "boolean"
+          },
+          "freeGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "copiesGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "copies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BrowserCopy"
+            }
+          }
+        }
+      },
+      "CopiesFolder": {
+        "required": [
+          "path"
+        ],
+        "type": "object",
+        "properties": {
+          "path": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CopyPlan": {
+        "required": [
+          "how",
+          "copyGb",
+          "freeGb",
+          "afterGb",
+          "fits",
+          "low"
+        ],
+        "type": "object",
+        "properties": {
+          "how": {
+            "type": "string"
+          },
+          "copyGb": {
+            "type": "number",
+            "format": "double"
+          },
+          "freeGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "afterGb": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fits": {
+            "type": "boolean"
+          },
+          "low": {
+            "type": "boolean"
+          },
+          "minFreeGb": {
+            "type": "number",
+            "format": "double",
+            "default": 1
           }
         }
       },
@@ -7462,6 +7915,32 @@
           }
         }
       },
+      "NewCut": {
+        "required": [
+          "cuts",
+          "replace",
+          "profileId"
+        ],
+        "type": "object",
+        "properties": {
+          "cuts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TimeSpanS"
+            }
+          },
+          "replace": {
+            "type": "boolean"
+          },
+          "profileId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "NewGuideSource": {
         "required": [
           "url"
@@ -8128,7 +8607,8 @@
           "quietFrom",
           "quietTo",
           "problem",
-          "homeLinks"
+          "homeLinks",
+          "photo"
         ],
         "type": "object",
         "properties": {
@@ -8168,6 +8648,9 @@
             "type": "string"
           },
           "homeLinks": {
+            "type": "string"
+          },
+          "photo": {
             "type": "string"
           }
         }
@@ -9539,6 +10022,27 @@
           }
         }
       },
+      "TimeSpanS": {
+        "required": [
+          "fromS",
+          "toS"
+        ],
+        "type": "object",
+        "properties": {
+          "fromS": {
+            "type": "number",
+            "format": "double"
+          },
+          "toS": {
+            "type": "number",
+            "format": "double"
+          },
+          "length": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "TonightItem": {
         "required": [
           "workId",
@@ -10033,6 +10537,9 @@
       "name": "Guida"
     },
     {
+      "name": "Libreria"
+    },
+    {
       "name": "Sorgenti"
     },
     {
@@ -10040,9 +10547,6 @@
     },
     {
       "name": "Profili"
-    },
-    {
-      "name": "Libreria"
     },
     {
       "name": "Impostazioni"

@@ -84,7 +84,7 @@ public sealed class ServerContext : IDisposable
         Guide = new GuideStore(DbPath);
         Tonight = new TonightStore(DbPath, Guide);
         Works = new WorkStore(DbPath, Guide);
-        Library = new LibraryStore(DbPath);
+        Library = new LibraryStore(DbPath) { DefaultCopiesDir = Path.Combine(RecordingsDir, LibraryStore.CopiesFolderName) };
         Lists = new ListStore(DbPath, Guide);
         Series = new SeriesStore(DbPath, Guide, Recordings);
         Conversions = new ConversionStore(DbPath);

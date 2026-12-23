@@ -9,6 +9,7 @@
   import { space } from '../lib/space.svelte';
   import { day, time } from '../lib/format';
   import WarnTriangle from '../lib/components/WarnTriangle.svelte';
+  import CopieBrowser from '../lib/components/CopieBrowser.svelte';
   import NoticeDialog from '../lib/components/NoticeDialog.svelte';
 
   let data = $state<SpaceDetail | null>(null);
@@ -158,6 +159,8 @@
           {/each}
         </ul>
       {/if}
+
+      <CopieBrowser onfreed={() => { load(); space.refresh(); }} />
     {/if}
   {/if}
 </section>

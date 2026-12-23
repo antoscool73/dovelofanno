@@ -23,6 +23,7 @@ Guida TV, registratore e libreria di casa in un solo server domestico
 - **Stasera**: i titoli in onda stasera che piacciono a ogni profilo, e «la mia serata».
 - **Registrazione** dei canali delle playlist M3U dell'utente con ffmpeg, senza ricodifica: spezzoni MPEG-TS che
   sopravvivono alle cadute di rete, unione finale in MP4 (o MP3 per la radio), file `.nfo` per Jellyfin e Kodi.
+- **Taglio** di pubblicità, testa e coda dal player, senza ricodifica.
 - **Libreria** delle cartelle di casa (anche sul NAS): riconoscimento di film e serie dal nome del file, player nel
   browser con ripresa dal punto, sottotitoli, liste personali e di famiglia, voto da 1 a 5 stelle.
 - **Proposte per te**: ogni profilo dice cosa gli piace (generi, voto minimo, attori, registi) e Stasera propone

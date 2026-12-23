@@ -486,12 +486,14 @@
     };
   }
   // un file iniziato: locandina dell'opera (o della serie) con la barra di quanto è visto; il clic riprende (24/11/2026)
+  // il file non si guarda ancora nel browser: si dice prima di aprirlo (23/12/2026, Antonio)
+  const copyLabel = (s: string) => (s === 'needed' ? 'da preparare' : s === 'queued' || s === 'working' ? 'in preparazione' : s === 'failed' ? 'non preparato' : '');
   function continueCard(it: LibraryItem): Card {
     const left = Math.max(0, it.durationS - it.positionS);
     return {
       key: `c${it.id}`, poster: it.poster ?? '', title: it.title, rating: null, scheduled: false,
       avail: { tv: '', home: false, mine: [], pay: [] },
-      lines: [it.subtitle, left > 0 ? `Mancano ${minutes(left / 60)}` : ''], accent: '▶ Riprendi',
+      lines: [it.subtitle, [left > 0 ? `Mancano ${minutes(left / 60)}` : '', it.playable ? '' : copyLabel(it.copyState)].filter(Boolean).join(' · ')], accent: '▶ Riprendi',
       progress: Math.min(100, (100 * it.positionS) / Math.max(1, it.durationS)),
       open: () => router.go(`/guarda/${it.id}`),
       // bidone: si toglie dicendo il perché (la pausa non conta nei gusti, 08/12/2026)

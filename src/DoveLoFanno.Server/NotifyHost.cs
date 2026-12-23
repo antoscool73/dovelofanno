@@ -482,6 +482,7 @@ static class Telegram
             {
                 string done = await DressBotAsync(ctx.Http, token, CancellationToken.None);
                 MarkDressed();
+                if (done.Split(", ").Contains("foto") && TelegramAccounts.Get(ctx.Settings, profileId).Token == token) TelegramAccounts.SetPhoto(ctx.Settings, profileId, "logo");
                 log.LogInformation("Bot Telegram: {Done}", done.Length > 0 ? "messi " + done : "foto e descrizioni già presenti, lasciate");
             }
             catch (HttpRequestException ex) when (ex.StatusCode is { } s && (int)s is >= 400 and < 500)
@@ -515,15 +516,15 @@ static class Telegram
 
     /// <summary>
     /// Mette il logo di DoveLoFanno come foto del bot (setMyProfilePhoto, Bot API 9.4: «Changes the profile photo of the
-    /// bot»), anche sopra una foto già presente. Lo usa il pulsante di Impostazioni › Telegram (09/12/2026).
+    /// bot»), anche sopra una foto già presente; con <paramref name="jpeg"/> un'altra immagine (23/12/2026). Lo usa il pulsante di Impostazioni › Telegram (09/12/2026).
     /// </summary>
-    public static async Task SetLogoAsync(HttpClient http, string token, CancellationToken ct)
+    public static async Task SetLogoAsync(HttpClient http, string token, CancellationToken ct, byte[]? jpeg = null)
     {
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(30));
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent("""{"type":"static","photo":"attach://logo"}"""), "photo");
-        var logo = typeof(Telegram).Assembly.GetManifestResourceStream("telegram-bot.jpg")
+        Stream logo = jpeg != null ? new MemoryStream(jpeg) : typeof(Telegram).Assembly.GetManifestResourceStream("telegram-bot.jpg")
             ?? throw new InvalidOperationException("logo del bot mancante nel server");
         var file = new StreamContent(logo);
         file.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");

@@ -56,9 +56,36 @@ Toccando il triangolo si apre **Spazio su disco**:
 - una barra con lo spazio occupato dalle registrazioni, quello degli altri file e quello libero;
 - quanto occuperanno le registrazioni in programma e lo spazio che resterà nel momento più stretto;
 - le registrazioni finite, dalle più grandi, con la dimensione e chi le ha già viste. Ne scegli una o più (anche
-  tutte le già viste) e le cancelli con il bidone, dopo una conferma che dice quanti GB si liberano.
+  tutte le già viste) e le cancelli con il bidone, dopo una conferma che dice quanti GB si liberano;
+- le **copie per il browser**, dalle più grandi, con chi ha visto il film e chi l'ha lasciato a metà. **Scegli i film già
+  visti** le seleziona in un colpo. Si cancella solo la copia: il film originale, i voti e il punto di visione restano, e
+  la copia si può rifare.
 
 Se il disco si riempie durante una registrazione, la registrazione si ferma lasciando 1 GB libero, tiene quello che ha
 registrato e diventa **Incompleta**. La notifica porta a Spazio su disco.
 
 Triangolo, pagina e notifica ci sono solo nei profili adulti.
+
+## Togliere la pubblicità, la testa e la coda
+
+Dalla versione 0.7.1 una registrazione si taglia dal player, senza altri programmi. Vale per i file MP4, MKV e MP3 (un
+`.ts` va prima convertito in MP4) e solo per i profili adulti.
+
+1. Apri la registrazione con **Guarda** e premi le **forbici**, in basso a destra.
+2. Vai dove comincia la pubblicità e premi **Togli da qui**; vai dove finisce e premi **Togli fin qui**. I pulsanti
+   −1 s e +1 s servono per essere precisi. Per l'inizio e la fine della registrazione ci sono **Togli tutto prima** e
+   **Togli tutto dopo**.
+3. I pezzi tolti sono arancioni sulla barra ed elencati sotto. **Prova** fa vedere come viene il salto; per correggere
+   un estremo tocca il suo orario, spostati e premi **Sposta qui**; il bidone rimette il pezzo.
+4. Premi **Taglia…** e scegli se tenere anche l'originale o sostituirlo. Il taglio si fa sul server, in coda con le
+   conversioni, e alla fine arriva una notifica.
+
+Il taglio non ricodifica, quindi la qualità resta la stessa. Per questo dopo ogni pezzo tolto può restare qualche secondo di
+pubblicità, ma non si perde mai un pezzo di film. Mentre taglia serve spazio libero sul disco: circa il doppio del file
+che resta.
+
+:::caution[Sostituire l'originale]
+Il server controlla durata e tracce del file nuovo prima di sostituire, ma dopo non si torna indietro. Se hai dubbi sui
+punti scelti, tieni anche l'originale e cancellalo quando hai visto il risultato. I file con i sottotitoli si possono
+tagliare solo tenendo l'originale, perché i sottotitoli non passano nel file tagliato.
+:::

@@ -11,6 +11,13 @@ public sealed record LibraryFolderPatch(string? Kind, bool? Enabled);
 public sealed record LibraryStatus(
     bool Scanning, string Status, DateTimeOffset? LastScanAt, ScanReport? LastReport, LibraryCounts Counts, bool HasTmdbKey, string CopyStatus,
     IReadOnlyList<LibraryFolderRow> Folders);
+/// <summary>Cartella delle copie nuove; vuota = quella predefinita, tra le registrazioni.</summary>
+public sealed record CopiesFolder(string? Path);
+/// <summary>Una copia per il browser; SizeGb è null se il disco non si raggiunge.</summary>
+public sealed record BrowserCopy(long ItemId, long? WorkId, string Title, string Subtitle, string Poster, double? SizeGb, bool OriginalMissing,
+    IReadOnlyList<string> WatchedBy, IReadOnlyList<string> WatchingBy);
+/// <summary>Le copie per il browser e la cartella di quelle nuove (IsDefault = quella predefinita, tra le registrazioni).</summary>
+public sealed record CopiesDetail(string Folder, bool IsDefault, bool Reachable, double? FreeGb, double CopiesGb, IReadOnlyList<BrowserCopy> Copies);
 public sealed record ProgressBody(int PositionS, int? DurationS);
 public sealed record ProgressReply(bool Watched);
 public sealed record MatchBody(string Title, int Year, string Kind, int? TmdbId, int? Season, int? Episode);
@@ -32,8 +39,9 @@ public static class LibraryApi
     {
         var lib = api.MapGroup("/library").WithTags("Libreria");
 
-        lib.MapGet("", IResult (string? section, long? profileId, string? sort, string? text, ServerContext ctx) =>
+        lib.MapGet("", IResult (string? section, long? profileId, string? sort, string? text, ServerContext ctx, LibraryHost host) =>
         {
+            host.CheckCopiesSoon();
             section ??= "all";
             sort ??= "added";
             if (!Sections.Contains(section)) return Results.BadRequest(new ApiError("sezione: " + string.Join(", ", Sections)));
@@ -81,9 +89,62 @@ public static class LibraryApi
             .Produces<ApiError>(StatusCodes.Status400BadRequest);
 
         lib.MapDelete("/folders/{id:long}", IResult (long id, ServerContext ctx) =>
-            ctx.Library.DeleteFolder(id) ? Results.NoContent() : Results.NotFound())
+        {
+            var copies = ctx.Library.CopiesOfFolder(id);
+            if (!ctx.Library.DeleteFolder(id)) return Results.NotFound();
+            foreach (string f in copies) DeleteCopy(f);      // senza i film resterebbero sul disco e nessuno le vedrebbe più
+            return Results.NoContent();
+        })
             .WithSummary("Toglie la cartella dalla libreria (i file sul disco restano)")
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
+
+        // ---------------------------------------------------------------- copie per il browser: dove stanno e quali togliere (23/12/2026)
+        lib.MapGet("/copies", (ServerContext ctx, LibraryHost host) => Copies(ctx, host))
+            .WithSummary("Copie per il browser: cartella, spazio occupato e libero, elenco dalle più grandi con chi le ha viste")
+            .Produces<CopiesDetail>();
+
+        lib.MapPut("/copies/folder", IResult (CopiesFolder body, ServerContext ctx, LibraryHost host) =>
+        {
+            string path = (body.Path ?? "").Trim();
+            if (path.Length > 0)
+            {
+                if (!Path.IsPathFullyQualified(path)) return Results.BadRequest(new ApiError("serve il percorso completo della cartella sul server"));
+                path = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+                if (path == ctx.Library.DefaultCopiesDir) path = "";
+                else if (!Directory.Exists(path)) return Results.BadRequest(new ApiError("il server non vede questa cartella: va creata prima"));
+            }
+            if (path.Length == 0)
+            {
+                try { ctx.Library.CreateDefaultDir(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { return Results.BadRequest(new ApiError("il server non può scrivere nella cartella delle registrazioni")); }
+            }
+            if (path.Length > 0)
+            {
+                var taken = ctx.Library.Folders().Select(f => f.Path).Concat(new[] { DoveLoFanno.Recording.LibraryLayout.Films, DoveLoFanno.Recording.LibraryLayout.Series,
+                    DoveLoFanno.Recording.LibraryLayout.Programmes, DoveLoFanno.Recording.LibraryLayout.Audio }.Select(x => Path.Combine(ctx.RecordingsDir, x)));
+                if (taken.FirstOrDefault(t => Inside(path, t)) is { } lib)
+                    return Results.BadRequest(new ApiError($"questa cartella sta dentro «{lib}»: Plex e Jellyfin mostrerebbero ogni film due volte. Scegline una fuori"));
+                try { File.WriteAllText(Path.Combine(path, LibraryStore.CopiesMarker), ""); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                { return Results.BadRequest(new ApiError("il server non può scrivere in questa cartella: forse è collegata in sola lettura")); }
+            }
+            ctx.Settings.Set("CopiesDir", path);
+            return Results.Ok(Copies(ctx, host));
+        })
+            .WithSummary("Sceglie la cartella delle copie nuove (vuoto = quella predefinita, tra le registrazioni); quelle già fatte restano dove sono")
+            .Produces<CopiesDetail>().Produces<ApiError>(StatusCodes.Status400BadRequest);
+
+        lib.MapDelete("/items/{id:long}/copy", IResult (long id, ServerContext ctx) =>
+        {
+            if (ctx.Library.ForgetLostCopies(id) > 0) return Results.NoContent();      // già cancellata da fuori
+            if (ctx.Library.Copies().FirstOrDefault(x => x.ItemId == id) is not { } copy) return Results.NotFound();
+            if (DeleteCopy(copy.File) is { } why) return Results.Conflict(new ApiError(why));
+            ctx.Library.SetCopy(id, "needed");
+            return Results.NoContent();
+        })
+            .WithSummary("Cancella la copia per il browser di un film; l'originale, la visione e i voti restano")
+            .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status409Conflict);
 
         // ---------------------------------------------------------------- file e player
         lib.MapGet("/items/{id:long}", IResult (long id, long? profileId, ServerContext ctx) =>
@@ -107,6 +168,9 @@ public static class LibraryApi
             if (ctx.Library.StreamPath(id) is not { } s) return Results.NotFound();
             if (s.Ready) return Results.NoContent();
             if (s.CopyState is "" or "done") return Results.NoContent();
+            if (!host.CopiesDirReachable) return Results.Conflict(new ApiError("La cartella delle copie non si raggiunge: il disco è collegato e il NAS è acceso?"));
+            if (s.CopyState is "needed" or "failed" && Plan(ctx, host, id) is { Fits: false } full)
+                return Results.Conflict(new ApiError($"Non c'è posto: la copia può pesare {Gb(full.CopyGb)} e sul disco del server ci sono {Gb(full.FreeGb ?? 0)} liberi, di cui {Gb(full.MinFreeGb)} da lasciare. Libera spazio e riprova."));
             if (!ctx.Library.QueueCopy(id)) return Results.Conflict(new ApiError("il file non si legge: non si può preparare"));
             host.CopyQueued(id, profileId);
             return Results.Accepted();
@@ -114,6 +178,12 @@ public static class LibraryApi
             .WithSummary("Prepara la copia per il browser (MKV, TS, audio AC3, HEVC...): 202 in coda, 204 se si guarda già così")
             .Produces(StatusCodes.Status202Accepted).Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound)
             .Produces<ApiError>(StatusCodes.Status409Conflict);
+
+        // prima di preparare (23/12/2026): quanto pesa la copia e quanto resta libero dopo
+        lib.MapGet("/items/{id:long}/prepare", IResult (long id, ServerContext ctx, LibraryHost host) =>
+            Plan(ctx, host, id) is { } p ? Results.Ok(p) : Results.NotFound())
+            .WithSummary("Quanto spazio prenderà la copia per il browser (stima) e quanto ne resterà libero")
+            .Produces<CopyPlan>().Produces(StatusCodes.Status404NotFound);
 
         lib.MapGet("/items/{id:long}/subtitles/{track}", async Task<IResult> (long id, string track, ServerContext ctx, CancellationToken ct) =>
         {
@@ -226,8 +296,9 @@ public static class LibraryApi
             .WithSummary("Segna un file (e la sua opera) come visto dal profilo")
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound);
 
-        prof.MapGet("/{id:long}/continue", IResult (long id, ServerContext ctx) =>
+        prof.MapGet("/{id:long}/continue", IResult (long id, ServerContext ctx, LibraryHost host) =>
         {
+            host.CheckCopiesSoon();
             if (ctx.Profiles.Get(id) == null) return Results.NotFound();
             return Results.Ok(ctx.Library.Continue(id));
         })
@@ -322,6 +393,53 @@ public static class LibraryApi
         ListResult.Dynamic => Results.BadRequest(new ApiError("è una lista dinamica: i titoli vengono dalla sua ricerca")),
         _ => Results.BadRequest(new ApiError("nome mancante o più lungo di 28 caratteri, o lista già di famiglia")),
     };
+
+    static bool Inside(string path, string root)
+    {
+        static string Slash(string s) => Path.TrimEndingDirectorySeparator(Path.GetFullPath(s)) + Path.DirectorySeparatorChar;
+        return Slash(path).StartsWith(Slash(root), OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
+    }
+
+    /// <summary>Cancella il file di una copia; il motivo se non ci riesce.</summary>
+    static string? DeleteCopy(string file)
+    {
+        try
+        {
+            if (!File.Exists(file)) return "la cartella delle copie non si raggiunge";
+            File.Delete(file);
+            return null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return "il file è in uso o il server non può cancellarlo"; }
+    }
+
+    static CopiesDetail Copies(ServerContext ctx, LibraryHost host)
+    {
+        ctx.Library.ForgetLostCopies();
+        var list = new List<BrowserCopy>();
+        foreach (var x in ctx.Library.Copies())
+        {
+            long? size = null;
+            try { if (new FileInfo(x.File) is { Exists: true } fi) size = fi.Length; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            list.Add(new BrowserCopy(x.ItemId, x.WorkId, x.Title, x.Subtitle, x.Poster, size is long b ? Math.Round(b / 1e9, 2) : null, x.OriginalMissing, x.WatchedBy, x.WatchingBy));
+        }
+        bool ok = host.CopiesDirReachable;
+        double? free = ok && DoveLoFanno.Recording.DiskFree.Bytes(host.CopiesDir) is long f ? Math.Round(f / 1e9, 1) : null;
+        return new CopiesDetail(host.CopiesDir, host.CopiesDir == ctx.Library.DefaultCopiesDir, ok, free, Math.Round(list.Sum(x => x.SizeGb ?? 0), 1),
+            [.. list.OrderByDescending(x => x.SizeGb ?? 0).ThenBy(x => x.Title, StringComparer.CurrentCultureIgnoreCase)]);
+    }
+
+    static string Gb(double x) => x.ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("it-IT")) + " GB";
+
+    /// <summary>Stima della copia per il browser; null se il file non c'è o non è ancora stato letto.</summary>
+    static CopyPlan? Plan(ServerContext ctx, LibraryHost host, long id)
+    {
+        if (ctx.Library.ItemPath(id) is not { } path || ctx.Library.Item(id, null, sidecarFiles: false) is not { } item || ctx.Library.StoredProbe(id) is not { } probe) return null;
+        long ahead = ctx.Library.CopiesAhead(id).Sum(x => ctx.Library.StoredProbe(x.Id) is { } p ? CopyPlan.Estimate(MediaProbe.Decide(x.Path, p), x.Size, p) : x.Size);
+        var how = MediaProbe.Decide(path, probe);
+        return CopyPlan.For(how, CopyPlan.Estimate(how, item.SizeBytes, probe), DoveLoFanno.Recording.DiskFree.Bytes(host.CopiesDir), ahead,
+            ctx.Settings.GetInt("LowSpaceGB"), ctx.Settings.GetInt("MinFreeGB"));
+    }
 
     static string ContentType(string path) => Path.GetExtension(path).ToLowerInvariant() switch
     {

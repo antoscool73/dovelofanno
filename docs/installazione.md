@@ -100,6 +100,6 @@ Docker su un'altra macchina. Senza Smart App Control, al primo avvio può compar
 | `dlf.db` | database (sorgenti, canali, flussi, registrazioni, ...) |
 | `backup/` | copie notturne del database |
 | `logs/` | log delle registrazioni e di ffmpeg |
-| `registrazioni/` | registrazioni, se non si indica un'altra cartella |
+| `registrazioni/` | registrazioni, se non si indica un'altra cartella; in `copie-browser/` le copie per il browser |
 
 DoveLoFanno non legge né scrive mai la cartella di RegistraTV (`%LOCALAPPDATA%\RegistraTV`).

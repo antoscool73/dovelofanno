@@ -423,14 +423,19 @@
       </div>
       <div class="cfoot">
         <!-- copia per il browser (24/11/2026, Antonio: «come lo riconosco?»): senza segno si guarda subito -->
-        {#if e.playItemId && e.copyState === 'needed'}<span title="Il browser non lo legge così: «Guarda» propone di prepararlo"><Badge tone="neutral">Da preparare</Badge></span>
-        {:else if e.playItemId && (e.copyState === 'queued' || e.copyState === 'working')}<span title="Il server sta preparando la copia per il browser"><Badge tone="blue">In preparazione</Badge></span>
-        {:else if e.playItemId && e.copyState === 'failed'}<span title="La copia per il browser non è riuscita"><Badge tone="orange">Non preparato</Badge></span>{/if}
+        {#if e.playItemId}{@render copyBadge(e.copyState)}{/if}
         {#if e.watched}<SeenMark />{:else if sec === 'visti'}<Badge tone="neutral">Votato</Badge>{/if}
         {#if e.recorded && sec !== 'registrazioni'}<Badge tone="red">Registrato</Badge>{/if}
       </div>
     </div>
   </article>
+{/snippet}
+
+<!-- copia per il browser: niente segno quando si guarda subito -->
+{#snippet copyBadge(state: string)}
+  {#if state === 'needed'}<span title="Il browser non lo legge così: «Guarda» propone di prepararlo"><Badge tone="neutral">Da preparare</Badge></span>
+  {:else if state === 'queued' || state === 'working'}<span title="Il server sta preparando la copia per il browser"><Badge tone="blue">In preparazione</Badge></span>
+  {:else if state === 'failed'}<span title="La copia per il browser non è riuscita"><Badge tone="orange">Non preparato</Badge></span>{/if}
 {/snippet}
 
 <!-- un file iniziato (24/11/2026): la locandina dell'opera o della serie con la barra di quanto è visto; riprende -->
@@ -447,6 +452,8 @@
       <div class="cacts"><a class="play" href="/guarda/{c.id}" onclick={navigate} aria-label="Riprendi {c.title}">▶ Riprendi</a>
         <button type="button" class="cdrop" onclick={() => (dismissing = c)} aria-label="Togli da Continua a guardare: {c.title}" title="Togli da Continua a guardare">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></button></div>
+      <!-- anche qui si vede se il file è da preparare, prima di premere Riprendi (23/12/2026, Antonio) -->
+      {#if c.copyState && c.copyState !== 'done'}<div class="cfoot">{@render copyBadge(c.copyState)}</div>{/if}
     </div>
   </article>
 {/snippet}

@@ -19,6 +19,9 @@ export function formatsFor(name: string): ('mp4' | 'mp3')[] {
 /** Il pulsante «Converti...» compare solo se c'è un formato in cui convertire. */
 export const canConvert = (name: string) => formatsFor(name).length > 0;
 
+/** Si tagliano senza ricodificare solo questi (23/12/2026): gli altri prima si convertono in MP4. */
+export const canCut = (name: string) => /\.(mp4|m4v|mkv|mp3)$/i.test(name);
+
 class ConvertState {
   target = $state<ConvertTarget | null>(null);
   format = $state<'mp4' | 'mp3'>('mp4');

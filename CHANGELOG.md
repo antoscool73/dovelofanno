@@ -11,6 +11,16 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
 ## Prossima versione
 
+- Taglio delle registrazioni: con le forbici nel player si segnano pubblicità, testa e coda, si prova come viene il salto e il server fa il file tagliato, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3
+- La foto del bot Telegram si sceglie tra sei in Impostazioni › Telegram: il logo di DoveLoFanno, l'icona del profilo, televisore, ciak, popcorn e campanella
+- Corretto: alla fine di una conversione o di una copia per il browser il server si fermava invece di mandare la notifica
+- Corretto: se la copia per il browser di un film non è più sul disco, il film torna «Da preparare» invece di risultare pronto e non partire
+- In Continua a guardare si vede subito se un film è da preparare per il browser, prima di premere «Riprendi»
+- Prima di preparare un film per il browser si legge quanto spazio prenderà la copia e quanto ne resterà libero sul server; se resterebbe meno dello «Spazio libero da lasciare», la preparazione non parte, così una copia non fa fallire una registrazione
+- Le copie per il browser vanno nella cartella delle registrazioni, in «copie-browser», e non più accanto al database; quelle già fatte restano dove sono. In Impostazioni › Cartelle si può scegliere un'altra cartella, anche sullo stesso disco dei film
+- Lo «Spazio libero da lasciare» predefinito passa da 20 a 10 GB; chi l'aveva salvato nelle impostazioni tiene il suo
+- In Spazio su disco c'è l'elenco delle copie per il browser, dalle più grandi e con chi le ha viste: si scelgono i film che non servono e si cancellano le copie, senza toccare gli originali
+- In Preferenze › Notifiche gli avvisi sullo schermo si possono spegnere, e i riquadri sono distinti
 - Alla fine degli orari di silenzio le proposte e gli avvisi «è in TV» arrivano su Telegram uno per uno, con la locandina e i pulsanti «🔴 Registra» e «Apri la scheda», come se arrivassero in quel momento: si decide film per film. «Registra» guarda i passaggi al momento dell'invio, quindi non compare se nel frattempo il passaggio è finito o qualcuno l'ha già programmato
 - Le altre notifiche della notte (registrazioni finite, spazio su disco, aggiornamenti) restano in un messaggio solo, con il link a ciascuna; uno stesso film in coda due volte arriva una volta sola
 - Dopo «🔴 Registra» su Telegram la conferma arriva sempre: se Telegram non risponde il server riprova finché il messaggio non parte, e anche un errore nel programmare ha la sua risposta. Sotto la conferma (e sotto «già in programma») c'è «🗑 Annulla»: toglie la registrazione, o la ferma se è già partita, e il messaggio lo scrive al posto dei pulsanti

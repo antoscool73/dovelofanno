@@ -133,23 +133,23 @@
 </div>
 
 <div class="card">
-  <h3>Conversioni</h3>
-  <p class="f-muted">«Converti...» trasforma una registrazione o un file in casa in MP4 o MP3: lo trovi nelle registrazioni finite (Registrazioni) e nei file della Scheda (In casa). Si fanno sul server una alla volta; il file nuovo va accanto all'originale, che resta, e alla fine arriva una notifica.</p>
+  <h3>Conversioni e tagli</h3>
+  <p class="f-muted">«Converti...» trasforma una registrazione o un file in casa in MP4 o MP3: lo trovi nelle registrazioni finite (Registrazioni) e nei file della Scheda (In casa). Si fanno sul server una alla volta; il file nuovo va accanto all'originale, che resta, e alla fine arriva una notifica. Anche i tagli di pubblicità, testa e coda (le forbici nel player) si fanno qui, nella stessa coda.</p>
   {#if conversions.length === 0}
-    <p class="f-muted">Nessuna conversione, per ora.</p>
+    <p class="f-muted">Nessuna conversione e nessun taglio, per ora.</p>
   {:else}
     <ul class="rules">
       {#each conversions as c (c.id)}
         <li>
           <div class="grow">
-            <div class="rt">{c.title} <span class="f-muted small">→ {c.format.toUpperCase()}</span></div>
+            <div class="rt">{c.title} <span class="f-muted small">→ {c.cuts.length > 0 ? 'taglio' : c.format.toUpperCase()}</span></div>
             <div class="f-muted small">
               {c.state === 'done' ? `${fileName(c.output)}${methodText[c.method] ? ` · ${methodText[c.method]}` : ''}` : c.state === 'failed' ? c.error : fileName(c.source)}
               · {day(c.createdAt).toLowerCase()} {time(c.createdAt)}
             </div>
           </div>
           <Badge tone={convState[c.state]?.tone ?? 'neutral'}>{convState[c.state]?.label ?? c.state}</Badge>
-          {#if c.state === 'queued'}<Button size="s" disabled={busy} onclick={() => act(() => api.cancelConversion(c.id), 'Conversione annullata.')}>Annulla</Button>{/if}
+          {#if c.state === 'queued'}<Button size="s" disabled={busy} onclick={() => act(() => api.cancelConversion(c.id), c.cuts.length > 0 ? 'Taglio annullato.' : 'Conversione annullata.')}>Annulla</Button>{/if}
         </li>
       {/each}
     </ul>

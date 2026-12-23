@@ -60,7 +60,7 @@ public static class Converter
         return candidate;
     }
 
-    static bool Writable(string dir)
+    internal static bool Writable(string dir)
     {
         try
         {
@@ -73,7 +73,7 @@ public static class Converter
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    static void TryDelete(string path)
+    internal static void TryDelete(string path)
     {
         try { if (File.Exists(path)) File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }

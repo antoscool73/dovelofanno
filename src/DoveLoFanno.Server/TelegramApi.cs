@@ -9,8 +9,10 @@ namespace DoveLoFanno.Server;
 /// bot; HomeLinks = indirizzo di casa dei link «Apri la scheda» (vuoto finché nessun dispositivo di casa l'ha usato).
 /// </summary>
 public sealed record ProfileTelegram(bool Linked, bool Pending, string Bot, string Link, string Command, DateTimeOffset? CodeUntil,
-    int Queued, string QuietFrom, string QuietTo, string Problem, string HomeLinks);
+    int Queued, string QuietFrom, string QuietTo, string Problem, string HomeLinks, string Photo);
 public sealed record TelegramLinkBody(string Token);
+/// <summary>Foto del bot: Photo = quale delle sei; Jpeg = l'immagine in base64, disegnata dall'app.</summary>
+public sealed record BotPhotoBody(string Photo, string Jpeg);
 public sealed record QuietBody(string QuietFrom, string QuietTo);
 /// <summary>Un servizio collegato a un profilo (per ora solo Telegram): State = ok, pending (collegamento da finire) o problem.</summary>
 public sealed record ProfileService(string Kind, string Label, string State, string Detail);
@@ -76,28 +78,21 @@ public static class TelegramApi
             .Produces<ProfileTelegram>().Produces(StatusCodes.Status404NotFound);
 
         // pulsante «Metti il logo sul bot» (09/12/2026, Antonio): sostituisce anche una foto già messa in BotFather
-        prof.MapPost("/{id:long}/telegram/bot-photo", async Task<IResult> (long id, ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
-        {
-            if (ctx.Profiles.Get(id) is null) return Results.NotFound();
-            string token = TelegramAccounts.Get(ctx.Settings, id).Token;
-            if (token.Length == 0) return Results.Conflict(new ApiError("Telegram non è collegato"));
-            try
-            {
-                await Telegram.SetLogoAsync(ctx.Http, token, ct);
-                return Results.NoContent();
-            }
-            catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
-            {
-                log.LogWarning("Bot Telegram: logo non messo: {Error}", ex.Message);
-                string why = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
-                    ? "Telegram non riconosce il token del bot: ricollegalo con il token giusto"
-                    : ex is TaskCanceledException ? "Telegram non risponde: riprova tra poco"
-                    : "Telegram non ha accettato il logo (" + ex.Message + ")";
-                return Results.Json(new ApiError(why), statusCode: StatusCodes.Status502BadGateway);
-            }
-        })
+        prof.MapPost("/{id:long}/telegram/bot-photo", (long id, ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
+            SetPhotoAsync(ctx, id, "logo", null, log, ct))
             .WithSummary("Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di una foto già presente")
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound)
+            .Produces<ApiError>(StatusCodes.Status409Conflict).Produces<ApiError>(StatusCodes.Status502BadGateway);
+
+        // una delle sei foto (23/12/2026, Antonio): la disegna l'app, che conosce l'icona e il colore del profilo
+        prof.MapPut("/{id:long}/telegram/bot-photo", async Task<IResult> (long id, BotPhotoBody b, ServerContext ctx, ILogger<NotifyHost> log, CancellationToken ct) =>
+        {
+            if (!BotPhotos.Contains(b.Photo)) return Results.BadRequest(new ApiError("foto: " + string.Join(", ", BotPhotos)));
+            if (Jpeg(b.Jpeg) is not { } jpeg) return Results.BadRequest(new ApiError("serve un'immagine JPG fino a 500 KB"));
+            return await SetPhotoAsync(ctx, id, b.Photo, jpeg, log, ct);
+        })
+            .WithSummary("Sceglie la foto del bot Telegram del profilo (logo, profilo, televisore, ciak, popcorn, campanella) con la sua immagine JPG")
+            .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status400BadRequest)
             .Produces<ApiError>(StatusCodes.Status409Conflict).Produces<ApiError>(StatusCodes.Status502BadGateway);
 
         prof.MapPut("/{id:long}/quiet", IResult (long id, QuietBody b, ServerContext ctx) =>
@@ -124,7 +119,40 @@ public static class TelegramApi
         return new(a.Linked, a.Pending, a.Bot, codeOk && a.Bot.Length > 0 ? $"https://t.me/{a.Bot}?start={a.Code}" : "",
             codeOk ? "/start " + a.Code : "", codeOk ? a.CodeUntil : null, TelegramQueue.Count(ctx.Settings, id), from, to,
             a.Pending && !codeOk ? "Il codice di collegamento è scaduto: rimetti il token per averne uno nuovo." : a.Problem,
-            HomeAddress.Get(ctx.Settings));
+            HomeAddress.Get(ctx.Settings), TelegramAccounts.Photo(ctx.Settings, id));
+    }
+
+    static async Task<IResult> SetPhotoAsync(ServerContext ctx, long id, string photo, byte[]? jpeg, ILogger log, CancellationToken ct)
+    {
+        if (ctx.Profiles.Get(id) is null) return Results.NotFound();
+        string token = TelegramAccounts.Get(ctx.Settings, id).Token;
+        if (token.Length == 0) return Results.Conflict(new ApiError("Telegram non è collegato"));
+        try
+        {
+            await Telegram.SetLogoAsync(ctx.Http, token, ct, jpeg);
+            TelegramAccounts.SetPhoto(ctx.Settings, id, photo);
+            return Results.NoContent();
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            log.LogWarning("Bot Telegram: foto non messa: {Error}", ex.Message);
+            string why = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                ? "Telegram non riconosce il token del bot: ricollegalo con il token giusto"
+                : ex is TaskCanceledException ? "Telegram non risponde: riprova tra poco"
+                : "Telegram non ha accettato la foto (" + ex.Message + ")";
+            return Results.Json(new ApiError(why), statusCode: StatusCodes.Status502BadGateway);
+        }
+    }
+
+    static readonly string[] BotPhotos = ["logo", "profilo", "televisore", "ciak", "popcorn", "campanella"];
+
+    /// <summary>L'immagine in base64, solo se è davvero un JPG e non è enorme.</summary>
+    static byte[]? Jpeg(string? base64)
+    {
+        if (string.IsNullOrEmpty(base64) || base64.Length > 700_000) return null;
+        var buf = new byte[base64.Length];
+        if (!Convert.TryFromBase64String(base64, buf, out int n) || n is < 100 or > 500_000) return null;
+        return buf[0] == 0xFF && buf[1] == 0xD8 && buf[n - 2] == 0xFF && buf[n - 1] == 0xD9 ? buf[..n] : null;
     }
 
     static List<ProfileService> Services(ServerContext ctx, long id)

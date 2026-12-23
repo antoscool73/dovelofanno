@@ -54,7 +54,11 @@ public static class TelegramAccounts
         string code = Convert.ToHexString(RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
         // lo stesso bot ricollegato tiene il punto di lettura: gli ultimi update letti ma non ancora confermati a
         // Telegram (un «Registra» già eseguito) non devono tornare
-        if (s.Get(K(profileId, "Token")) != token) s.Set(K(profileId, "Offset"), "");
+        if (s.Get(K(profileId, "Token")) != token)
+        {
+            s.Set(K(profileId, "Offset"), "");
+            s.Set(K(profileId, "Photo"), "");
+        }
         s.Set(K(profileId, "Token"), token);
         s.Set(K(profileId, "Bot"), bot);
         s.Set(K(profileId, "Chat"), "");
@@ -84,13 +88,16 @@ public static class TelegramAccounts
     /// <summary>Scollega il bot del profilo e svuota la sua coda.</summary>
     public static void Clear(SettingsStore s, long profileId)
     {
-        foreach (string f in new[] { "Token", "Chat", "Bot", "Code", "CodeUntil", "Dressed", "Offset", "Problem" }) s.Set(K(profileId, f), "");
+        foreach (string f in new[] { "Token", "Chat", "Bot", "Code", "CodeUntil", "Dressed", "Offset", "Problem", "Photo" }) s.Set(K(profileId, f), "");
         TelegramQueue.Clear(s, profileId);
     }
 
     public static void SetBot(SettingsStore s, long profileId, string bot) => s.Set(K(profileId, "Bot"), bot);
     public static bool Dressed(SettingsStore s, long profileId) => s.Get(K(profileId, "Dressed")) == "1";
     public static void SetDressed(SettingsStore s, long profileId, bool on) => s.Set(K(profileId, "Dressed"), on ? "1" : "");
+    /// <summary>La foto scelta per il bot in Impostazioni › Telegram (23/12/2026): vuota = nessuna scelta fatta da qui.</summary>
+    public static string Photo(SettingsStore s, long profileId) => s.Get(K(profileId, "Photo"));
+    public static void SetPhoto(SettingsStore s, long profileId, string photo) => s.Set(K(profileId, "Photo"), photo);
     public static void SetProblem(SettingsStore s, long profileId, string problem)
     {
         if (s.Get(K(profileId, "Problem")) != problem) s.Set(K(profileId, "Problem"), problem);

@@ -13,11 +13,17 @@ indicato in Impostazioni › Cartelle della libreria (per esempio i film sul NAS
 
 ![Libreria: Continua a guardare con cinque film iniziati e sotto la riga dei Film.](../../../../assets/manuale/libreria.webp)
 
-- **Continua a guardare:** quello che hai lasciato a metà; **Riprendi** riparte dal punto giusto.
+- **Continua a guardare:** quello che hai lasciato a metà; **Riprendi** riparte dal punto giusto. Se sotto c'è **Da preparare**, il browser non legge quel file così com'è: il player propone di farne una copia e dice prima quanto spazio occuperà sul disco del server e quanto ne resterà. L'originale non cambia. Se resterebbe meno dello **Spazio libero da lasciare** (10 GB, in Impostazioni › Registrazioni) la copia non parte. Le copie vanno in `copie-browser`, nella cartella delle registrazioni; un'altra si sceglie in Impostazioni › Cartelle: può stare sullo stesso disco dei film, ma fuori dalle cartelle di Film e Serie. Per liberare spazio, [Spazio su disco](/manuale/come-si-fa/registrazioni/#spazio-su-disco) elenca le copie e cancella quelle che non servono.
 - Sotto, una sezione per ogni cartella (Film, Serie TV, Registrazioni…). **Apri tutte / Chiudi tutte** le apre o le chiude.
 - **Cerca un titolo** filtra la libreria; **Ordina** la mette per aggiunti di recente, titolo, voto IMDb o le tue stelle.
 
 Un clic sulla locandina apre la scheda, dove «In casa» elenca i file con il pulsante **Guarda**.
+
+:::note[Plex e Jellyfin]
+Alle librerie di Plex e Jellyfin dai le cartelle `Film`, `Serie TV` e `Programmi`, non tutta la cartella delle registrazioni:
+altrimenti le copie per il browser possono comparire come film doppi. In `copie-browser` il server mette comunque i file
+`.plexignore` e `.ignore`, che servono a farla saltare.
+:::
 
 :::note
 I nomi dei file vengono riconosciuti come fanno Jellyfin e Kodi: «Titolo (Anno)» per i film, «Serie/Stagione 01/Serie

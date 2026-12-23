@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DoveLoFanno.Epg;
 using DoveLoFanno.Library;
+using DoveLoFanno.Media;
 using Microsoft.Data.Sqlite;
 
 namespace DoveLoFanno.Data;
@@ -30,6 +31,12 @@ public sealed record LibraryItemDetail(
     string VideoCodec, string AudioCodec, bool Playable, string CopyState, int PositionS, bool Watched,
     IReadOnlyList<TrackInfo> AudioTracks, IReadOnlyList<SubtitleTrack> Subtitles, long? NextItemId, string MatchState,
     string TitleGuess, int YearGuess, int? Season, int? Episode, long SizeBytes, string Poster);
+
+/// <summary>Una copia per il browser pronta.</summary>
+/// <param name="OriginalMissing">l'originale non si trova più: la copia è l'unica rimasta</param>
+/// <param name="WatchingBy">profili che lo hanno lasciato a metà</param>
+public sealed record StoredCopy(long ItemId, long? WorkId, string Title, string Subtitle, string Poster, string File, bool OriginalMissing,
+    IReadOnlyList<string> WatchedBy, IReadOnlyList<string> WatchingBy);
 
 /// <summary>Numeri della libreria per le Impostazioni.</summary>
 public sealed record LibraryCounts(int Files, int Matched, int Unmatched, int Missing, int CopiesWaiting, int CopiesFailed);
@@ -404,6 +411,14 @@ public sealed class LibraryStore(string dbPath)
         return r.Count == 0 ? null : r[0];
     }
 
+    /// <summary>Le altre copie in coda o in corso, che occuperanno spazio prima di questa.</summary>
+    public List<(long Id, string Path, long Size)> CopiesAhead(long itemId)
+    {
+        using var c = Open();
+        return Db.Query(c, "SELECT id, path, coalesce(size_bytes, 0) FROM library_items WHERE copy_state IN ('queued', 'working') AND missing_since IS NULL AND id <> $id",
+            r => (r.GetInt64(0), r.GetString(1), r.GetInt64(2)), ("$id", itemId));
+    }
+
     /// <summary>Le copie rimaste a metà quando il server si è fermato tornano in coda.</summary>
     public void RequeueInterruptedCopies()
     {
@@ -417,6 +432,112 @@ public sealed class LibraryStore(string dbPath)
         Db.Exec(c, "UPDATE library_items SET copy_state = $s, browser_copy = $b WHERE id = $id", ("$s", state), ("$b", browserCopy), ("$id", itemId));
     }
 
+    /// <summary>
+    /// File vuoto che DoveLoFanno mette nella cartella delle copie scelta dall'utente (23/12/2026). Se non si vede, il disco
+    /// è scollegato o il NAS è spento: le copie non sono perse. La scansione della libreria salta le cartelle che ce l'hanno.
+    /// </summary>
+    public const string CopiesMarker = ".dovelofanno-copie";
+
+    /// <summary>Nome della cartella predefinita delle copie, dentro quella delle registrazioni.</summary>
+    public const string CopiesFolderName = "copie-browser";
+
+    /// <summary>
+    /// Cartella predefinita delle copie nuove (23/12/2026, Antonio): in quella delle registrazioni, dove il server scrive già
+    /// e di solito c'è spazio, non più accanto al database.
+    /// </summary>
+    public string DefaultCopiesDir { get => field ?? OwnCopiesDir; init; }
+
+    /// <summary>Accanto al database: la predefinita fino al 23/12/2026; le copie fatte allora restano qui.</summary>
+    public string OwnCopiesDir => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dbPath))!, "browser");
+
+    bool InOwnDir(string copy) => Path.GetDirectoryName(copy) == OwnCopiesDir;
+    bool InDefaultDir(string copy) => Path.GetDirectoryName(copy) == DefaultCopiesDir;
+
+    /// <summary>
+    /// La cartella delle registrazioni si vede: c'è il segno delle copie o almeno qualcos'altro. Vuota vuol dire, di solito, un
+    /// disco non montato: le copie che stavano lì non sono perse.
+    /// </summary>
+    bool DefaultDirVisible()
+    {
+        if (DefaultCopiesDir == OwnCopiesDir || File.Exists(Path.Combine(DefaultCopiesDir, CopiesMarker))) return true;
+        try { return Path.GetDirectoryName(DefaultCopiesDir) is { } root && Directory.Exists(root) && Directory.EnumerateFileSystemEntries(root).Any(); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Nella cartella predefinita si possono fare copie nuove: si vede, o non ne ha ancora nessuna.</summary>
+    public bool DefaultDirReady()
+    {
+        if (DefaultDirVisible()) return true;
+        using var c = Open();
+        return !Db.Query(c, "SELECT browser_copy FROM library_items WHERE copy_state = 'done'", r => r.GetString(0)).Any(InDefaultDir);
+    }
+
+    /// <summary>
+    /// Crea la cartella predefinita con il segno delle copie e i file con cui Plex (.plexignore) e Jellyfin (.ignore) la
+    /// saltano, se hanno come libreria tutta la cartella delle registrazioni. Solo qui: in una cartella scelta dall'utente
+    /// potrebbero nascondere altri suoi file.
+    /// </summary>
+    public void CreateDefaultDir()
+    {
+        Directory.CreateDirectory(DefaultCopiesDir);
+        foreach (var (name, text) in new[] { (CopiesMarker, ""), (".plexignore", "*\n"), (".ignore", "") })
+            if (Path.Combine(DefaultCopiesDir, name) is var f && !File.Exists(f)) File.WriteAllText(f, text);
+    }
+
+    /// <summary>
+    /// Le copie pronte il cui file non c'è più (cancellato da fuori, dati ripristinati da un backup senza le copie) tornano da
+    /// preparare (23/12/2026: Interstellar risultava pronto ma il player non lo trovava). Quante sono. Con
+    /// <paramref name="ownDirOnly"/> guarda solo le cartelle del server (quella dei dati e quella delle registrazioni): un NAS che non risponde fa aspettare secondi.
+    /// </summary>
+    public int ForgetLostCopies(long? itemId = null, bool ownDirOnly = false)
+    {
+        using var c = Open();
+        int n = 0;
+        foreach (var (id, copy) in Db.Query(c, "SELECT id, browser_copy FROM library_items WHERE copy_state = 'done' AND ($id IS NULL OR id = $id)",
+                     r => (r.GetInt64(0), r.GetString(1)), ("$id", itemId)))
+        {
+            bool own = InOwnDir(copy), standard = !own && InDefaultDir(copy);
+            if (ownDirOnly && !own && !standard || File.Exists(copy)) continue;
+            if (standard && !DefaultDirVisible()) continue;
+            if (!own && !standard && !File.Exists(Path.Combine(Path.GetDirectoryName(copy) ?? "", CopiesMarker))) continue;
+            n += Db.Exec(c, "UPDATE library_items SET copy_state = 'needed', browser_copy = '' WHERE id = $id AND copy_state = 'done'", ("$id", id));
+        }
+        return n;
+    }
+
+    /// <summary>Le copie pronte, anche dei film il cui originale non si trova più, con chi li ha visti o li sta guardando.</summary>
+    public List<StoredCopy> Copies()
+    {
+        using var c = Open();
+        var rows = Db.Query(c, """
+            SELECT li.id, coalesce(p.id, w.id), coalesce(p.title, w.title, nullif(li.title_guess, ''), ''), CASE WHEN p.id IS NOT NULL THEN w.title ELSE '' END,
+                   coalesce(p.year, w.year, li.year_guess), li.season, li.episode, coalesce(nullif(p.poster, ''), w.poster, ''), li.browser_copy, li.path,
+                   li.missing_since IS NOT NULL, w.id
+            FROM library_items li LEFT JOIN works w ON w.id = li.work_id LEFT JOIN works p ON p.id = w.parent_id
+            WHERE li.copy_state = 'done' AND li.browser_copy <> '' ORDER BY li.id
+            """,
+            r => (Id: r.GetInt64(0), Work: Db.NLong(r, 1), Title: r.GetString(2), Ep: r.GetString(3), Year: r.GetInt32(4), S: Db.NInt(r, 5), E: Db.NInt(r, 6),
+                Poster: r.GetString(7), Copy: r.GetString(8), Path: r.GetString(9), Missing: r.GetInt64(10) == 1, Own: Db.NLong(r, 11)));
+        List<string> Who(long item, long? work, string filter) => Db.Query(c, $"""
+            SELECT DISTINCT p.name FROM watch_states ws JOIN profiles p ON p.id = ws.profile_id
+            WHERE (ws.item_id = $i OR (ws.work_id = $w AND ws.item_id IS NULL)) AND {filter} ORDER BY p.name
+            """, r => r.GetString(0), ("$i", item), ("$w", work));
+        return [.. rows.Select(r =>
+        {
+            var seen = Who(r.Id, r.Own, "ws.watched = 1");
+            string sub = r.S is int s && r.E is int e ? $"Stagione {s}, episodio {e}" : r.Year > 0 ? r.Year.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+            return new StoredCopy(r.Id, r.Work, r.Title.Length > 0 ? r.Title : Path.GetFileNameWithoutExtension(r.Path), sub, WorkStore.ImageUrl(r.Poster, "w185"), r.Copy,
+                r.Missing, seen, [.. Who(r.Id, r.Own, "ws.watched = 0 AND ws.position_s > 30").Except(seen)]);
+        })];
+    }
+
+    /// <summary>Le copie dei file di una cartella della libreria, da cancellare quando la cartella si toglie.</summary>
+    public List<string> CopiesOfFolder(long folderId)
+    {
+        using var c = Open();
+        return Db.Query(c, "SELECT browser_copy FROM library_items WHERE folder_id = $f AND browser_copy <> ''", r => r.GetString(0), ("$f", folderId));
+    }
+
     public ProbeInfo? StoredProbe(long itemId)
     {
         using var c = Open();
@@ -428,6 +549,7 @@ public sealed class LibraryStore(string dbPath)
     /// <summary>Il file da mandare al browser: l'originale, la copia pronta, oppure null (serve la copia, o il file non c'è).</summary>
     public (string Path, bool Ready, string CopyState)? StreamPath(long itemId)
     {
+        ForgetLostCopies(itemId);
         using var c = Open();
         var r = Db.Query(c, "SELECT path, copy_state, browser_copy FROM library_items WHERE id = $id AND missing_since IS NULL",
             x => (Path: x.GetString(0), State: x.GetString(1), Copy: x.GetString(2)), ("$id", itemId)).FirstOrDefault();
@@ -435,6 +557,41 @@ public sealed class LibraryStore(string dbPath)
         if (r.State == "") return (r.Path, true, "");
         if (r.State == "done" && r.Copy.Length > 0) return (r.Copy, true, "done");
         return (r.Path, false, r.State);
+    }
+
+    /// <summary>
+    /// Il file tagliato (23/12/2026) entra in libreria con la stessa opera dell'originale; senza recording_id, perché la
+    /// registrazione resta legata al suo file. Si legge con ffprobe alla prossima sincronizzazione.
+    /// </summary>
+    public void AddCutCopy(long itemId, string path, DateTimeOffset now)
+    {
+        using var c = Open();
+        var fi = new FileInfo(path);
+        Db.Exec(c, """
+            INSERT INTO library_items (path, work_id, origin, folder_id, size_bytes, modified_at, title_guess, year_guess, season, episode, added_at, match_state)
+            SELECT $p, work_id, origin, folder_id, $s, $m, title_guess, year_guess, season, episode, $now, CASE WHEN work_id IS NULL THEN match_state ELSE 'manual' END
+            FROM library_items WHERE id = $id AND NOT EXISTS (SELECT 1 FROM library_items x WHERE x.path = $p)
+            """,
+            ("$p", path), ("$s", fi.Length), ("$m", Db.Unix(fi.LastWriteTimeUtc)), ("$now", Db.Unix(now)), ("$id", itemId));
+    }
+
+    /// <summary>
+    /// Il file è stato sostituito da quello tagliato: si rilegge con ffprobe, la copia per il browser non vale più (il suo
+    /// percorso si restituisce per cancellarla) e i punti di ripresa si spostano di quanto è stato tolto prima.
+    /// </summary>
+    public string ReplacedByCut(long itemId, IReadOnlyList<TimeSpanS> cuts)
+    {
+        using var c = Open();
+        var old = Db.Query(c, "SELECT path, browser_copy FROM library_items WHERE id = $id", r => (Path: r.GetString(0), Copy: r.GetString(1)), ("$id", itemId));
+        if (old.Count == 0) return "";
+        var fi = new FileInfo(old[0].Path);
+        Db.Exec(c, """
+            UPDATE library_items SET size_bytes = $s, modified_at = $m, missing_since = NULL, duration_s = NULL, container = '', copy_state = '', browser_copy = ''
+            WHERE id = $id
+            """, ("$s", fi.Length), ("$m", Db.Unix(fi.LastWriteTimeUtc)), ("$id", itemId));
+        foreach (var (profile, pos) in Db.Query(c, "SELECT profile_id, position_s FROM watch_states WHERE item_id = $id AND position_s > 0", r => (r.GetInt64(0), r.GetInt64(1)), ("$id", itemId)))
+            Db.Exec(c, "UPDATE watch_states SET position_s = $x WHERE item_id = $id AND profile_id = $p", ("$x", (long)Cutter.MapPosition(pos, cuts)), ("$id", itemId), ("$p", profile));
+        return old[0].Copy;
     }
 
     /// <summary>File della libreria che vengono da una registrazione (anche se la libreria li ha rinominati o spostati).</summary>
@@ -496,6 +653,7 @@ public sealed class LibraryStore(string dbPath)
     /// </summary>
     public List<LibraryEntry> Entries(string section, long? profileId, string sort, string? text)
     {
+        ForgetLostCopies(ownDirOnly: true);
         using var c = Open();
         string tk = Titles.TitleKey(text);
         bool child = profileId != null && Db.ScalarLong(c, "SELECT is_child FROM profiles WHERE id = $p", ("$p", profileId)) == 1;
@@ -626,6 +784,7 @@ public sealed class LibraryStore(string dbPath)
     /// </summary>
     public LibraryItemDetail? Item(long itemId, long? profileId, bool sidecarFiles = true)
     {
+        if (sidecarFiles) ForgetLostCopies(itemId);
         using var c = Open();
         var r = Db.Query(c, """
             SELECT li.id, li.work_id, li.path, li.origin, coalesce(li.duration_s, 0), li.width, li.height, li.video_codec, li.audio_codec,
@@ -849,6 +1008,9 @@ public sealed class LibraryStore(string dbPath)
     /// "Continua a guardare" per la Libreria e la pagina principale: i file di <see cref="InProgress"/> senza toccare il disco
     /// (niente sottotitoli accanto al file: li legge il player quando apre il titolo).
     /// </summary>
-    public List<LibraryItemDetail> Continue(long profileId, int max = 20) =>
-        InProgress(profileId, max).Select(x => Item(x.ItemId, profileId, sidecarFiles: false)).OfType<LibraryItemDetail>().ToList();
+    public List<LibraryItemDetail> Continue(long profileId, int max = 20)
+    {
+        ForgetLostCopies(ownDirOnly: true);
+        return InProgress(profileId, max).Select(x => Item(x.ItemId, profileId, sidecarFiles: false)).OfType<LibraryItemDetail>().ToList();
+    }
 }

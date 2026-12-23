@@ -394,6 +394,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library/items/{id}/cut": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Taglia un file (pubblicità, testa e coda) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["NewCut"];
+                };
+            };
+            responses: {
+                /** @description Created */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ConversionRow"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources": {
         parameters: {
             query?: never;
@@ -1968,6 +2035,143 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/v1/library/copies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Copie per il browser: cartella, spazio occupato e libero, elenco dalle più grandi con chi le ha viste */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CopiesDetail"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/copies/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sceglie la cartella delle copie nuove (vuoto = quella predefinita, tra le registrazioni); quelle già fatte restano dove sono */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CopiesFolder"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CopiesDetail"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/items/{id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Cancella la copia per il browser di un film; l'originale, la visione e i voti restano */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/library/items/{id}": {
         parameters: {
             query?: never;
@@ -2110,7 +2314,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Quanto spazio prenderà la copia per il browser (stima) e quanto ne resterà libero */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["CopyPlan"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         put?: never;
         /** Prepara la copia per il browser (MKV, TS, audio AC3, HEVC...): 202 in coda, 204 se si guarda già così */
         post: {
@@ -4079,7 +4312,65 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Sceglie la foto del bot Telegram del profilo (logo, profilo, televisore, ciak, popcorn, campanella) con la sua immagine JPG */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BotPhotoBody"];
+                };
+            };
+            responses: {
+                /** @description No Content */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description Conflict */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Bad Gateway */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+            };
+        };
         /** Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di una foto già presente */
         post: {
             parameters: {
@@ -6055,6 +6346,24 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        BotPhotoBody: {
+            photo: string;
+            jpeg: string;
+        };
+        BrowserCopy: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int64 */
+            workId: null | number;
+            title: string;
+            subtitle: string;
+            poster: string;
+            /** Format: double */
+            sizeGb: null | number;
+            originalMissing: boolean;
+            watchedBy: string[];
+            watchingBy: string[];
+        };
         ChannelGuideBody: {
             ids: number[];
             show: string;
@@ -6109,6 +6418,41 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             finishedAt: null | string;
+            cuts: components["schemas"]["TimeSpanS"][];
+            replace: boolean;
+            /** Format: int64 */
+            itemId: null | number;
+            /** Format: int64 */
+            sourceSize: number;
+        };
+        CopiesDetail: {
+            folder: string;
+            isDefault: boolean;
+            reachable: boolean;
+            /** Format: double */
+            freeGb: null | number;
+            /** Format: double */
+            copiesGb: number;
+            copies: components["schemas"]["BrowserCopy"][];
+        };
+        CopiesFolder: {
+            path: null | string;
+        };
+        CopyPlan: {
+            how: string;
+            /** Format: double */
+            copyGb: number;
+            /** Format: double */
+            freeGb: null | number;
+            /** Format: double */
+            afterGb: null | number;
+            fits: boolean;
+            low: boolean;
+            /**
+             * Format: double
+             * @default 1
+             */
+            minFreeGb: number;
         };
         DiskSpace: {
             folders: string[];
@@ -6569,6 +6913,12 @@ export interface components {
             /** Format: int64 */
             profileId: null | number;
         };
+        NewCut: {
+            cuts: components["schemas"]["TimeSpanS"][];
+            replace: boolean;
+            /** Format: int64 */
+            profileId: null | number;
+        };
         NewGuideSource: {
             url: string;
         };
@@ -6745,6 +7095,7 @@ export interface components {
             quietTo: string;
             problem: string;
             homeLinks: string;
+            photo: string;
         };
         ProgressBody: {
             /** Format: int32 */
@@ -7140,6 +7491,14 @@ export interface components {
         };
         TelegramLinkBody: {
             token: string;
+        };
+        TimeSpanS: {
+            /** Format: double */
+            fromS: number;
+            /** Format: double */
+            toS: number;
+            /** Format: double */
+            length?: number;
         };
         TonightItem: {
             /** Format: int64 */

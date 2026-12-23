@@ -11,7 +11,8 @@ public sealed class SettingsStore(string dbPath)
         ["AfterMin"] = "10",
         ["Format"] = "mp4",
         ["MaxParallel"] = "3",
-        ["MinFreeGB"] = "20",
+        // spazio da lasciare libero: avviso quando si programma, e sotto questo non si fanno copie per il browser (10 dal 23/12/2026, prima 20)
+        ["MinFreeGB"] = "10",
         // sotto questo spazio libero il triangolo giallo nella barra in alto e la notifica (10/12/2026)
         ["LowSpaceGB"] = "10",
     };

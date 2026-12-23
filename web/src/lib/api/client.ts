@@ -35,6 +35,9 @@ export type UpdateStatus = S['UpdateStatus'];
 export type LibraryEntry = S['LibraryEntry'];
 export type LibraryFile = S['LibraryFile'];
 export type LibraryItem = S['LibraryItemDetail'];
+export type BrowserCopy = S['BrowserCopy'];
+export type CopiesDetail = S['CopiesDetail'];
+export type CopyPlan = S['CopyPlan'];
 export type LibraryStatus = S['LibraryStatus'];
 export type LibraryFolder = S['LibraryFolderRow'];
 export type ListSummary = S['ListSummary'];
@@ -227,6 +230,10 @@ export const api = {
   updateFolder: (id: number, p: { kind?: string | null; enabled?: boolean | null }) => call<LibraryFolder>('PATCH', `/library/folders/${id}`, { kind: p.kind ?? null, enabled: p.enabled ?? null }),
   deleteFolder: (id: number) => call<void>('DELETE', `/library/folders/${id}`),
   libraryItem: (id: number, profileId?: number) => call<LibraryItem>('GET', `/library/items/${id}` + (profileId ? `?profileId=${profileId}` : '')),
+  copies: () => call<CopiesDetail>('GET', '/library/copies'),
+  setCopiesFolder: (path: string) => call<CopiesDetail>('PUT', '/library/copies/folder', { path }),
+  deleteCopy: (id: number) => call<void>('DELETE', `/library/items/${id}/copy`),
+  copyPlan: (id: number) => call<CopyPlan>('GET', `/library/items/${id}/prepare`),
   prepareItem: (id: number, profileId?: number) => call<void>('POST', `/library/items/${id}/prepare` + (profileId ? `?profileId=${profileId}` : '')),
   matchItem: (id: number, body: MatchBody) => call<LibraryItem>('PUT', `/library/items/${id}/match`, body),
   removeItem: (id: number, deleteFile: boolean) => call<void>('DELETE', `/library/items/${id}?deleteFile=${deleteFile}`),
@@ -321,7 +328,8 @@ export const api = {
   linkTelegram: (profileId: number, token: string) => call<ProfileTelegram>('PUT', `/profiles/${profileId}/telegram`, { token }),
   unlinkTelegram: (profileId: number) => call<ProfileTelegram>('DELETE', `/profiles/${profileId}/telegram`),
   /** Mette il logo di DoveLoFanno come foto del bot Telegram del profilo, anche al posto di quella che c'è (09/12/2026). */
-  setBotPhoto: (profileId: number) => call<void>('POST', `/profiles/${profileId}/telegram/bot-photo`),
+  /** Foto del bot: una delle sei di lib/botPhotos.ts, già disegnata in JPG (base64). */
+  setBotPhoto: (profileId: number, photo: string, jpeg: string) => call<void>('PUT', `/profiles/${profileId}/telegram/bot-photo`, { photo, jpeg }),
   /** Orari di silenzio del profilo (10/12/2026; prima uno per la famiglia). */
   setQuiet: (profileId: number, quietFrom: string, quietTo: string) => call<ProfileTelegram>('PUT', `/profiles/${profileId}/quiet`, { quietFrom, quietTo }),
   /** Servizi collegati a ogni profilo (per ora Telegram): scelta del profilo e barra in alto. */
@@ -384,5 +392,7 @@ export const api = {
   conversions: () => call<ConversionRow[]>('GET', '/conversions'),
   convert: (b: { recordingId?: number | null; libraryItemId?: number | null; format: 'mp4' | 'mp3'; profileId?: number | null }) =>
     call<ConversionRow>('POST', '/conversions', { recordingId: null, libraryItemId: null, profileId: null, ...b }),
+  /** Taglio di pubblicità, testa e coda (23/12/2026): in coda con le conversioni. */
+  cutItem: (id: number, b: { cuts: { fromS: number; toS: number }[]; replace: boolean; profileId: number | null }) => call<ConversionRow>('POST', `/library/items/${id}/cut`, b),
   cancelConversion: (id: number) => call<void>('DELETE', `/conversions/${id}`),
 };

@@ -69,4 +69,21 @@ public sealed class NotifyPrefsTests : IDisposable
         var domani = h with { NextAiring = Now.AddDays(1), Rating = null, Credits = "", Country = "" };
         Assert.Equal("1994 · Dramma, Crimine\nDomani alle 15:00 su Iris", NotifyHost.ProposalText(domani, Now, TimeZoneInfo.Utc));
     }
+
+    // 23/12/2026: il CHECK del database rifiutava i tipi aggiunti dopo il primo (library, disk, series) e fermava il server
+    [Fact]
+    public void OgniTipoDiNotificaSiSalva()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "dlf-kinds-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var store = new NotificationStore(Path.Combine(dir, "dlf.db"));
+            foreach (string k in NotifyPrefs.Kinds) Assert.True(store.Add(null, k, "Prova " + k, "", "", DateTimeOffset.UtcNow) > 0);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(dir, true);
+        }
+    }
 }

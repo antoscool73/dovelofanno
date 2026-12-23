@@ -3,8 +3,10 @@
   // La posizione si salva ogni 10 secondi, in pausa e all'uscita; oltre il 90% il titolo diventa visto.
   import EyeIcon from '../lib/components/EyeIcon.svelte';
   import Avatar from '../lib/components/Avatar.svelte';
+  import CutPanel from '../lib/components/CutPanel.svelte';
+  import { canCut } from '../lib/convert.svelte';
   import Button from '../lib/components/Button.svelte';
-  import { api, ApiError, type LibraryItem } from '../lib/api/client';
+  import { api, ApiError, type CopyPlan, type LibraryItem } from '../lib/api/client';
   import { clock } from '../lib/format';
   import { router, navigate } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
@@ -25,6 +27,8 @@
   let preparing = $state(false);
   let controls = $state(true);
   let notice = $state('');
+  let cutting = $state(false);      // taglio (23/12/2026): i comandi li ha CutPanel
+  let beforeCut = 0;
   let lastSaved = 0;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -39,7 +43,7 @@
       error = e instanceof ApiError ? (e.status === 404 ? 'File non trovato: forse è stato spostato o cancellato.' : e.message) : 'File non letto';
     }
   }
-  $effect(() => { void id; item = null; resumedFrom = 0; subtitle = ''; load(); });
+  $effect(() => { void id; item = null; cutting = false; resumedFrom = 0; subtitle = ''; load(); });
 
   // copia per il browser in preparazione: si ricontrolla ogni 5 secondi
   $effect(() => {
@@ -49,6 +53,15 @@
       if (item?.playable) preparing = false;
     }, 5000);
     return () => clearInterval(t);
+  });
+
+  // quanto pesa la copia e quanto spazio resta (23/12/2026, Antonio): si dice prima di farla
+  let plan = $state<CopyPlan | null>(null);
+  const gb = (x: number) => `${x.toLocaleString('it-IT', { maximumFractionDigits: x < 10 ? 1 : 0 })} GB`;
+  $effect(() => {
+    const it = item;
+    if (!it || it.playable || preparing) { plan = null; return; }
+    api.copyPlan(it.id).then((p) => { if (item?.id === it.id) plan = p; }).catch(() => { /* senza stima si prepara lo stesso */ });
   });
 
   async function prepare() {
@@ -70,7 +83,8 @@
 
   async function save(force = false, keepalive = false) {
     const prof = session.profile;
-    if (!prof || !item || !video) return;
+    // mentre si cercano i punti di taglio la posizione non è quella di chi guarda
+    if (!prof || !item || !video || cutting) return;
     const now = Date.now();
     if (!force && now - lastSaved < 10_000) return;
     lastSaved = now;
@@ -120,6 +134,20 @@
     else await stage.requestFullscreen().catch(() => {});
   }
 
+  function startCut() {
+    if (!video) return;
+    video.pause();
+    save(true);
+    beforeCut = video.currentTime;
+    resumedFrom = 0;
+    cutting = true;
+  }
+  function endCut() {
+    if (video) { video.pause(); video.currentTime = beforeCut; }
+    cutting = false;
+    controls = true;
+  }
+
   async function markSeen() {
     const prof = session.profile;
     if (!prof || !item) return;
@@ -140,7 +168,7 @@
   function poke() {
     controls = true;
     clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { if (playing) controls = false; }, 3000);
+    hideTimer = setTimeout(() => { if (playing && !cutting) controls = false; }, 3000);
   }
 
   function onKey(e: KeyboardEvent) {
@@ -170,7 +198,7 @@
 
 <svelte:window onkeydown={onKey} />
 
-<div class="stage" bind:this={stage} onmousemove={poke} role="presentation" class:hide={!controls && playing}>
+<div class="stage" bind:this={stage} onmousemove={poke} role="presentation" class:cutting class:hide={!controls && playing}>
   {#if error && !item}
     <div class="center"><p class="error" role="alert">{error}</p><Button onclick={leave}>Indietro</Button></div>
   {:else if !item}
@@ -202,10 +230,12 @@
           <p role="status">Preparo il file per il browser… Con video e audio già adatti bastano pochi minuti; con una ricodifica completa può volerci quanto la durata del film. Puoi chiudere: la copia va avanti sul server e quando è pronta arriva una notifica.</p>
         {:else if item.copyState === 'failed'}
           <p class="error">Il file non si legge o la copia non è riuscita. Prova ad aprirlo con un altro programma.</p>
-          <Button variant="primary" onclick={prepare}>Riprova</Button>
+          {@render space()}
+          <Button variant="primary" onclick={prepare} disabled={plan?.fits === false}>Riprova</Button>
         {:else}
           <p>Questo file ({item.videoCodec.toUpperCase() || 'video'}{item.audioCodec ? ' + ' + item.audioCodec.toUpperCase() : ''}) va preparato per il browser: il server ne fa una copia che si guarda ovunque, senza toccare l'originale.</p>
-          <Button variant="primary" size="l" onclick={prepare}>Prepara per il browser</Button>
+          {@render space()}
+          <Button variant="primary" size="l" onclick={prepare} disabled={plan?.fits === false}>Prepara per il browser</Button>
         {/if}
       </div>
     {/if}
@@ -232,14 +262,16 @@
         <button type="button" class="ghost" onclick={restart}>Ricomincia dall'inizio</button>
       </div>
     {/if}
-    {#if ended && item.nextItemId}
+    {#if ended && item.nextItemId && !cutting}
       <div class="resume">
         <span>Episodio finito.</span>
         <a class="ghost" href="/guarda/{item.nextItemId}" onclick={navigate}>Episodio successivo ›</a>
       </div>
     {/if}
 
-    {#if item.playable}
+    {#if item.playable && cutting && video}
+      <CutPanel {item} {video} {current} {duration} {playing} onclose={endCut} />
+    {:else if item.playable}
       <div class="bar">
         <div class="seek">
           <span>{clock(current)}</span>
@@ -276,6 +308,11 @@
             <EyeIcon filled={seen} />{seen ? 'Visto' : 'Segna come visto'}
           </button>
           {#if item.nextItemId}<a class="out" href="/guarda/{item.nextItemId}" onclick={navigate}>Episodio successivo</a>{/if}
+          {#if session.profile && !session.profile.isChild && canCut(item.fileName)}
+            <button type="button" class="icon" aria-label="Taglia: togli pubblicità, testa e coda" title="Taglia: togli pubblicità, testa e coda" onclick={startCut}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
+            </button>
+          {/if}
           <button type="button" class="icon" aria-label="Schermo intero" onclick={fullscreen}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>
           </button>
@@ -287,15 +324,30 @@
   {/if}
 </div>
 
+<!-- lo spazio prima di preparare: altezza riservata, così il pulsante non si sposta quando arriva la stima -->
+{#snippet space()}
+  <p class="space" class:warn={plan?.low} role="status">
+    {#if plan}
+      {#if !plan.fits && plan.freeGb != null}Non c'è posto: la copia può pesare {gb(plan.copyGb)} e sul disco del server ci sono {gb(plan.freeGb)} liberi, di cui {gb(plan.minFreeGb ?? 1)} da lasciare.{#if !session.profile?.isChild} <a href="/spazio#copie" onclick={navigate}>Libera spazio</a>{/if}
+      {:else}La copia occuperà circa {gb(plan.copyGb)} sul disco del server{plan.afterGb != null ? `: ne resteranno liberi ${gb(plan.afterGb)}` : ''}.{plan.low ? ' Lo spazio sta finendo.' : ''}{/if}
+      {plan.how === 'full' ? 'Video ricodificato, con una piccola perdita di qualità.' : 'Il video resta identico.'}
+    {/if}
+  </p>
+{/snippet}
+
 <style>
   .stage { position: fixed; inset: 0; background: #000; color: var(--text); display: flex; flex-direction: column; z-index: 10; }
   .stage.hide { cursor: none; }
   .stage.hide .top, .stage.hide .bar { opacity: 0; pointer-events: none; }
   video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+  /* nel taglio il video sta tutto sopra il pannello */
+  .stage.cutting video { height: calc(100% - 270px); }
   .center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; }
   .prep { max-width: 640px; margin: 0 auto; }
   .prep h2 { font-size: 26px; }
   .prep p { color: var(--text-2); line-height: 1.6; margin: 0; }
+  .prep .space { min-height: 3.2em; font-size: 14px; }
+  .prep .space.warn { color: var(--orange-text); }
   .muted { color: var(--muted); }
   .error { color: var(--rec-text); margin: 0; }
   .ok { color: var(--green-text); margin: 0; font-size: 14px; }
@@ -320,6 +372,7 @@
   .info { font-size: 13px; color: var(--text-2); padding: 0 6px; }
   .sel select { min-height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-btn); background: rgba(13, 16, 21, 0.8); color: var(--text); font-size: 14px; }
   @media (max-width: 720px) {
+    .stage.cutting video { height: calc(100% - 395px); }
     .top { padding: 12px 16px; }
     .prof span { display: none; }
     .bar { padding: 12px 16px 18px; }

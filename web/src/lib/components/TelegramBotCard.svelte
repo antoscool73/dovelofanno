@@ -8,6 +8,7 @@
   import { api, ApiError, type Profile, type ProfileTelegram } from '../api/client';
   import { services } from '../services.svelte';
   import ServiceBadges from './ServiceBadges.svelte';
+  import { botPhotos, svgUrl, toJpeg } from '../botPhotos';
   import qrcode from 'qrcode-generator';
 
   let { profile }: { profile: Profile } = $props();
@@ -17,6 +18,10 @@
   let busy = $state(false);
   let error = $state('');
   let message = $state('');
+  // foto del bot (23/12/2026, Antonio: sei a scelta invece del solo logo)
+  let photo = $state('');
+  const photos = $derived(botPhotos(profile));
+  const chosen = $derived(photos.find((p) => p.id === photo));
 
   async function load() {
     try { tg = await api.telegram(profile.id); }
@@ -89,12 +94,30 @@
     {/if}
     {#if tg.problem}<p class="f-error">{tg.problem}</p>{/if}
     {#if error}<p class="f-error" role="alert">{error}</p>{/if}
+    {#if tg.linked}
+      <fieldset class="photos">
+        <legend>Foto del bot</legend>
+        <div class="grid">
+          {#each photos as p (p.id)}
+            <label class="ph" title={p.label}>
+              <input type="radio" name="bot-photo-{profile.id}" value={p.id} bind:group={photo} class="sr-only" />
+              <img src={svgUrl(p.svg)} alt="" width="64" height="64" />
+              <span>{p.label}</span>
+              <small>{tg.photo === p.id ? 'in uso' : ''}</small>
+            </label>
+          {/each}
+        </div>
+        <div class="f-row">
+          <Button disabled={busy || !chosen} onclick={() => { const c = chosen; if (c) act(async () => { await api.setBotPhoto(profile.id, c.id, await toJpeg(c.svg)); photo = ''; }, `Fatto: la foto del bot è «${c.label}».`); }}>Metti questa foto</Button>
+          <span class="f-muted">Prende il posto della foto che il bot ha adesso, anche di una messa in BotFather.</span>
+        </div>
+      </fieldset>
+    {/if}
     <div class="f-row">
       {#if !tg.linked}
         <label class="f-field w2">Token del bot<input bind:value={token} autocomplete="off" placeholder="123456:ABC…" /></label>
         <Button variant="primary" type="submit" disabled={busy || !token.trim()}>{tg.pending ? 'Nuovo link' : 'Collega'}</Button>
       {/if}
-      {#if tg.linked}<Button disabled={busy} onclick={async () => { if (await ask({ title: 'Mettere il logo sul bot?', text: `La foto del bot${tg?.bot ? ` @${tg.bot}` : ''} diventa il logo di DoveLoFanno, anche se ne era già stata messa una in BotFather.`, ok: 'Metti il logo' })) act(() => api.setBotPhoto(profile.id), 'Fatto: il bot ha il logo di DoveLoFanno.'); }}>Metti il logo sul bot</Button>{/if}
       {#if tg.linked || tg.pending}<span class="trash" title="Scollega il bot di {profile.name}"><Button label="Scollega il bot di {profile.name}" disabled={busy} onclick={async () => { if (await ask({ title: `Scollegare il bot di ${profile.name}?`, text: `Le notifiche di ${profile.name} non arriveranno più su Telegram; per ricollegarlo servirà di nuovo il token del bot.`, ok: 'Scollega' })) act(() => api.unlinkTelegram(profile.id), `Bot di ${profile.name} scollegato.`); }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6" /></svg></Button></span>{/if}
     </div>
   {/if}
@@ -116,6 +139,16 @@
   .how { flex: 1 1 280px; display: flex; flex-direction: column; gap: 12px; }
   code { font-size: 13px; overflow-wrap: anywhere; }
   code.cmd { font-size: 15px; font-weight: 600; color: var(--text); user-select: all; }
+  .photos { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+  legend { font-size: 14px; color: var(--muted); padding: 0; margin-bottom: 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+  .ph { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; border-radius: 12px; text-align: center; font-size: 13px; line-height: 1.3; cursor: pointer; overflow-wrap: anywhere; }
+  .ph img { border-radius: 50%; box-shadow: 0 0 0 1px var(--line-btn); }
+  .ph small { margin-top: auto; min-height: 1.3em; color: var(--green-text); }
+  .ph:hover { background: var(--card); }
+  .ph:has(input:checked) { background: var(--blue-soft); box-shadow: inset 0 0 0 2px var(--blue); }
+  .ph:focus-within:has(:focus-visible) { box-shadow: var(--focus); }
+  .photos .f-row { align-items: center; }
   .trash { display: contents; }
   .trash :global(.btn) { padding-inline: 10px; color: var(--muted); }
   .trash :global(.btn:hover:not(:disabled)) { color: var(--orange-text); border-color: var(--orange); }

@@ -44,6 +44,7 @@ public sealed class LibraryScanner(LibraryStore store, WorkStore works, IMediaTo
         if (tmdb != null) store.ResetMatchesForRules(MatchRules);
         Status = "Registrazioni";
         int recorded = store.SyncRecordings(now);
+        store.ForgetLostCopies();
 
         int folders = 0, files = 0, fresh = 0, missing = 0;
         foreach (var f in store.Folders().Where(f => f.Enabled))
@@ -89,6 +90,7 @@ public sealed class LibraryScanner(LibraryStore store, WorkStore works, IMediaTo
     public async Task<int> SyncRecordingsAsync(CancellationToken ct)
     {
         int n = store.SyncRecordings(clock.GetUtcNow());
+        store.ForgetLostCopies();
         await ProbeAsync(ct);
         return n;
     }
@@ -103,6 +105,7 @@ public sealed class LibraryScanner(LibraryStore store, WorkStore works, IMediaTo
         {
             ct.ThrowIfCancellationRequested();
             var dir = stack.Pop();
+            if (File.Exists(Path.Combine(dir.FullName, LibraryStore.CopiesMarker))) continue;      // le copie per il browser non sono film nuovi
             foreach (var sub in dir.EnumerateDirectories("*", options))
                 if (!MediaName.SkipFolder(sub.Name)) stack.Push(sub);
             foreach (var file in dir.EnumerateFiles("*", options))
