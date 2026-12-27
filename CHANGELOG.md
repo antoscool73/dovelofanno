@@ -9,7 +9,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
-## Prossima versione
+## 0.7.1 · 27/12/2026
 
 - Taglio delle registrazioni: con le forbici nel player si segnano i pezzi che non servono, anche più di uno, si prova come viene il salto e il server li toglie tutti insieme, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3
 - La foto del bot Telegram si sceglie tra sei in Impostazioni › Telegram: il logo di DoveLoFanno, l'icona del profilo, televisore, ciak, popcorn e campanella

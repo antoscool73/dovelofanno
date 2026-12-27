@@ -1,6 +1,6 @@
 {
-  "version": "0.7.0",
-  "date": "2026-12-14",
-  "notes": "• Telegram per profilo: ogni profilo ha il suo bot, collegato in Impostazioni › Telegram dal proprio profilo, incollando il token e premendo Avvia nel link che DoveLoFanno gli dà (non serve più cercare il numero della chat). Le notifiche per tutta la famiglia arrivano al bot di ognuno che le vuole. Il bot che avevi già passa al primo profilo adulto, senza rifare nulla\n…e altre novità su dovelofanno.it/installa/novita/",
+  "version": "0.7.1",
+  "date": "2026-12-27",
+  "notes": "• Taglio delle registrazioni: con le forbici nel player si segnano i pezzi che non servono, anche più di uno, si prova come viene il salto e il server li toglie tutti insieme, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3\n…e altre novità su dovelofanno.it/installa/novita/",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }
