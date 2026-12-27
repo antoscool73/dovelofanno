@@ -403,7 +403,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Taglia un file (pubblicità, testa e coda) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto */
+        /** Taglia un file (uno o più pezzi da togliere) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto */
         post: {
             parameters: {
                 query?: never;

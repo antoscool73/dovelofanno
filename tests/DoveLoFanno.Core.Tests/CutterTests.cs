@@ -10,7 +10,7 @@ using Xunit.Abstractions;
 
 namespace DoveLoFanno.Tests;
 
-/// <summary>Taglio di pubblicità, testa e coda (23/12/2026): conti sui pezzi e file veri con ffmpeg.</summary>
+/// <summary>Taglio delle registrazioni (23/12/2026): conti sui pezzi e file veri con ffmpeg.</summary>
 [Collection("ffmpeg")]
 public sealed class CutterTests(ITestOutputHelper output) : IDisposable
 {
@@ -50,7 +50,7 @@ public sealed class CutterTests(ITestOutputHelper output) : IDisposable
         TimeSpanS[] cuts = [new(0, 10), new(50, 60)];
         Assert.Equal(0, Cutter.MapPosition(5, cuts));                   // dentro la testa tolta
         Assert.Equal(20, Cutter.MapPosition(30, cuts));
-        Assert.Equal(40, Cutter.MapPosition(55, cuts));                 // dentro la pubblicità: dove riprende il film
+        Assert.Equal(40, Cutter.MapPosition(55, cuts));                 // dentro il pezzo tolto: dove riprende il film
         Assert.Equal(60, Cutter.MapPosition(80, cuts));
     }
 

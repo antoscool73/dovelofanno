@@ -242,7 +242,8 @@ export const api = {
     if (year) p.set('year', String(year));
     return call<MatchCandidate[]>('GET', '/library/match?' + p.toString());
   },
-  streamUrl: (id: number) => `/api/v1/library/items/${id}/stream`,
+  /** version: cambia quando il file viene sostituito (taglio), così il browser non riusa pezzi di quello vecchio. */
+  streamUrl: (id: number, version = 0) => `/api/v1/library/items/${id}/stream` + (version ? `?v=${version}` : ''),
   subtitleUrl: (id: number, track: string) => `/api/v1/library/items/${id}/subtitles/${track}`,
   saveProgress: (profileId: number, itemId: number, positionS: number, durationS: number, keepalive = false) =>
     fetch(`/api/v1/profiles/${profileId}/items/${itemId}/progress`, {
@@ -392,7 +393,7 @@ export const api = {
   conversions: () => call<ConversionRow[]>('GET', '/conversions'),
   convert: (b: { recordingId?: number | null; libraryItemId?: number | null; format: 'mp4' | 'mp3'; profileId?: number | null }) =>
     call<ConversionRow>('POST', '/conversions', { recordingId: null, libraryItemId: null, profileId: null, ...b }),
-  /** Taglio di pubblicità, testa e coda (23/12/2026): in coda con le conversioni. */
+  /** Taglio delle parti che non servono (23/12/2026): in coda con le conversioni. */
   cutItem: (id: number, b: { cuts: { fromS: number; toS: number }[]; replace: boolean; profileId: number | null }) => call<ConversionRow>('POST', `/library/items/${id}/cut`, b),
   cancelConversion: (id: number) => call<void>('DELETE', `/conversions/${id}`),
 };

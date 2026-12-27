@@ -1,18 +1,18 @@
 <script lang="ts">
-  // Taglio nel player (23/12/2026): si segnano i pezzi da togliere (pubblicità, testa, coda) guardando il video, si
+  // Taglio nel player (23/12/2026): si segnano i pezzi da togliere (quanti se ne vogliono) guardando il video, si
   // provano i punti e il taglio va in coda sul server. Prende il posto della barra dei comandi, con la stessa altezza
   // qualunque cosa si faccia: i pezzi stanno in una riga che scorre di lato. I pezzi tolti sono arancioni (il rosso è
   // solo della registrazione).
   import Button from './Button.svelte';
   import NoticeDialog from './NoticeDialog.svelte';
   import { ask } from '../confirm.svelte';
-  import { api, ApiError, type LibraryItem } from '../api/client';
+  import { api, ApiError, type ConversionRow, type LibraryItem } from '../api/client';
   import { clock } from '../format';
   import { session } from '../session.svelte';
 
   type Piece = { from: number; to: number };
   let { item, video, current, duration, playing, onclose }: {
-    item: LibraryItem; video: HTMLVideoElement; current: number; duration: number; playing: boolean; onclose: () => void;
+    item: LibraryItem; video: HTMLVideoElement; current: number; duration: number; playing: boolean; onclose: (job?: ConversionRow | null) => void;
   } = $props();
 
   let cuts = $state<Piece[]>([]);
@@ -24,11 +24,16 @@
   let replace = $state(false);
   let error = $state('');
   let done = $state('');
+  let job: ConversionRow | null = null;                                    // taglio che sostituisce: il player aspetta il file nuovo
 
   const removed = $derived(cuts.reduce((s, c) => s + c.to - c.from, 0));
   const left = $derived(Math.max(0, duration - removed));
   const pct = (s: number) => `${duration > 0 ? (100 * s) / duration : 0}%`;
   const now = () => video.currentTime;
+  const hint = $derived(
+    open !== null ? `Pezzo da togliere da ${clock(open)}: vai dove finisce e premi «Togli fin qui».`
+    : cuts.length === 0 ? 'Puoi togliere più pezzi in una volta sola. Vai dove comincia il primo e premi «Togli da qui».'
+    : `${cuts.length === 1 ? '1 pezzo segnato' : `${cuts.length} pezzi segnati`}. Puoi segnarne altri allo stesso modo: alla fine «Taglia» li toglie tutti insieme.`);
   const seek = (s: number) => { trying = null; video.currentTime = Math.min(Math.max(0, s), duration); };
 
   /** In ordine e uniti se si toccano, come farà il server; i pezzetti sotto il mezzo secondo si ignorano. */
@@ -90,7 +95,8 @@
     busy = true;
     error = '';
     try {
-      await api.cutItem(item.id, { cuts: cuts.map((c) => ({ fromS: c.from, toS: c.to })), replace, profileId: session.profile?.id ?? null });
+      const row = await api.cutItem(item.id, { cuts: cuts.map((c) => ({ fromS: c.from, toS: c.to })), replace, profileId: session.profile?.id ?? null });
+      job = replace ? row : null;
       sending = false;
       done = `Il taglio di «${item.title}» è in coda sul server: alla fine arriva una notifica. ` +
         (replace ? 'Il file tagliato prenderà il posto dell\'originale.' : 'Il file tagliato andrà accanto all\'originale, con «(tagliato)» nel nome.');
@@ -105,7 +111,7 @@
   }
 </script>
 
-{#if done}<NoticeDialog title="Taglio in coda" text={done} onclose={onclose} />{/if}
+{#if done}<NoticeDialog title="Taglio in coda" text={done} onclose={() => onclose(job)} />{/if}
 {#if sending}
   <dialog use:dialog aria-labelledby="ct-title">
     <div class="box">
@@ -131,7 +137,7 @@
 <div class="panel" role="group" aria-label="Taglio">
   <div class="row head">
     <strong>Taglio</strong>
-    <span class="muted hint">{open !== null ? `Pezzo da togliere da ${clock(open)}: vai dove finisce e premi «Togli fin qui».` : 'Vai dove comincia la pubblicità e premi «Togli da qui».'}</span>
+    <span class="muted hint">{hint}</span>
     <span class="sum">Resta {clock(left)} di {clock(duration)}</span>
   </div>
 
@@ -156,7 +162,7 @@
     <button type="button" class="txt" onclick={() => seek(now() + 1)} aria-label="Avanti di un secondo">+1 s</button>
     <button type="button" class="txt" onclick={() => seek(now() + 10)} aria-label="Avanti di 10 secondi">+10 s</button>
     <button type="button" class="txt" onclick={() => seek(now() + 60)} aria-label="Avanti di un minuto">+1 min</button>
-    <button type="button" class="out mark" class:on={open !== null} onclick={mark}>{open === null ? 'Togli da qui' : 'Togli fin qui'}</button>
+    <button type="button" class="out mark" class:on={open !== null} onclick={mark}>{open !== null ? 'Togli fin qui' : cuts.length > 0 ? 'Togli anche da qui' : 'Togli da qui'}</button>
     <button type="button" class="out" disabled={open !== null || current < 0.5} onclick={() => add(0, now())}>Togli tutto prima</button>
     <button type="button" class="out" disabled={open !== null || duration - current < 0.5} onclick={() => add(now(), duration)}>Togli tutto dopo</button>
     <button type="button" class="out" disabled={!sel} onclick={move}>{sel?.side === 'to' ? 'Sposta qui la fine' : 'Sposta qui l\'inizio'}</button>
@@ -174,13 +180,13 @@
         </button>
       </li>
     {:else}
-      <li class="none muted">Nessun pezzo segnato</li>
+      <li class="none muted">Nessun pezzo segnato: li trovi qui man mano che li segni</li>
     {/each}
   </ul>
 
   <div class="row end">
     <button type="button" class="out" onclick={() => (open !== null ? (open = null) : close())}>{open !== null ? 'Lascia stare questo pezzo' : 'Esci dal taglio'}</button>
-    <Button variant="primary" disabled={cuts.length === 0 || open !== null || left < 1} onclick={() => { video.pause(); error = ''; sending = true; }}>Taglia…</Button>
+    <Button variant="primary" disabled={cuts.length === 0 || open !== null || left < 1} onclick={() => { video.pause(); error = ''; sending = true; }}>{cuts.length > 1 ? `Taglia ${cuts.length} pezzi…` : 'Taglia…'}</Button>
   </div>
 </div>
 
@@ -202,7 +208,7 @@
   .txt { min-width: 44px; height: 44px; padding: 0 8px; border-radius: 10px; border: 0; background: none; color: var(--text); font-size: 14px; font-weight: 600; cursor: pointer; }
   .out { min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line-btn); background: none; color: var(--text); font-size: 14px; cursor: pointer; }
   .out:disabled { opacity: 0.4; cursor: default; }
-  .mark { min-width: 128px; border-color: var(--orange); font-weight: 600; }
+  .mark { min-width: 156px; border-color: var(--orange); font-weight: 600; }
   .mark.on { background: var(--orange); color: var(--bg); }
   .pieces { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; min-height: 52px; align-items: center; }
   .pieces li { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; padding: 3px 6px; border-radius: 10px; background: var(--raised); font-size: 14px; font-variant-numeric: tabular-nums; }

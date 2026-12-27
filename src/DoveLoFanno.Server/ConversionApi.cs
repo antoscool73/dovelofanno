@@ -53,7 +53,7 @@ public static class ConversionApi
             .WithSummary("Mette in coda una conversione in MP4 o MP3; il file nuovo va accanto all'originale, che resta")
             .Produces<ConversionRow>(StatusCodes.Status201Created).Produces<ApiError>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
 
-        // taglio di pubblicità, testa e coda (23/12/2026): stessa coda, una cosa alla volta
+        // taglio delle parti che non servono (23/12/2026): stessa coda, una cosa alla volta
         api.MapPost("/library/items/{id:long}/cut", IResult (long id, NewCut b, ServerContext ctx, ConversionHost host) =>
         {
             if (ctx.Library.ItemPath(id) is not string source || ctx.Library.Item(id, null) is not { } item) return Results.NotFound();
@@ -74,7 +74,7 @@ public static class ConversionApi
             return Results.Created($"/api/v1/conversions/{cid}", ctx.Conversions.Get(cid));
         })
             .WithTags("Libreria")
-            .WithSummary("Taglia un file (pubblicità, testa e coda) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto")
+            .WithSummary("Taglia un file (uno o più pezzi da togliere) senza ricodificare: in coda con le conversioni; il file nuovo va accanto all'originale o, con replace, al suo posto")
             .Produces<ConversionRow>(StatusCodes.Status201Created).Produces<ApiError>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound)
             .Produces<ApiError>(StatusCodes.Status409Conflict);
 

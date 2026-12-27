@@ -134,7 +134,7 @@
 
 <div class="card">
   <h3>Conversioni e tagli</h3>
-  <p class="f-muted">«Converti...» trasforma una registrazione o un file in casa in MP4 o MP3: lo trovi nelle registrazioni finite (Registrazioni) e nei file della Scheda (In casa). Si fanno sul server una alla volta; il file nuovo va accanto all'originale, che resta, e alla fine arriva una notifica. Anche i tagli di pubblicità, testa e coda (le forbici nel player) si fanno qui, nella stessa coda.</p>
+  <p class="f-muted">«Converti...» trasforma una registrazione o un file in casa in MP4 o MP3: lo trovi nelle registrazioni finite (Registrazioni) e nei file della Scheda (In casa). Si fanno sul server una alla volta; il file nuovo va accanto all'originale, che resta, e alla fine arriva una notifica. Anche i tagli delle registrazioni (le forbici nel player) si fanno qui, nella stessa coda.</p>
   {#if conversions.length === 0}
     <p class="f-muted">Nessuna conversione e nessun taglio, per ora.</p>
   {:else}

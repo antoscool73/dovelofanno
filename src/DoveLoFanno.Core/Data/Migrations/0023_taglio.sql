@@ -1,4 +1,4 @@
--- 23/12/2026: taglio delle registrazioni (pubblicità, testa e coda). Usa la stessa coda delle conversioni: cuts = pezzi da
+-- 23/12/2026: taglio delle registrazioni (uno o più pezzi). Usa la stessa coda delle conversioni: cuts = pezzi da
 -- togliere in JSON ([{"FromS":0,"ToS":95.2}, ...]; vuoto = conversione normale), replace_source = il file tagliato prende
 -- il posto dell'originale, item_id = file della libreria di partenza, source_size = grandezza del file quando si sono
 -- scelti i punti (se cambia, i punti non valgono più). La tabella si ricrea perché il CHECK sul formato non ammetteva

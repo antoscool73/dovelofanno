@@ -6,7 +6,7 @@
   import CutPanel from '../lib/components/CutPanel.svelte';
   import { canCut } from '../lib/convert.svelte';
   import Button from '../lib/components/Button.svelte';
-  import { api, ApiError, type CopyPlan, type LibraryItem } from '../lib/api/client';
+  import { api, ApiError, type ConversionRow, type CopyPlan, type LibraryItem } from '../lib/api/client';
   import { clock } from '../lib/format';
   import { router, navigate } from '../lib/router.svelte';
   import { session } from '../lib/session.svelte';
@@ -29,6 +29,11 @@
   let notice = $state('');
   let cutting = $state(false);      // taglio (23/12/2026): i comandi li ha CutPanel
   let beforeCut = 0;
+  // taglio che sostituisce l'originale (27/12/2026): finché non è finito il video non si apre, perché il file cambia sotto
+  // il lettore e il browser non riesce più a leggerlo; a taglio fatto si carica quello nuovo, in pausa
+  let cutJob = $state<ConversionRow | null>(null);
+  let version = $state(0);
+  let stayPaused = false;
   let lastSaved = 0;
   let hideTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -43,7 +48,68 @@
       error = e instanceof ApiError ? (e.status === 404 ? 'File non trovato: forse è stato spostato o cancellato.' : e.message) : 'File non letto';
     }
   }
-  $effect(() => { void id; item = null; cutting = false; resumedFrom = 0; subtitle = ''; load(); });
+  $effect(() => { void id; void session.profile?.id; item = null; cutting = false; cutJob = null; stayPaused = false; notice = ''; resumedFrom = 0; subtitle = ''; open(id); });
+
+  // un taglio può essere già in corso, chiesto prima o da un altro dispositivo: si guarda prima di aprire il video
+  async function open(which: number) {
+    const job = await pendingCut(which);
+    if (which !== id) return;
+    cutJob = job;
+    await load();
+  }
+  async function pendingCut(which: number): Promise<ConversionRow | null> {
+    try { return (await api.conversions()).find((c) => c.itemId === which && c.replace && (c.state === 'queued' || c.state === 'running')) ?? null; }
+    catch { return null; }
+  }
+
+  $effect(() => {
+    const job = cutJob?.id;
+    if (job === undefined) return;
+    let busy = false;
+    const t = setInterval(async () => {
+      if (busy) return;
+      busy = true;
+      try {
+        const row = (await api.conversions()).find((c) => c.id === job);
+        if (cutJob?.id !== job) return;
+        if (row?.state === 'queued' || row?.state === 'running') { cutJob = row; return; }
+        await load();
+        // il file nuovo va riletto dal server: durata 0 finché non lo ha fatto
+        if (cutJob?.id !== job || (row?.state === 'done' && item && item.durationS <= 0 && item.copyState !== 'failed')) return;
+        reopen();
+        if (row?.state === 'done') notice = 'Taglio fatto: questo è il file nuovo.';
+        else if (row?.state === 'failed') error = `Taglio non riuscito, il file è rimasto com'era: ${row.error}`;
+      } catch { /* server occupato o non raggiungibile: si riprova */ }
+      finally { busy = false; }
+    }, 2000);
+    return () => clearInterval(t);
+  });
+  function reopen() {
+    current = 0;
+    resumedFrom = 0;
+    stayPaused = true;
+    version = Date.now();
+    notice = '';
+    cutJob = null;
+    controls = true;
+  }
+  async function cancelCut() {
+    if (!cutJob) return;
+    try { await api.cancelConversion(cutJob.id); reopen(); notice = 'Taglio annullato.'; }
+    catch { /* è appena partito: lo stato si aggiorna da solo */ }
+  }
+
+  // il file può essere stato sostituito da un taglio chiesto altrove: si aspetta o si ricarica, prima di dare errore
+  async function onVideoError() {
+    const which = id, size = item?.sizeBytes;
+    const job = await pendingCut(which);
+    if (which !== id || cutJob) return;
+    if (job) { cutting = false; cutJob = job; return; }
+    await load();
+    if (which !== id) return;
+    if (item && item.sizeBytes !== size) { cutting = false; reopen(); notice = 'Il file è cambiato: ora è quello nuovo.'; }
+    else error = 'Il browser non riesce a leggere questo video.';
+  }
 
   // copia per il browser in preparazione: si ricontrolla ogni 5 secondi
   $effect(() => {
@@ -78,6 +144,7 @@
       video.currentTime = item.positionS;
       resumedFrom = item.positionS;
     }
+    if (stayPaused) { stayPaused = false; return; }
     video.play().catch(() => { /* il browser chiede un clic per partire: resta in pausa */ });
   }
 
@@ -142,10 +209,11 @@
     resumedFrom = 0;
     cutting = true;
   }
-  function endCut() {
+  function endCut(job: ConversionRow | null = null) {
     if (video) { video.pause(); video.currentTime = beforeCut; }
     cutting = false;
     controls = true;
+    cutJob = job;
   }
 
   async function markSeen() {
@@ -204,11 +272,17 @@
   {:else if !item}
     <p class="center muted" role="status">Un momento…</p>
   {:else}
-    {#if item.playable}
+    {#if cutJob}
+      <div class="center prep">
+        <h2>{cutJob.state === 'queued' ? 'Taglio in coda' : 'Taglio in corso'}</h2>
+        <p role="status">Il file tagliato prenderà il posto di questo: appena è pronto si apre qui. Puoi uscire, il server va avanti e alla fine arriva una notifica.</p>
+        <Button onclick={cancelCut} disabled={cutJob.state !== 'queued'}>Annulla il taglio</Button>
+      </div>
+    {:else if item.playable}
       <!-- svelte-ignore a11y_media_has_caption -->
       <video
         bind:this={video}
-        src={api.streamUrl(item.id)}
+        src={api.streamUrl(item.id, version)}
         preload="metadata"
         playsinline
         onloadedmetadata={onLoaded}
@@ -217,7 +291,7 @@
         onpause={() => { playing = false; controls = true; save(true); }}
         onended={() => { playing = false; controls = true; save(true); }}
         onclick={toggle}
-        onerror={() => { error = 'Il browser non riesce a leggere questo video.'; }}
+        onerror={onVideoError}
       >
         {#each item.subtitles as s (s.id)}
           <track id={s.id} kind="subtitles" label={s.label} srclang={s.language || undefined} src={api.subtitleUrl(item.id, s.id)} />
@@ -269,7 +343,8 @@
       </div>
     {/if}
 
-    {#if item.playable && cutting && video}
+    {#if cutJob}<!-- niente comandi: non c'è un video da guidare -->
+    {:else if item.playable && cutting && video}
       <CutPanel {item} {video} {current} {duration} {playing} onclose={endCut} />
     {:else if item.playable}
       <div class="bar">
@@ -309,7 +384,7 @@
           </button>
           {#if item.nextItemId}<a class="out" href="/guarda/{item.nextItemId}" onclick={navigate}>Episodio successivo</a>{/if}
           {#if session.profile && !session.profile.isChild && canCut(item.fileName)}
-            <button type="button" class="icon" aria-label="Taglia: togli pubblicità, testa e coda" title="Taglia: togli pubblicità, testa e coda" onclick={startCut}>
+            <button type="button" class="icon" aria-label="Taglia: togli le parti che non servono" title="Taglia: togli le parti che non servono" onclick={startCut}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3" /><circle cx="6" cy="18" r="3" /><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12" /></svg>
             </button>
           {/if}

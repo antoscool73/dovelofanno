@@ -11,7 +11,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
 ## Prossima versione
 
-- Taglio delle registrazioni: con le forbici nel player si segnano pubblicità, testa e coda, si prova come viene il salto e il server fa il file tagliato, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3
+- Taglio delle registrazioni: con le forbici nel player si segnano i pezzi che non servono, anche più di uno, si prova come viene il salto e il server li toglie tutti insieme, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3
 - La foto del bot Telegram si sceglie tra sei in Impostazioni › Telegram: il logo di DoveLoFanno, l'icona del profilo, televisore, ciak, popcorn e campanella
 - Corretto: alla fine di una conversione o di una copia per il browser il server si fermava invece di mandare la notifica
 - Corretto: se la copia per il browser di un film non è più sul disco, il film torna «Da preparare» invece di risultare pronto e non partire

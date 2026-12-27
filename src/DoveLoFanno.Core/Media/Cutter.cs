@@ -12,9 +12,9 @@ public sealed record TimeSpanS(double FromS, double ToS)
 }
 
 /// <summary>
-/// Taglio di una registrazione (23/12/2026): si tolgono pubblicità, testa e coda senza ricodificare. Ogni pezzo tenuto si
+/// Taglio di una registrazione (23/12/2026): si tolgono uno o più pezzi senza ricodificare. Ogni pezzo tenuto si
 /// copia in un file di lavoro, poi si uniscono. Senza ricodifica un pezzo può cominciare solo da un fotogramma chiave: si
-/// prende quello subito prima del punto scelto, così resta al massimo qualche secondo di pubblicità ma non si perde mai un
+/// prende quello subito prima del punto scelto, così resta al massimo qualche secondo del pezzo tolto ma non si perde mai un
 /// pezzo di film. Non si usano gli inpoint del demuxer concat: con i fotogrammi B l'audio e il video si accavallavano.
 /// </summary>
 public static class Cutter
