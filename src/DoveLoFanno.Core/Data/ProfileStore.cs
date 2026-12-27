@@ -4,7 +4,8 @@ using Microsoft.Data.Sqlite;
 namespace DoveLoFanno.Data;
 
 /// <param name="Icon">nome di un'icona dell'interfaccia (vuoto = l'iniziale del nome)</param>
-public sealed record ProfileRow(long Id, string Name, bool IsChild, string Avatar, bool HasPin, bool InheritsSubscriptions, string Icon = "");
+/// <param name="TermsAccepted">versione delle avvertenze accettata da questo profilo (0 = mai)</param>
+public sealed record ProfileRow(long Id, string Name, bool IsChild, string Avatar, bool HasPin, bool InheritsSubscriptions, string Icon = "", int TermsAccepted = 0);
 
 /// <summary>Esito di una modifica ai profili.</summary>
 public enum ProfileResult { Ok, NotFound, NameTaken, InvalidName, InvalidPin, LastAdult, InvalidIcon }
@@ -24,8 +25,8 @@ public sealed class ProfileStore(string dbPath)
     public List<ProfileRow> List()
     {
         using var c = Open();
-        return Db.Query(c, "SELECT id, name, is_child, avatar, pin_hash IS NOT NULL, inherits_subscriptions, icon FROM profiles ORDER BY is_child, id",
-            r => new ProfileRow(r.GetInt64(0), r.GetString(1), r.GetInt64(2) == 1, r.GetString(3), r.GetInt64(4) == 1, r.GetInt64(5) == 1, r.GetString(6)));
+        return Db.Query(c, "SELECT id, name, is_child, avatar, pin_hash IS NOT NULL, inherits_subscriptions, icon, terms_accepted FROM profiles ORDER BY is_child, id",
+            r => new ProfileRow(r.GetInt64(0), r.GetString(1), r.GetInt64(2) == 1, r.GetString(3), r.GetInt64(4) == 1, r.GetInt64(5) == 1, r.GetString(6), r.GetInt32(7)));
     }
 
     public ProfileRow? Get(long id) => List().FirstOrDefault(p => p.Id == id);
@@ -83,6 +84,14 @@ public sealed class ProfileStore(string dbPath)
         else if (pin != null) Db.Exec(c, "UPDATE profiles SET pin_hash = $v WHERE id = $id", ("$v", Hash(pin)), ("$id", id));
         tx.Commit();
         return ProfileResult.Ok;
+    }
+
+    /// <summary>Segna la versione delle avvertenze accettata dal profilo; non torna mai a una più vecchia.</summary>
+    public bool AcceptTerms(long id, int version)
+    {
+        using var c = Open();
+        Db.Exec(c, "UPDATE profiles SET terms_accepted = max(terms_accepted, $v) WHERE id = $id", ("$v", version), ("$id", id));
+        return Get(id) != null;
     }
 
     public ProfileResult Delete(long id)

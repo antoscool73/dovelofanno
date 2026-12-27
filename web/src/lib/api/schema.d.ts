@@ -1444,6 +1444,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/profiles/{id}/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Il profilo accetta le avvertenze */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["TermsAcceptance"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ProfileRow"];
+                    };
+                };
+                /** @description Bad Request */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["ApiError"];
+                    };
+                };
+                /** @description Not Found */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/profiles/{id}/tonight": {
         parameters: {
             query?: never;
@@ -7060,6 +7118,11 @@ export interface components {
             inheritsSubscriptions: boolean;
             /** @default  */
             icon: string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            termsAccepted: number;
         };
         ProfileService: {
             kind: string;
@@ -7491,6 +7554,10 @@ export interface components {
         };
         TelegramLinkBody: {
             token: string;
+        };
+        TermsAcceptance: {
+            /** Format: int32 */
+            version: number;
         };
         TimeSpanS: {
             /** Format: double */

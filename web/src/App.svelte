@@ -35,8 +35,12 @@
   let error = $state('');
   // primo avvio: dopo il primo profilo, la procedura guidata (una volta sola per server)
   let setupDone = $state(true);
-  // avvertenze accettate su questo server (24/11/2026)
-  let termsOk = $state(true);
+  // avvertenze: ogni profilo le accetta la prima volta che entra (27/12/2026, Antonio; prima una volta per server)
+  const termsOk = $derived((session.profile?.termsAccepted ?? 0) >= TERMS_VERSION);
+  function termsAccepted(p: Profile) {
+    profiles = profiles.map((x) => (x.id === p.id ? p : x));
+    session.profile = p;
+  }
 
   // password del server (24/11/2026): senza accesso valido si mostra solo la schermata della password
   let needLogin = $state(false);
@@ -53,7 +57,6 @@
       // un server già configurato prima di questa versione non rivede il primo avvio
       if (!general.setupDone && sources.length > 0) api.updateGeneralSettings({ setupDone: true }).catch(() => {});
       setupDone = general.setupDone || sources.length > 0;
-      termsOk = (general.termsAccepted ?? 0) >= TERMS_VERSION;
       // il profilo ricordato su questo dispositivo, se c'è ancora
       const stored = profiles.find((p) => p.id === session.storedId);
       if (stored && !session.profile) session.profile = stored;
@@ -88,10 +91,10 @@
     <p>{error}</p>
     <Button variant="primary" onclick={load}>Riprova</Button>
   </div>
-{:else if !termsOk}
-  <Avvertenze ondone={() => (termsOk = true)} />
 {:else if showProfiles}
   <Profili {profiles} onchange={load} />
+{:else if !termsOk && session.profile}
+  {#key session.profile.id}<Avvertenze profile={session.profile} ondone={termsAccepted} />{/key}
 {:else if !setupDone && !session.profile?.isChild}
   <Benvenuto ondone={() => (setupDone = true)} />
 {:else if router.route === 'guarda'}

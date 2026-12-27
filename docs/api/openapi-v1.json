@@ -1299,6 +1299,60 @@
         }
       }
     },
+    "/api/v1/profiles/{id}/terms": {
+      "post": {
+        "tags": [
+          "Profili"
+        ],
+        "summary": "Il profilo accetta le avvertenze",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermsAcceptance"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRow"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/profiles/{id}/tonight": {
       "get": {
         "tags": [
@@ -8504,6 +8558,11 @@
           "icon": {
             "type": "string",
             "default": ""
+          },
+          "termsAccepted": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -10019,6 +10078,18 @@
         "properties": {
           "token": {
             "type": "string"
+          }
+        }
+      },
+      "TermsAcceptance": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

@@ -88,6 +88,22 @@ public sealed class ApiContractTests(ITestOutputHelper output) : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await http.GetAsync("/api/v1/profiles/999999/home")).StatusCode);
     }
 
+    // 27/12/2026: avvertenze accettate da ogni profilo al primo ingresso
+    [Fact]
+    public async Task AvvertenzeAccettatePerProfilo()
+    {
+        if (factory == null) { output.WriteLine("ffmpeg non trovato: test saltato"); return; }
+        var http = factory.CreateClient();
+        var prof = await (await http.PostAsJsonAsync("/api/v1/profiles", new { name = "Avvertenze", isChild = false })).Content.ReadFromJsonAsync<JsonElement>();
+        long id = prof.GetProperty("id").GetInt64();
+        Assert.Equal(0, prof.GetProperty("termsAccepted").GetInt32());
+        var ok = await http.PostAsJsonAsync($"/api/v1/profiles/{id}/terms", new { version = 3 });
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(3, (await ok.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("termsAccepted").GetInt32());
+        Assert.Equal(HttpStatusCode.BadRequest, (await http.PostAsJsonAsync($"/api/v1/profiles/{id}/terms", new { version = 0 })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await http.PostAsJsonAsync("/api/v1/profiles/999999/terms", new { version = 3 })).StatusCode);
+    }
+
     [Fact]
     public async Task BackupDalloApi()
     {

@@ -1,7 +1,7 @@
-// Avvertenze da accettare al primo avvio (24/11/2026, «Backlog verso il pubblico»). Lo stesso testo è nell'installatore
+// Avvertenze da accettare (24/11/2026, «Backlog verso il pubblico»): dal 27/12/2026 ogni profilo, la prima volta che entra. Lo stesso testo è nell'installatore
 // Windows: deploy/windows/installer/avvertenze.txt. Cambiando il testo si alza TERMS_VERSION e si aggiorna anche quel file:
-// ogni server le richiede di nuovo una volta.
-export const TERMS_VERSION = 2;
+// ogni profilo le rivede una volta.
+export const TERMS_VERSION = 3;
 
 export const TERMS: { title: string; text: string }[] = [
   {
@@ -13,8 +13,8 @@ export const TERMS: { title: string; text: string }[] = [
     text: 'DoveLoFanno non fornisce canali, playlist, guide TV né film: usa solo quello che aggiungi tu. Aggiungi soltanto flussi che hai il diritto di vedere.',
   },
   {
-    title: 'Registrazioni per uso privato',
-    text: 'Le registrazioni servono a te e alla tua famiglia (copia privata). Non si vendono, non si pubblicano e non si condividono fuori casa.',
+    title: 'Registrazioni solo per uso personale',
+    text: 'La registrazione è pensata per uso privato, in casa: serve solo a te e alla tua famiglia. Le registrazioni non si vendono, non si pubblicano, non si condividono fuori casa e non si usano a scopo commerciale. Programmi e film sono protetti dal diritto d\'autore: registrarli può richiedere l\'autorizzazione di chi ne ha i diritti, e DoveLoFanno non può darla. Sta a te rispettare la legge sul diritto d\'autore e le condizioni dei servizi che usi. Alcune emittenti vietano di registrare i loro flussi in streaming: controlla le loro condizioni.',
   },
   {
     title: 'Dati di altri servizi',

@@ -38,6 +38,12 @@ Guida TV, registratore e libreria di casa in un solo server domestico
 DoveLoFanno **non include canali né sorgenti**: usa solo le playlist e le guide che l'utente aggiunge, ed è utile anche
 senza IPTV (guida, libreria, liste). Nessun account, nessun servizio in cloud, nessuna raccolta di dati.
 
+**Registrazioni solo per uso personale.** La funzione di registrazione è pensata per uso privato, in casa: le
+registrazioni non si vendono, non si pubblicano, non si condividono fuori casa e non si usano a scopo commerciale.
+Programmi e film sono protetti dal diritto d'autore: registrarli può richiedere l'autorizzazione di chi ne ha i diritti,
+che DoveLoFanno non può dare. Rispettare la legge e le condizioni dei servizi è responsabilità di chi registra.
+Alcune emittenti vietano di registrare i loro flussi in streaming: controlla le loro condizioni.
+
 ## Installazione
 
 Istruzioni complete in [docs/installazione.md](docs/installazione.md).
@@ -110,6 +116,11 @@ folders with a resumable browser player, family profiles, personal recommendatio
 (free-to-air, subscriptions, rent/buy, with optional automatic recording) and notifications (in-app, browser, and a Telegram bot per profile whose «Record» button schedules recordings from anywhere). It ships no channels or sources and has no cloud
 service, accounts or telemetry. It runs as a Docker container (amd64/arm64) or as a Windows service, and is used from
 any browser on the home network. The user interface is in Italian.
+
+Recording is intended for private, personal use at home only. Programmes and films are protected by copyright: recording
+them may require permission from the rights holders, which DoveLoFanno cannot grant. Complying with copyright law and with
+the terms of the services used is the user's responsibility. Some broadcasters forbid recording their streams: check
+their terms.
 
 - Website: [dovelofanno.it](https://dovelofanno.it)
 - Install: [docs/installazione.md](docs/installazione.md) (Docker image for amd64/arm64, Windows installer).

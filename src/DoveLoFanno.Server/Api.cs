@@ -27,6 +27,8 @@ public sealed record RecordingDetail(RecordingRow Recording, IReadOnlyList<PartR
 public sealed record NewProfile(string Name, bool IsChild, string? Avatar, string? Pin, string? Icon = null);
 public sealed record ProfilePatch(string? Name, bool? IsChild, string? Avatar, string? Pin, bool? ClearPin, string? Icon = null);
 public sealed record PinCheck(string? Pin);
+/// <param name="Version">versione del testo accettato (TERMS_VERSION dell'interfaccia)</param>
+public sealed record TermsAcceptance(int Version);
 public sealed record WorkRef(long WorkId);
 public sealed record StarsBody(int? Stars);
 
@@ -303,6 +305,13 @@ public static class Api
             })
             .WithSummary("Controlla il PIN di un profilo prima di entrarci")
             .Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status403Forbidden);
+
+        // avvertenze per profilo (27/12/2026, Antonio): ognuno le accetta la prima volta che entra
+        prof.MapPost("/{id:long}/terms", IResult (long id, TermsAcceptance body, ServerContext ctx) =>
+            body.Version <= 0 ? Results.BadRequest(new ApiError("versione delle avvertenze non valida"))
+            : ctx.Profiles.AcceptTerms(id, body.Version) ? Results.Ok(ctx.Profiles.Get(id)) : Results.NotFound())
+            .WithSummary("Il profilo accetta le avvertenze")
+            .Produces<ProfileRow>().Produces(StatusCodes.Status404NotFound).Produces<ApiError>(StatusCodes.Status400BadRequest);
 
         // "La mia serata in TV" del profilo (aggiunta della wave 5)
         prof.MapGet("/{id:long}/tonight", IResult (long id, ServerContext ctx) =>

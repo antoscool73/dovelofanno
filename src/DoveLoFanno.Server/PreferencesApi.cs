@@ -228,7 +228,7 @@ public static class PreferencesApi
             if (b.MinFreeGb is int mf) ctx.Settings.Set("MinFreeGB", mf.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (b.LowSpaceGb is int ls) ctx.Settings.Set("LowSpaceGB", ls.ToString(System.Globalization.CultureInfo.InvariantCulture));
             if (b.SetupDone is bool sd) ctx.Settings.Set("SetupDone", sd ? "1" : "0");
-            // versione delle avvertenze accettate al primo avvio (24/11/2026)
+            // avvertenze accettate per tutto il server (24/11/2026): resta per la v1, dal 27/12/2026 vale quella del profilo
             if (b.TermsAccepted is int ta and > 0) ctx.Settings.Set("TermsAccepted", ta.ToString(System.Globalization.CultureInfo.InvariantCulture));
             return Results.Ok(General(ctx));
         })

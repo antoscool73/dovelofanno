@@ -52,6 +52,7 @@
     </ul>
 
     <p class="small">Software libero con licenza <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GPL-3.0</a>: niente abbonamento, niente pubblicità. Guida e canali arrivano dalle playlist e dalle guide che scegli tu.</p>
+    <p class="small">La funzione di registrazione è pensata solo per uso personale e domestico: rispettare il diritto d'autore e le condizioni dei servizi è responsabilità di chi registra.</p>
     <p class="small">Copyright © 2026 Antonio Scaglione. DoveLoFanno™ è un marchio depositato.</p>
 
     <div class="actions">

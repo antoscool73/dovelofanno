@@ -176,6 +176,7 @@ export const api = {
   updateProfile: (id: number, p: ProfilePatch) => call<Profile>('PATCH', `/profiles/${id}`, p),
   deleteProfile: (id: number) => call<void>('DELETE', `/profiles/${id}`),
   unlockProfile: (id: number, pin: string | null) => call<void>('POST', `/profiles/${id}/unlock`, { pin }),
+  acceptTerms: (id: number, version: number) => call<Profile>('POST', `/profiles/${id}/terms`, { version }),
   tonight: (profileId: number) => call<TonightItem[]>('GET', `/profiles/${profileId}/tonight`),
   addTonight: (profileId: number, workId: number) => call<void>('POST', `/profiles/${profileId}/tonight`, { workId }),
   removeTonight: (profileId: number, workId: number) => call<void>('DELETE', `/profiles/${profileId}/tonight/${workId}`),

@@ -86,6 +86,24 @@ public sealed class ProfilesTests : IDisposable
     }
 
     [Fact]
+    public void AvvertenzePerProfilo()
+    {
+        // 27/12/2026: ogni profilo le accetta per conto suo
+        long a = store.Create("Anna", false, null, null, Now).Id;
+        long b = store.Create("Bruno", false, null, null, Now).Id;
+        Assert.Equal(0, store.Get(a)!.TermsAccepted);
+        Assert.True(store.AcceptTerms(a, 3));
+        Assert.Equal((3, 0), (store.Get(a)!.TermsAccepted, store.Get(b)!.TermsAccepted));
+        Assert.True(store.AcceptTerms(a, 2));                     // un'interfaccia vecchia non la riporta indietro
+        Assert.Equal(3, store.Get(a)!.TermsAccepted);
+        Assert.False(store.AcceptTerms(999, 3));
+        // un profilo nuovo parte sempre da zero, anche se prende il posto di uno eliminato
+        Assert.Equal(ProfileResult.Ok, store.Delete(b));
+        Assert.True(store.AcceptTerms(a, 4));
+        Assert.Equal(0, store.Get(store.Create("Carla", false, null, null, Now).Id)!.TermsAccepted);
+    }
+
+    [Fact]
     public void PinEUltimoAdulto()
     {
         long a = store.Create("Anna", false, null, "4321", Now).Id;

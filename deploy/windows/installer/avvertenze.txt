@@ -1,6 +1,6 @@
 ﻿DoveLoFanno - Avvertenze
 
-Prima di installare, leggi e accetta queste avvertenze. Le stesse compaiono al primo avvio dell'app.
+Prima di installare, leggi e accetta queste avvertenze. Le stesse compaiono nell'app a ogni profilo, la prima volta che entra.
 
 1. Software libero, senza garanzie
 DoveLoFanno è software libero (GPL-3.0 o successive), fornito così com'è: nessuna garanzia che registri sempre tutto o che funzioni senza errori.
@@ -8,8 +8,8 @@ DoveLoFanno è software libero (GPL-3.0 o successive), fornito così com'è: nes
 2. Nessun contenuto incluso
 DoveLoFanno non fornisce canali, playlist, guide TV nè film: usa solo quello che aggiungi tu. Aggiungi soltanto flussi che hai il diritto di vedere.
 
-3. Registrazioni per uso privato
-Le registrazioni servono a te e alla tua famiglia (copia privata). Non si vendono, non si pubblicano e non si condividono fuori casa.
+3. Registrazioni solo per uso personale
+La registrazione è pensata per uso privato, in casa: serve solo a te e alla tua famiglia. Le registrazioni non si vendono, non si pubblicano, non si condividono fuori casa e non si usano a scopo commerciale. Programmi e film sono protetti dal diritto d'autore: registrarli può richiedere l'autorizzazione di chi ne ha i diritti, e DoveLoFanno non può darla. Sta a te rispettare la legge sul diritto d'autore e le condizioni dei servizi che usi. Alcune emittenti vietano di registrare i loro flussi in streaming: controlla le loro condizioni.
 
 4. Dati di altri servizi
 Voti, locandine e trame arrivano da TMDB con la tua chiave personale, secondo le condizioni di TMDB; i voti IMDb, se attivi, vengono dal file pubblico di IMDb per uso personale e non commerciale. DoveLoFanno non è affiliato a TMDB, IMDb, JustWatch nè alle emittenti.
