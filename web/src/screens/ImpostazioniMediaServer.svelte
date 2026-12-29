@@ -3,6 +3,7 @@
   // compare subito nella loro libreria. Plex si collega con il codice di plex.tv, Jellyfin con Quick Connect (scelta di
   // Antonio del 28/11/2026: niente token da copiare). Esiti in popup, scollega con il bidone e la conferma.
   import NoticeDialog from '../lib/components/NoticeDialog.svelte';
+  import Spinner from '../lib/components/Spinner.svelte';
   import Button from '../lib/components/Button.svelte';
   import { ask } from '../lib/confirm.svelte';
   import { api, ApiError, type MediaServersStatus, type MediaServerLibrary } from '../lib/api/client';
@@ -154,7 +155,7 @@
       <p class="state on">● Collegato a {s.plexName} ({s.plexUrl})</p>
       {@render libs(s.plexLibraries)}
     {:else if plexCode}
-      <p class="wait" role="status"><span class="spinner" aria-hidden="true"></span>Collegamento in corso: aspetto che approvi
+      <p class="wait" role="status"><Spinner />Collegamento in corso: aspetto che approvi
         DoveLoFanno su plex.tv…</p>
       <p>Nella pagina di plex.tv che si è aperta entra con il tuo account Plex e approva DoveLoFanno. Poi torna qui: il
         collegamento si completa da solo, non serve ricaricare la pagina.</p>
@@ -175,7 +176,7 @@
       <p class="state on">● Collegato a {s.jellyfinUrl} come {s.jellyfinUser}</p>
       {@render libs(s.jellyfinLibraries)}
     {:else if jfCode}
-      <p class="wait" role="status"><span class="spinner" aria-hidden="true"></span>Collegamento in corso: aspetto il codice in
+      <p class="wait" role="status"><Spinner />Collegamento in corso: aspetto il codice in
         Jellyfin…</p>
       <p>In Jellyfin apri il menu del tuo utente › <strong>Quick Connect</strong> e scrivi il codice
         <strong class="code">{jfCode}</strong>. Il collegamento si completa da solo, non serve ricaricare la pagina.</p>
@@ -224,11 +225,6 @@
   .state.on { color: var(--green-text); }
   .code { font-size: 20px; letter-spacing: 2px; }
   .wait { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--text); }
-  .spinner { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 3px solid var(--line-btn); border-top-color: var(--green); animation: spin 0.9s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  /* chi ha chiesto meno animazioni: la rotellina pulsa piano invece di girare */
-  @media (prefers-reduced-motion: reduce) { .spinner { animation: breathe 2s ease-in-out infinite; } }
-  @keyframes breathe { 50% { opacity: 0.4; } }
   .grow { flex: 1 1 320px; }
   .libs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
   .libs li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; background: var(--card); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 14px; }

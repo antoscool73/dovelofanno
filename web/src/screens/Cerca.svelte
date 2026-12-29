@@ -63,6 +63,7 @@
   // dove si vede; «Avvisami» apre gli avvisi del titolo in un popup. Prima le opere note (guida, casa, liste), poi TMDB (anche solo in
   // streaming o non disponibili). È anche la pagina delle liste dinamiche (19/11/2026): una ricerca si salva come lista,
   // e una lista dinamica (#list=N) si apre qui con la sua ricerca, che si cambia e si salva di nuovo.
+  import Spinner from '../lib/components/Spinner.svelte';
   import PosterImg from '../lib/components/PosterImg.svelte';
   import AvailBadges from '../lib/components/AvailBadges.svelte';
   import AlertDialog from '../lib/components/AlertDialog.svelte';
@@ -501,9 +502,9 @@
       {#if !canSearch}
         <p class="muted">Scrivi almeno 2 lettere o scegli un filtro: trovi quello che passa in TV, i film di casa e qualunque film o serie, anche in streaming o non disponibile.</p>
       {:else if loading && hits.length === 0}
-        <p class="muted" role="status">Cerco…</p>
+        <p class="muted seeking first" role="status"><Spinner size={32} />Cerco…</p>
       {:else if loading}
-        <p class="sum" role="status">Cerco…</p>
+        <p class="sum seeking" role="status"><Spinner size={16} />Cerco…</p>
       {:else if searched}
         <p class="sum" role="status">{hits.length === 0 ? 'Nessun titolo' : `${hits.length}${more ? '+' : ''} ${hits.length === 1 ? 'titolo' : 'titoli'}`}{summary ? ` · ${summary}` : ''}{sortKey !== 'rel' && more ? ` · in ordine i primi ${hits.length}` : ''}</p>
       {:else if changed && !error}
@@ -648,6 +649,8 @@
 
   .results { flex: 999 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
   .sum { margin: 0; font-size: 14px; color: var(--muted); }
+  .seeking { display: flex; align-items: center; gap: 10px; }
+  .seeking.first { gap: 14px; padding: 12px 4px; }
   .sortbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .sortbar .muted { margin-right: 4px; }
   .sortbtn { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-btn);
