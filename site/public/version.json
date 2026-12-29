@@ -1,6 +1,6 @@
 {
-  "version": "0.7.1",
-  "date": "2026-12-27",
-  "notes": "• Taglio delle registrazioni: con le forbici nel player si segnano i pezzi che non servono, anche più di uno, si prova come viene il salto e il server li toglie tutti insieme, senza ricodificare. Si può tenere anche l'originale o sostituirlo, e alla fine arriva una notifica. Vale per MP4, MKV e MP3\n…e altre novità su dovelofanno.it/installa/novita/",
+  "version": "0.7.2",
+  "date": "2026-12-29",
+  "notes": "• Avvertenze più chiare sulle registrazioni, che sono solo per uso personale. Ora le accetta ogni profilo, la prima volta che entra, e non più una persona per tutta la famiglia: dopo l'aggiornamento compaiono una volta a tutti\n…e altre novità su dovelofanno.it/installa/novita/",
   "url": "https://dovelofanno.it/installa/#aggiornare"
 }
