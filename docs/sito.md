@@ -87,6 +87,8 @@ Pages). In locale: `cd site`, `npm ci`, `npm run build` (o `npm run dev` per le 
   Content-Security-Policy blocca.
 - `compressHTML: false`: la compressione di Astro toglie gli a capo accanto ai tag in riga e attacca le parole
   («scrivi a <code>…» diventava «scrivi a…» senza spazio).
+- **`overrides` in `package.json` (29/12/2026).** SVGO 4.1.0, che arriva con Astro, chiede versioni di `css-select`,
+  `css-what` e `domutils` con avvisi di sicurezza: si forzano quelle corrette. Si tolgono quando SVGO le aggiorna.
 - **Schermate (04/12/2026).** Manuale in `src/assets/manuale/*.webp` (Astro le ottimizza; nelle pagine
   `![testo](../../../../assets/manuale/nome.webp)`, quelle del telefono affiancate dentro `<div class="phones">`),
   home in `public/img/` (`lista`, `cerca`, `opera` 1440x900, `guida` 1440x712, `telefono` 780x1560, `anteprima.jpg`
