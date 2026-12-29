@@ -70,6 +70,7 @@
   import ListDialog from '../lib/components/ListDialog.svelte';
   import Button from '../lib/components/Button.svelte';
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
+  import { untrack } from 'svelte';
   import { SvelteMap } from 'svelte/reactivity';
   import { availOfHit, type Avail } from '../lib/avail';
   import { platforms } from '../lib/platforms.svelte';
@@ -205,9 +206,28 @@
     // con una lista aperta l'indirizzo tiene solo la lista finché la ricerca non cambia
     const h = listId && applied === savedJson ? searchHash({}, listId) : searchHash(snap, listId);
     try { history.replaceState(history.state, '', '/cerca' + h); } catch { /* indirizzo non aggiornato: pazienza */ }
-    if (!canSearch) { hits = []; note = ''; error = ''; searched = false; loading = false; more = false; seq++; return; }
+    if (!canSearch) { clearResults(); return; }
     run(snap, sortKey === 'rel' ? PAGE : SORT_PAGE);
   }
+  function clearResults() {
+    seq++;                                      // una risposta ancora in arrivo non conta più
+    hits = []; note = ''; error = ''; searched = false; loading = false; more = false;
+  }
+  // Svuotato il testo, i titoli trovati con quel testo se ne vanno subito, dall'elenco e dall'indirizzo (29/12/2026,
+  // Antonio: restava «vi presento» con il campo vuoto). Lo stesso se non resta niente da cercare. Gli altri filtri
+  // continuano ad aspettare «Cerca».
+  $effect(() => {
+    const emptied = !f.q.trim() && current.q.trim() !== '';
+    if (!applied || !(emptied || !canSearch)) return;
+    untrack(() => {
+      const snap = copy(f);
+      clearResults();
+      applied = '';
+      current = snap;
+      if (!listId) last = snap;
+      try { history.replaceState(history.state, '', '/cerca' + searchHash(snap, listId)); } catch { /* indirizzo non aggiornato: pazienza */ }
+    });
+  });
   let started = false;
   $effect(() => {
     if (!ready || started) return;               // la lista dinamica non è ancora letta
@@ -486,6 +506,8 @@
         <p class="sum" role="status">Cerco…</p>
       {:else if searched}
         <p class="sum" role="status">{hits.length === 0 ? 'Nessun titolo' : `${hits.length}${more ? '+' : ''} ${hits.length === 1 ? 'titolo' : 'titoli'}`}{summary ? ` · ${summary}` : ''}{sortKey !== 'rel' && more ? ` · in ordine i primi ${hits.length}` : ''}</p>
+      {:else if changed && !error}
+        <p class="muted">Premi «Cerca» per vedere i titoli con i filtri scelti.</p>
       {/if}
 
       <!-- durante una nuova ricerca i risultati di prima restano, sbiaditi -->

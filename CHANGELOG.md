@@ -9,6 +9,10 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 <!-- Le novità ancora da rilasciare vanno in una sezione «## Prossima versione», senza numero né data: tools/changelog.py
      la salta, così version.json non annuncia un aggiornamento che non c'è ancora. Al rilascio diventa
      «## X.Y.Z · gg/mm/aaaa» e si lancia lo script. -->
+## Prossima versione
+
+- Corretto: in Make my day, svuotando il campo di ricerca, restavano i titoli e il testo della ricerca di prima
+
 ## 0.7.2 · 29/12/2026
 
 - Avvertenze più chiare sulle registrazioni, che sono solo per uso personale. Ora le accetta ogni profilo, la prima volta che entra, e non più una persona per tutta la famiglia: dopo l'aggiornamento compaiono una volta a tutti
