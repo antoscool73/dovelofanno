@@ -13,6 +13,8 @@
   import ServiceIcon from '../lib/components/ServiceIcon.svelte';
   import IconButton from '../lib/components/IconButton.svelte';
   import ActionIcon from '../lib/components/ActionIcon.svelte';
+  import ShareDialog from '../lib/components/ShareDialog.svelte';
+  import { shareText, tmdbUrl } from '../lib/share';
   import ListPickerDialog from '../lib/components/ListPickerDialog.svelte';
   import AbbinaDialog from './AbbinaDialog.svelte';
   import { inMySubscriptions, payPlatform, streamingFor } from '../lib/pay';
@@ -171,6 +173,9 @@
   });
   const episodes = $derived((w?.files ?? []).some((f) => f.episode != null));
 
+  // «Condividi» (29/12/2026, Antonio): un messaggio con il link a TMDB, che si apre anche fuori casa
+  let shareOpen = $state(false);
+
   // liste (30/11/2026, Antonio): un solo «più» apre il popup con La mia lista, la lista di famiglia e le altre; acceso (spunta)
   // quando il titolo è in almeno una lista. Chiuso il popup si rilegge la scheda per il pulsante (spunta e fumetto con i nomi).
   let listsOpen = $state(false);
@@ -278,7 +283,7 @@
         {/if}
         <!-- pulsanti (30/11/2026, Antonio): Guarda e Registra con la scritta, il resto a icone tonde tutte uguali con il fumetto
              al passaggio del mouse (sui telefoni una parola sotto): trailer = ciak, liste = più, visto = occhio, avvisi =
-             campanella, non proporre più = divieto. Acceso = pieno chiaro (il visto verde). -->
+             campanella, non proporre più = divieto, condividi = tre punti collegati. Acceso = pieno chiaro (il visto verde). -->
         <div class="actions">
           {#if playFile || nextRecordable}
             <div class="main-acts">
@@ -302,6 +307,9 @@
                 <IconButton label={ignored ? 'Non lo propongo più\n(tocca per annullare)' : 'Non proporre più'} caption="Non proporre" on={ignored} onclick={noMore}>
                   <ActionIcon name="ban" size={24} />
                 </IconButton>
+                <IconButton label="Condividi" caption="Condividi" onclick={() => (shareOpen = true)}>
+                  <ActionIcon name="share" size={24} />
+                </IconButton>
               {/if}
             </div>
           {/if}
@@ -311,6 +319,9 @@
         {#if nextRecordable}<p class="muted small">Con le tue impostazioni: margini prima e dopo, formato e cartella predefiniti.</p>{/if}
       </div>
     </div>
+    {#if shareOpen}
+      <ShareDialog title={w.title} text={shareText(w, { year, genre, runtime })} link={tmdbUrl(w)} onclose={() => (shareOpen = false)} />
+    {/if}
     {#if listsOpen && session.profile}
       <ListPickerDialog workId={w.id} title={w.title} onclose={listsClosed} />
     {/if}

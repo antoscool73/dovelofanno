@@ -10516,6 +10516,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "tmdbKind": {
+            "type": "string"
           }
         }
       },

@@ -7664,6 +7664,7 @@ export interface components {
             /** Format: int32 */
             tmdbYear?: number;
             genres?: string[];
+            tmdbKind?: string;
         };
         WorkFile: {
             /** Format: int64 */

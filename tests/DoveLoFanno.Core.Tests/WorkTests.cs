@@ -88,6 +88,19 @@ public sealed class WorkTests : IDisposable
         return (new WorkStore(Db, guide), a, film.WorkId!.Value, film.ChannelId!.Value);
     }
 
+    /// <summary>Per «Condividi» la Scheda deve sapere se la pagina TMDB è di un film o di una serie.</summary>
+    [Fact]
+    public void TipoTmdbPerIlLink()
+    {
+        var (works, _, padrino, _) = Setup();
+        var lib = new LibraryStore(Db);
+        long film = lib.FilmWork("Vi presento Joe Black", 1998, 297, "", "Meet Joe Black", 0, 0, false, Now);
+        long serie = lib.SeriesWork("Città segreta", 2020, 77, "", "", 0, 0, false, Now);
+        Assert.Equal((297L, "movie"), (works.Detail(film, null, Now)!.TmdbId, works.Detail(film, null, Now)!.TmdbKind));
+        Assert.Equal((77L, "tv"), (works.Detail(serie, null, Now)!.TmdbId, works.Detail(serie, null, Now)!.TmdbKind));
+        Assert.Equal("", works.Detail(padrino, null, Now)!.TmdbKind);      // solo in guida: nessun codice TMDB
+    }
+
     [Fact]
     public void SchedaCompleta()
     {

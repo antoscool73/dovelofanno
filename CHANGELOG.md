@@ -12,6 +12,8 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 ## Prossima versione
 
 - Corretto: in Make my day, svuotando il campo di ricerca, restavano i titoli e il testo della ricerca di prima
+- In Make my day un cerchio che gira accompagna «Cerco…», così si vede che la ricerca è in corso
+- Condividi nella scheda di un titolo: un messaggio pronto per WhatsApp, Telegram, email o da copiare, con dove si vede e il link alla pagina TMDB, che si apre anche fuori casa. Si può cambiare prima di mandarlo, e dentro non ci sono i tuoi abbonamenti né l'indirizzo del server
 
 ## 0.7.2 · 29/12/2026
 

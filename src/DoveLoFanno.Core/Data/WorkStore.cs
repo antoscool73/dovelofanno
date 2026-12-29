@@ -24,6 +24,8 @@ public sealed record WorkDetail(
     public int TmdbYear { get; init; }
     /// <summary>Generi TMDB con il nome italiano (vuoto = la Scheda usa quello della guida).</summary>
     public IReadOnlyList<string> Genres { get; init; } = [];
+    /// <summary>Tipo su TMDB, per il link alla sua pagina: movie o tv; vuoto se il titolo non è su TMDB.</summary>
+    public string TmdbKind { get; init; } = "";
 }
 
 /// <summary>Un'opera già nota trovata dalla ricerca: prossimo passaggio in TV e se c'è in casa.</summary>
@@ -67,14 +69,16 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
         var w = Db.Query(c, """
             SELECT w.id, w.kind, w.title, w.original_title, w.year, w.rating, w.rating_source, w.rating_votes, w.tmdb_id, w.imdb_id, w.overview,
                    w.poster, w.backdrop, w.runtime_min, w.trailer, w.details_at, w.parent_id, coalesce(p.title, ''),
-                   w.directors, w.actors, coalesce(w.tmdb_year, 0), w.genres
+                   w.directors, w.actors, coalesce(w.tmdb_year, 0), w.genres,
+                   CASE WHEN w.tmdb_id IS NULL THEN '' WHEN w.tmdb_kind IN ('movie', 'tv') THEN w.tmdb_kind WHEN w.tmdb_kind IS NULL AND w.kind = 'film' THEN 'movie' ELSE '' END
             FROM works w LEFT JOIN works p ON p.id = w.parent_id WHERE w.id = $id
             """,
             r => (Id: r.GetInt64(0), Kind: r.GetString(1), Title: r.GetString(2), Orig: r.GetString(3), Year: r.GetInt32(4),
                 Rating: r.IsDBNull(5) ? (double?)null : r.GetDouble(5), Src: r.GetString(6), Votes: r.GetInt32(7), Tmdb: Db.NLong(r, 8),
                 Imdb: r.GetString(9), Overview: r.GetString(10), Poster: r.GetString(11), Backdrop: r.GetString(12), Runtime: Db.NInt(r, 13),
                 Trailer: r.GetString(14), DetailsAt: Db.NTime(r, 15), Parent: Db.NLong(r, 16), ParentTitle: r.GetString(17),
-                Directors: r.GetString(18), Actors: r.GetString(19), TmdbYear: r.GetInt32(20), Genres: r.IsDBNull(21) ? "" : r.GetString(21)),
+                Directors: r.GetString(18), Actors: r.GetString(19), TmdbYear: r.GetInt32(20), Genres: r.IsDBNull(21) ? "" : r.GetString(21),
+                TmdbKind: r.GetString(22)),
             ("$id", workId)).FirstOrDefault();
         if (w.Id == 0) return null;
 
@@ -115,6 +119,7 @@ public sealed class WorkStore(string dbPath, GuideStore guide)
             libraryFiles, lists, w.Parent, w.ParentTitle, w.Directors, w.Actors)
         {
             TmdbYear = w.TmdbYear,
+            TmdbKind = w.TmdbKind,
             Genres = [.. GenreIdsOf(w.Genres).Select(TmdbGenres.Name).Where(n => n.Length > 0).Distinct()],
         };
     }

@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  export type ActionIconName = 'trailer' | 'plus' | 'check' | 'bell' | 'bell-on' | 'ban';
+  export type ActionIconName = 'trailer' | 'plus' | 'check' | 'bell' | 'bell-on' | 'ban' | 'share';
 </script>
 
 <script lang="ts">
@@ -27,5 +27,9 @@
   {:else if name === 'ban'}
     <circle cx="12" cy="12" r="8.5" />
     <path d="m6 6 12 12" />
+  {:else if name === 'share'}
+    <!-- tre punti collegati -->
+    <circle cx="18" cy="5.5" r="2.7" /><circle cx="6" cy="12" r="2.7" /><circle cx="18" cy="18.5" r="2.7" />
+    <path d="m8.4 10.7 7.2-3.9M8.4 13.3l7.2 3.9" />
   {/if}
 </svg>
