@@ -76,11 +76,63 @@ public sealed class SearchTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(["Now TV|justwatch"], TmdbClient.ParseDetails(jw.RootElement, day).Providers.Select(x => x.Name + "|" + x.Source));
 
         // serie: la rete d'origine
-        using var tv = JsonDocument.Parse("""{"first_air_date":"2019-07-26","networks":[{"id":1024,"name":"Prime Video"}],"watch/providers":{"results":{}}}""");
+        using var tv = JsonDocument.Parse("""{"first_air_date":"2026-11-10","networks":[{"id":1024,"name":"Prime Video"}],"watch/providers":{"results":{}}}""");
         Assert.Equal("Amazon Prime Video", Assert.Single(TmdbClient.ParseDetails(tv.RootElement, day).Providers).Name);
         // una rete qualsiasi (HBO, Rai) non dice nulla sull'Italia
-        using var hbo = JsonDocument.Parse("""{"first_air_date":"2019-07-26","networks":[{"id":49,"name":"HBO"}]}""");
+        using var hbo = JsonDocument.Parse("""{"first_air_date":"2026-11-10","networks":[{"id":49,"name":"HBO"}]}""");
         Assert.Empty(TmdbClient.ParseDetails(hbo.RootElement, day).Providers);
+        // una serie di anni fa che JustWatch non indica: in Italia non c'è
+        using var oldTv = JsonDocument.Parse("""{"first_air_date":"2019-07-26","networks":[{"id":1024,"name":"Prime Video"}],"watch/providers":{"results":{}}}""");
+        Assert.Empty(TmdbClient.ParseDetails(oldTv.RootElement, day).Providers);
+        // passato un mese senza che JustWatch lo indichi, la deduzione cade
+        Assert.Empty(TmdbClient.ParseDetails(doc.RootElement, day.AddDays(31)).Providers);
+    }
+
+    static string Releases(string main, params (string Country, int Type, string Date, string Note)[] dates) =>
+        "{\"release_date\":\"" + main + "\",\"watch/providers\":{\"results\":{}},\"release_dates\":{\"results\":["
+        + string.Join(",", dates.Select(d => "{\"iso_3166_1\":\"" + d.Country + "\",\"release_dates\":[{\"type\":" + d.Type
+            + ",\"release_date\":\"" + d.Date + "T00:00:00.000Z\",\"note\":\"" + d.Note + "\"}]}")) + "]}}";
+
+    [Fact]
+    public void FilmArrivatoSuNetflixAltrove_NonEUnOriginale()
+    {
+        var day = new DateTimeOffset(2026, 12, 29, 12, 0, 0, TimeSpan.Zero);
+        IReadOnlyList<Provider> Of(string json) { using var d = JsonDocument.Parse(json); return TmdbClient.ParseDetails(d.RootElement, day).Providers; }
+
+        // «Vi presento Joe Black»: in sala nel 1998, su Netflix in un altro paese anni dopo o proprio in questi giorni
+        Assert.Empty(Of(Releases("1998-11-12", ("US", 3, "1998-11-13", ""), ("DE", 4, "2020-01-01", "Netflix"))));
+        Assert.Empty(Of(Releases("1998-11-12", ("US", 3, "1998-11-13", ""), ("DE", 4, "2026-12-20", "Netflix"))));
+        // TMDB ha solo l'uscita sulla piattaforma: la data principale dice che è vecchio
+        Assert.Empty(Of(Releases("1998-11-12", ("DE", 4, "2026-12-20", "Netflix"))));
+        // film di quest'anno, prima in sala e mesi dopo su Netflix
+        Assert.Empty(Of(Releases("2026-04-01", ("US", 3, "2026-04-01", ""), ("US", 4, "2026-12-20", "Netflix"))));
+        // un originale vero: festival a settembre, poche sale a dicembre, poi Netflix
+        var p = Assert.Single(Of(Releases("2026-09-02", ("IT", 1, "2026-09-02", "Venezia"), ("US", 2, "2026-12-04", ""), ("US", 4, "2026-12-18", "Netflix"))));
+        Assert.Equal(("Netflix", "release"), (p.Name, p.Source));
+    }
+
+    [Fact]
+    public void Migrazione26_TogliePiattaformeDedotteETieneQuelleDiJustWatch()
+    {
+        var guide = new GuideStore(Db);
+        var works = new WorkStore(Db, guide);
+        var lib = new LibraryStore(Db);
+        long joe = lib.FilmWork("Vi presento Joe Black", 1998, 297, "", "Meet Joe Black", 0, 0, false, Now);
+        long altro = lib.FilmWork("Il padrino", 1972, 238, "", "The Godfather", 0, 0, false, Now);
+        MovieDetails D(params Provider[] p) => new("", "", "", 100, "", "", "", p);
+        works.SaveDetails(joe, D(new("Netflix", "subscription", "", "release"), new("Apple TV Store", "rent", "")), Now);
+        works.SaveDetails(altro, D(new Provider("Netflix", "subscription", "")), Now);
+        Assert.Null(works.DetailsToRefresh(joe, Now));
+        using (var c = Database.Open(Db))
+        using (var cmd = c.CreateCommand())
+        {
+            cmd.CommandText = Database.Migrations.Single(m => m.Version == 26).Sql;
+            cmd.ExecuteNonQuery();
+            cmd.CommandText = "SELECT group_concat(work_id || ':' || platform, '|') FROM (SELECT * FROM availability ORDER BY work_id)";
+            Assert.Equal($"{joe}:Apple TV Store|{altro}:Netflix", cmd.ExecuteScalar());
+        }
+        Assert.NotNull(works.DetailsToRefresh(joe, Now));    // si riscaricano: un originale appena uscito torna
+        Assert.Null(works.DetailsToRefresh(altro, Now));
     }
 
     [Fact]

@@ -12,6 +12,7 @@ Da questo file il sito genera la pagina <https://dovelofanno.it/installa/novita/
 ## Prossima versione
 
 - Avvertenze più chiare sulle registrazioni, che sono solo per uso personale. Ora le accetta ogni profilo, la prima volta che entra, e non più una persona per tutta la famiglia: dopo l'aggiornamento compaiono una volta a tutti
+- Corretto: in «Dove Lo Fanno» film di anni fa risultavano su Netflix, Prime Video o Disney+ come originali anche se in Italia non ci sono («Vi presento Joe Black», per esempio). Ora la piattaforma si deduce solo per gli originali usciti nell'ultimo mese, e le indicazioni sbagliate già salvate si tolgono con l'aggiornamento
 
 ## 0.7.1 · 27/12/2026
 

@@ -270,25 +270,43 @@ public sealed class TmdbClient(HttpClient http, string apiKey) : ITmdbSearch, Li
         ["Apple TV+"] = "Apple TV", ["Apple TV"] = "Apple TV", ["Paramount+"] = "Paramount Plus", ["Paramount Plus"] = "Paramount Plus",
     };
 
+    /// <summary>Per quanto dopo l'uscita si deduce la piattaforma: poi, se JustWatch non la indica, il titolo in Italia non c'è.</summary>
+    static readonly TimeSpan OriginRecent = TimeSpan.FromDays(30);
+    /// <summary>Distanza massima tra la prima uscita (sala, TV, disco) e quella sulla piattaforma perché sia un originale.</summary>
+    static readonly TimeSpan OriginWindow = TimeSpan.FromDays(45);
+
     /// <summary>
-    /// Piattaforma d'origine di un originale (Prime Video, Netflix...), già uscito: per un film dalla nota dell'uscita digitale
+    /// Piattaforma d'origine di un originale (Prime Video, Netflix...) uscito da poco: per un film dalla nota dell'uscita digitale
     /// (tipo 4), prima quella italiana; per una serie dalla rete d'origine. null se non è un originale di una piattaforma nota.
+    /// La nota da sola non basta: TMDB la mette anche quando un film di anni fa arriva su Netflix in un altro paese («Vi presento
+    /// Joe Black», 29/12/2026), quindi l'uscita sulla piattaforma dev'essere recente e vicina alla prima uscita del film.
     /// </summary>
     internal static string? OriginPlatform(JsonElement m, DateTimeOffset now)
     {
         if (m.TryGetProperty("release_dates", out var rd) && rd.TryGetProperty("results", out var countries) && countries.ValueKind == JsonValueKind.Array)
         {
-            var found = new List<(bool It, string Name)>();
+            var found = new List<(bool It, string Name, DateTimeOffset When)>();
+            var firstRelease = DateTimeOffset.MaxValue;
             foreach (var c in countries.EnumerateArray())
                 if (c.TryGetProperty("release_dates", out var dates) && dates.ValueKind == JsonValueKind.Array)
                     foreach (var d in dates.EnumerateArray())
-                        if ((int)Num(d, "type") == 4 && OriginPlatforms.TryGetValue(Str(d, "note").Trim(), out var name)
-                            && DateTimeOffset.TryParse(Str(d, "release_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when) && when <= now)
-                            found.Add((Str(c, "iso_3166_1") == "IT", name));
-            if (found.Count > 0) return found.OrderByDescending(x => x.It).First().Name;
+                    {
+                        if (!DateTimeOffset.TryParse(Str(d, "release_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var when)) continue;
+                        int type = (int)Num(d, "type");
+                        // le anteprime (tipo 1) non contano: un originale passa spesso dai festival mesi prima
+                        if (type != 1 && when < firstRelease) firstRelease = when;
+                        if (type == 4 && when <= now && now - when <= OriginRecent && OriginPlatforms.TryGetValue(Str(d, "note").Trim(), out var name))
+                            found.Add((Str(c, "iso_3166_1") == "IT", name, when));
+                    }
+            // un film vecchio può avere su TMDB solo l'uscita sulla piattaforma: vale anche la data d'uscita principale (con un
+            // anno di margine, perché può essere quella di un festival)
+            bool old = DateTimeOffset.TryParse(Str(m, "release_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var main)
+                && now - main > TimeSpan.FromDays(365);
+            var origin = found.Where(x => !old && x.When - firstRelease <= OriginWindow).OrderByDescending(x => x.It).Select(x => x.Name).FirstOrDefault();
+            if (origin != null) return origin;
         }
         if (m.TryGetProperty("networks", out var nets) && nets.ValueKind == JsonValueKind.Array
-            && DateTimeOffset.TryParse(Str(m, "first_air_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var first) && first <= now)
+            && DateTimeOffset.TryParse(Str(m, "first_air_date"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var first) && first <= now && now - first <= OriginRecent)
             foreach (var n in nets.EnumerateArray())
                 if (OriginPlatforms.TryGetValue(Str(n, "name").Trim(), out var name)) return name;
         return null;
